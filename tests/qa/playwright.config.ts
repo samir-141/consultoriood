@@ -14,10 +14,12 @@ export default defineConfig({
   },
   projects: [
     { name: "QA", testMatch: /qa[\\/]baseline\.spec\.ts$/ },
-    { name: "qa-audit", testMatch: /qa[\\/]audit-extra\.spec\.ts$/ },
     { name: "legacy-api", testMatch: /e2e[\\/]bugs\.spec\.ts$/,
       grep: /con fecha inválida|rechaza campos vacíos|rechaza teléfono inválido|expone minAdvanceMinutes|ningún slot disponible de hoy/ },
     { name: "legacy-ui", testMatch: /e2e[\\/]functionality\.spec\.ts$/,
       grep: /Regla de doctor único|Regla de 15 minutos/ },
+    { name: "legacy-auth", testMatch: /e2e[\\/]audit-security-links\.spec\.ts$/,
+      grep: /Protección bidireccional de enlaces/ },
+    { name: "qa-audit", testMatch: /qa[\\/]audit-extra\.spec\.ts$/ },
   ],
 });

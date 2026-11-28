@@ -1,39 +1,40 @@
 ﻿=== QA PLAYWRIGHT FINAL (EXIT=0) ===
 SEC-01-off passed 7ms
-SEC-01-config passed 2ms
-FE-01 passed 3988ms
-FE-02-reserva passed 1372ms
-FE-02-directorio passed 613ms
-FE-02-historia passed 682ms
-FE-03 passed 1720ms
-QA-C01 passed 1239ms
-QA-N01 passed 2500ms
-QA-N02 passed 481ms
-QA-N03 passed 715ms
-QA-R-Recepción passed 1214ms
-QA-R-Odontología passed 1041ms
-QA-R-Administración passed 1447ms
-QA-I01 passed 63ms
-QA-FE01-R passed 1078ms
-QA-S01 passed 1090ms
-QA-H01 passed 306ms
-QA-F01 passed 2129ms
-QA-O01 passed 482ms
-QA-P01 passed 6261ms
-QA-R01 passed 2035ms
-QA-AXE-01 passed 1391ms
-QA-SEC02 passed 4701ms
-QA-BE01-PAC passed 511ms
-QA-BE01-HIS passed 555ms
-QA-BE02-CITAS passed 5460ms
-QA-BE02-RL passed 442ms
-legacy-api-L45 passed 32ms
-legacy-api-L54 passed 14ms
+SEC-01-config passed 4ms
+FE-01 passed 4387ms
+FE-02-reserva passed 1382ms
+FE-02-directorio passed 636ms
+FE-02-historia passed 628ms
+FE-03 passed 1683ms
+QA-C01 passed 1360ms
+QA-N01 passed 2986ms
+QA-N02 passed 527ms
+QA-N03 passed 771ms
+QA-R-Recepción passed 1186ms
+QA-R-Odontología passed 1087ms
+QA-R-Administración passed 1085ms
+QA-I01 passed 48ms
+legacy-api-L45 passed 25ms
+legacy-api-L54 passed 8ms
 legacy-api-L64 passed 8ms
-legacy-api-L108 passed 43ms
-legacy-api-L138 passed 16ms
-legacy-ui-L21 passed 360ms
-legacy-ui-L33 passed 325ms
+legacy-api-L108 passed 38ms
+legacy-api-L138 passed 11ms
+legacy-ui-L21 passed 308ms
+legacy-ui-L33 passed 274ms
+legacy-auth-L240 passed 974ms
+QA-FE01-R passed 955ms
+QA-S01 passed 791ms
+QA-H01 passed 312ms
+QA-F01 passed 2399ms
+QA-O01 passed 441ms
+QA-P01 passed 6022ms
+QA-R01 passed 1873ms
+QA-AXE-01 passed 1353ms
+QA-SEC02 passed 3540ms
+QA-BE01-PAC passed 511ms
+QA-BE01-HIS passed 494ms
+QA-BE02-CITAS passed 3909ms
+QA-BE02-RL passed 411ms
 === QA LINT (npm.cmd run lint) ===
 
 > consultorio-dental@1.0.1 lint
@@ -53,43 +54,43 @@ TYPECHECK_EXIT=0
 > consultorio-dental@1.0.1 test:backend
 > node --import ./tests/backend/register-ts-loader.mjs --test tests/backend
 
-(node:29764) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
+(node:20176) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\pleco-qa\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ BE-01: historia clínica no asigna un DNI ya usado por otro paciente (5107.946ms)
-(node:13376) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
+✔ BE-01: historia clínica no asigna un DNI ya usado por otro paciente (4968.6875ms)
+(node:6420) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\pleco-qa\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ SEC-02: producción sin DENTAL_DEMO_MODE no siembra ni autentica identidades demo (5022.6854ms)
-(node:19328) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
+✔ SEC-02: producción sin DENTAL_DEMO_MODE no siembra ni autentica identidades demo (4958.5276ms)
+(node:15072) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\pleco-qa\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ BE-02 B: status filtra el estado efectivo de un hold PENDING vencido (5120.3966ms)
-✔ BE-02 B: fuera del modo demo no se acepta la referencia heredada odonto-b (4256.3735ms)
-(node:20632) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
+✔ BE-02 B: status filtra el estado efectivo de un hold PENDING vencido (5076.3699ms)
+✔ BE-02 B: fuera del modo demo no se acepta la referencia heredada odonto-b (3089.7438ms)
+(node:13112) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\pleco-qa\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ BE-01: alta y edición rechazan DNI duplicado sin borrar registros (4868.1599ms)
-(node:3748) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/reniec.ts is not specified and it doesn't parse as CommonJS.
+✔ BE-01: alta y edición rechazan DNI duplicado sin borrar registros (4888.3464ms)
+(node:23288) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/reniec.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\pleco-qa\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ SEC-01: sin proveedor configurado no hay llamada externa (1.2402ms)
-✔ SEC-01: se rechazan URLs con credenciales incrustadas (0.3269ms)
-✔ SEC-01: se rechazan esquemas que no sean http/https (0.1673ms)
-✔ SEC-01: un proveedor local simulado sustituye al remoto (73.602ms)
-✔ SEC-01: una redirección del proveedor no se sigue (18.4663ms)
-(node:30436) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/request-limit.ts is not specified and it doesn't parse as CommonJS.
+✔ SEC-01: sin proveedor configurado no hay llamada externa (1.1473ms)
+✔ SEC-01: se rechazan URLs con credenciales incrustadas (0.4144ms)
+✔ SEC-01: se rechazan esquemas que no sean http/https (0.3129ms)
+✔ SEC-01: un proveedor local simulado sustituye al remoto (64.2522ms)
+✔ SEC-01: una redirección del proveedor no se sigue (16.1887ms)
+(node:8312) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/request-limit.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\pleco-qa\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ BE-02 A: sin proxy confiable, rotar x-forwarded-for no evita el límite local (54.0565ms)
-✔ BE-02 A: TRUSTED_PROXY_HEADERS=true separa las claves por cabecera de proxy (2.5639ms)
-✔ BE-02 A: VERCEL=1 también habilita la confianza en cabeceras de proxy (1.5789ms)
+✔ BE-02 A: sin proxy confiable, rotar x-forwarded-for no evita el límite local (39.3106ms)
+✔ BE-02 A: TRUSTED_PROXY_HEADERS=true separa las claves por cabecera de proxy (3.1838ms)
+✔ BE-02 A: VERCEL=1 también habilita la confianza en cabeceras de proxy (2.2878ms)
 ℹ tests 13
 ℹ suites 0
 ℹ pass 13
@@ -97,7 +98,7 @@ To eliminate this warning, add "type": "module" to \\?\C:\Users\PC-SAM\orca\work
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 9526.0058
+ℹ duration_ms 8349.1638
 BACKEND_EXIT=0
 === QA VERIFY (npm.cmd run verify) ===
 

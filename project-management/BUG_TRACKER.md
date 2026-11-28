@@ -22,7 +22,7 @@
 | `BE-02` | Confianza ciega en `x-forwarded-for`/`x-real-ip` y filtro `status` desfasado en `/api/panel/citas` | `lib/request-limit.ts`, `app/api/panel/citas/route.ts` | P1 | A03 | `Abierta` | `Verificada / Cerrada` | `QA-BE02-RL`, `QA-BE02-CITAS`, `request-limit.test.mjs`, `panel-citas.test.mjs` |
 | `QA-N02-GAP` | Componente `NextAppointment` desconectado de portada `/` tras rediseño | `app/page.tsx`, `app/components/next-appointment.tsx` | P2 | A02 / A00 | `Abierta` | `Verificada / Cerrada` | `QA-N02` |
 | `FE-05` | Formularios sin candado síncrono `useRef` envían doble `POST` en mismo frame | `app/reservar/booking-flow.tsx`, `app/panel/pacientes/page.tsx` | P2 | A02 | `Abierta` | `Verificada / Cerrada` | `QA-R01` (doble clic en `/reservar` y `/panel/pacientes`) |
-| `OPS-01` | Arranque en frío de PGlite/scrypt >5 s en primer login y `:3000` fijo en suite heredada | `lib/db.ts`, `tests/e2e/audit-security-links.spec.ts` | P3 | A03 / A00 | `Abierta` | `Abierta` (reserva parcial) | `FE-01` pasó en `3988 ms`; línea 274 de `audit-security-links.spec.ts` sigue con `:3000` fijo |
+| `OPS-01` | Arranque en frío de PGlite/scrypt >5 s en primer login y `:3000` fijo en suite heredada | `lib/db.ts`, `tests/e2e/audit-security-links.spec.ts` | P3 | A03 / A00 | `Abierta` | `Verificada / Cerrada` | `FE-01` pasó en `4387 ms`; `legacy-auth-L240` pasó en `974 ms` en `:3321` (`3195d35`) |
 
 ---
 
@@ -219,15 +219,15 @@
 
 1. **Identificador único:** `OPS-01`
 2. **Ubicación:** [`lib/db.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts#L30-L79), [`tests/e2e/audit-security-links.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/e2e/audit-security-links.spec.ts#L274)
-3. **Descripción:** Dos hallazgos menores de observabilidad/portabilidad: (a) en arranque en frío `FE-01` (`baseline.spec.ts:15`, timeout 5 s) expiró en la línea base (`5770 ms`); (b) `tests/e2e/audit-security-links.spec.ts:274` fija `url: "http://127.0.0.1:3000"` al inyectar cookie de prueba.
-4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`FE-01 passed 3988ms`) e inspección directa de [`tests/e2e/audit-security-links.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/e2e/audit-security-links.spec.ts#L271-L275).
+3. **Descripción:** Dos hallazgos menores de observabilidad/portabilidad: (a) en arranque en frío `FE-01` (`baseline.spec.ts:15`, timeout 5 s) expiró en la línea base (`5770 ms`); (b) `tests/e2e/audit-security-links.spec.ts:274` fijaba `url: "http://127.0.0.1:3000"` al inyectar cookie de prueba.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`FE-01 passed 4387ms`, `legacy-auth-L240 passed 974ms` en `:3321`) y commit `3195d35`.
 5. **Pasos de reproducción:**
-   1. Ejecutar `FE-01` en `node tests/qa/run.mjs`.
-   2. Revisar línea 274 de `tests/e2e/audit-security-links.spec.ts`.
-6. **Resultado esperado:** Primer login bajo 5 s y ausencia de URL `:3000` fija en suites E2E heredadas.
-7. **Resultado obtenido:** **Reserva parcial:** `FE-01` ahora pasó en `3988 ms` (< 5 s), pero `tests/e2e/audit-security-links.spec.ts:274` continúa fijando `url: "http://127.0.0.1:3000"`, por lo que la suite heredada sigue sin ser portable contra `:3321`.
+   1. Ejecutar `node tests/qa/run.mjs` incluyendo `FE-01` y `legacy-auth` (`audit-security-links.spec.ts:240`).
+   2. Verificar que la cookie de línea 274 usa `url: new URL(page.url()).origin` sin referencia fija a `:3000`.
+6. **Resultado esperado:** Primer login bajo 5 s y ejecución portable de `audit-security-links.spec.ts:240` contra `:3321`.
+7. **Resultado obtenido:** `FE-01` pasó en `4387 ms` (< 5 s) y `legacy-auth-L240` pasó en `974 ms` contra `:3321` tras el cambio `3195d35` (`url: new URL(page.url()).origin`).
 8. **Gravedad (P0-P4):** `P3`
-9. **Posible causa raíz:** Cookie de prueba en suite E2E heredada escrita con origen fijo `:3000` en lugar de usar `baseURL` relativo.
+9. **Posible causa raíz:** Cookie de prueba en suite E2E heredada escrita con origen fijo `:3000` en lugar de derivarse de `page.url()`.
 10. **Agente responsable:** `A00` / mantenimiento E2E
-11. **Criterios de aceptación:** Reemplazar `url: "http://127.0.0.1:3000"` en `tests/e2e/audit-security-links.spec.ts:274` por origen derivado de `baseURL` y verificar su ejecución portable contra `:3321`.
-12. **Estado actual:** `Abierta` (reserva parcial documentada: sub-ítem `FE-01` < 5 s verificado en `3988 ms`; resta portabilidad `:3000` en `audit-security-links.spec.ts:274`)
+11. **Criterios de aceptación:** `FE-01` < 5 s y `legacy-auth-L240` aprobado contra `:3321` dentro de `node tests/qa/run.mjs`.
+12. **Estado actual:** `Verificada / Cerrada`
