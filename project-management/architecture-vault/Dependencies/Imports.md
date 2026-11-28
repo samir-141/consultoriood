@@ -6,7 +6,7 @@ El recorrido de imports internos estáticos no detectó ciclos.
 
 ## Módulos con más consumidores directos
 
-- [[Backend/lib · http|lib/http.ts]] (25)
+- [[Backend/lib · http|lib/http.ts]] (26)
 - [[Backend/lib · clinic-time|lib/clinic-time.ts]] (13)
 - [[Backend/lib · auth|lib/auth.ts]] (11)
 - [[Frontend/app · components · clinic-brand|app/components/clinic-brand.tsx]] (10)
@@ -38,7 +38,6 @@ Las convenciones de Next.js cargan páginas, rutas y layouts sin un import expl�
 - [[APIs/app · api · reservas · token · route|app/api/reservas/[token]/route.ts]]
 - [[APIs/app · api · reservas · route|app/api/reservas/route.ts]]
 - [[APIs/app · api · sesion · route|app/api/sesion/route.ts]]
-- [[Frontend/app · components · next-appointment|app/components/next-appointment.tsx]]
 - [[Frontend/app · ingresar · page|app/ingresar/page.tsx]]
 - [[Frontend/app · layout|app/layout.tsx]]
 - [[Frontend/app · mi-cita · token · page|app/mi-cita/[token]/page.tsx]]

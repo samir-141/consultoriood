@@ -406,7 +406,7 @@ export default function HomePage() {
                 </li>
               </ul>
 
-              <div className={styles.socialRow} aria-label="Redes sociales y mensajería">
+              <nav className={styles.socialRow} aria-label="Redes sociales y mensajería">
                 <a
                   href="https://www.facebook.com/"
                   target="_blank"
@@ -434,7 +434,7 @@ export default function HomePage() {
                 >
                   <PublicIcon name="whatsapp" />
                 </a>
-              </div>
+              </nav>
             </div>
           </div>
 
@@ -446,16 +446,18 @@ export default function HomePage() {
       </footer>
 
       {/* BOTÓN FLOTANTE DE WHATSAPP */}
-      <a
-        href={whatsappUrl()}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={styles.floatingWhatsapp}
-        aria-label="Agendar cita por WhatsApp"
-      >
-        <PublicIcon name="whatsapp" />
-        <span className={styles.floatingWhatsappLabel}>WhatsApp</span>
-      </a>
+      <aside aria-label="Contacto rápido por WhatsApp">
+        <a
+          href={whatsappUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.floatingWhatsapp}
+          aria-label="Agendar cita por WhatsApp"
+        >
+          <PublicIcon name="whatsapp" />
+          <span className={styles.floatingWhatsappLabel}>WhatsApp</span>
+        </a>
+      </aside>
     </div>
   );
 }

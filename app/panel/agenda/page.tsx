@@ -176,7 +176,7 @@ export default function AgendaPage() {
         </div>
 
         {/* Filtros siempre visibles cuando hay espacio */}
-        <div className={styles.filtersBar} aria-label="Filtros de agenda">
+        <div className={styles.filtersBar} role="group" aria-label="Filtros de agenda">
           <label className={styles.field}>Periodo
             <select value={range} onChange={(event) => { setSelection(null); setRange(Number(event.target.value)); }}>
               <option value={1}>Por día</option>
@@ -207,7 +207,7 @@ export default function AgendaPage() {
               <option value="BLOCKS">Bloqueos / Días libres</option>
             </select>
           </label>
-          <div className={styles.actions} aria-label="Navegación por fechas">
+          <div className={styles.actions} role="group" aria-label="Navegación por fechas">
             <button className={styles.secondary} type="button" aria-label={range === 1 ? "Día anterior" : "Semana anterior"}
               disabled={!validDate(previous)} onClick={() => { setSelection(null); setDate(previous); }}>← Anterior</button>
             <button className={styles.secondary} type="button"
