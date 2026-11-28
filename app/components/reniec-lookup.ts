@@ -20,7 +20,7 @@ export async function lookupDniReniec(rawDni: string, signal?: AbortSignal): Pro
   });
   const data = (await response.json().catch(() => null)) as ReniecResult | null;
   if (!data) {
-    return { ok: false, dni, message: "No se pudo consultar RENIEC." };
+    return { ok: false, dni, message: "No se pudo validar el DNI. Puedes escribir el nombre manualmente." };
   }
   return data;
 }

@@ -21,7 +21,12 @@ export function GET(request: Request) {
           (SELECT array_agg(pa.professional_id ORDER BY pa.professional_id)
            FROM patient_assignments pa WHERE pa.patient_id = p.id),
           ARRAY[]::text[]
-        ) AS "assignedProfessionalIds"
+        ) AS "assignedProfessionalIds",
+        (SELECT a.reason FROM appointments a
+         WHERE a.patient_id = p.id AND a.reason IS NOT NULL AND a.reason <> ''
+         ORDER BY a.starts_at DESC, a.id DESC LIMIT 1) AS "latestReason",
+        (SELECT COUNT(*)::int FROM appointments a
+         WHERE a.patient_id = p.id) AS "appointmentCount"
       FROM patients p
       WHERE ($1 = '' OR p.id=$1 OR strpos(lower(p.name), lower($1)) > 0 OR strpos(p.phone,$1) > 0
         OR strpos(COALESCE(p.dni,''), $1) > 0

@@ -81,7 +81,6 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     await page.locator("#patient-name").fill("Juan Carlos Quispe");
     await page.locator("#patient-phone").fill("966987654");
     await page.locator("#patient-dni").fill("72345678");
-    await page.locator("#patient-email").fill("juan.quispe@example.pe");
     await page.locator("#patient-reason").fill("Revisión general y limpieza preventiva");
 
     const submitBtn = page.getByRole("button", { name: /confirmar reserva/i });

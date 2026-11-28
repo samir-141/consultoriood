@@ -780,11 +780,23 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
     const expiresAt = confirmNow
       ? undefined
       : new Date(Math.min(now.getTime() + 10 * minutes, timing.start.getTime()));
-    await sql.query("INSERT INTO patients (id,name,phone,email,dni) VALUES ($1,$2,$3,$4,$5)", [
-      patientId, patient.name, patient.phone, patient.email, dni,
-    ]);
+    let effectivePatientId = patientId;
+    if (dni) {
+      const { rows: existingPatients } = await sql.query<{ id: string }>(
+        "SELECT id FROM patients WHERE dni = $1 AND phone = $2 ORDER BY created_at ASC, id ASC LIMIT 1",
+        [dni, patient.phone],
+      );
+      if (existingPatients.length > 0) {
+        effectivePatientId = existingPatients[0].id;
+      }
+    }
+    if (effectivePatientId === patientId) {
+      await sql.query("INSERT INTO patients (id,name,phone,email,dni) VALUES ($1,$2,$3,$4,$5)", [
+        effectivePatientId, patient.name, patient.phone, patient.email, dni,
+      ]);
+    }
     const appointment = await insertAppointment(sql, {
-      patientId,
+      patientId: effectivePatientId,
       service,
       timing,
       expiresAt,

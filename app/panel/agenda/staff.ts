@@ -11,6 +11,8 @@ export type Catalog = { services: Service[]; professionals: Professional[] };
 export type Patient = {
   id: string; name: string; phone: string; email?: string | null; dni?: string | null; birthDate?: string | null;
   assignedProfessionalIds?: string[];
+  latestReason?: string | null;
+  appointmentCount?: number;
 };
 export type Status = "PENDING" | "CONFIRMED" | "CANCELLED" | "EXPIRED" | "RESCHEDULED"
   | "CHECKED_IN" | "IN_PROGRESS" | "COMPLETED" | "NO_SHOW";

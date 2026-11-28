@@ -203,6 +203,8 @@ function PatientDirectory() {
                   <div><dt>Teléfono</dt><dd>{patient.phone || "Sin registrar"}</dd></div>
                   <div><dt>Correo</dt><dd>{patient.email || "Sin registrar"}</dd></div>
                   <div><dt>Fecha de nacimiento</dt><dd>{patient.birthDate?.slice(0, 10) || "Sin registrar"}</dd></div>
+                  <div><dt>Últimos síntomas / motivo</dt><dd>{patient.latestReason || "Sin registrar"}</dd></div>
+                  <div><dt>Citas registradas</dt><dd>{patient.appointmentCount ?? 0}</dd></div>
                   <div>
                     <dt>Odontólogos asignados</dt>
                     <dd>

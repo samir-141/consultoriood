@@ -191,19 +191,20 @@ test("QA-F01 formulario de reserva, XSS neutralizado, reprogramación, cancelaci
   await page.getByRole("button", { name: /\d{2}:\d{2} Disponible/ }).first().click();
   await page.getByRole("button", { name: /completar mis datos/i }).click();
 
-  // Validación cliente: teléfono corto y correo inválido
-  await page.locator("#patient-name").fill("Paciente QA");
+  // Validación cliente: teléfono corto, nombre corto y formulario simplificado sin correo ni mención pública a RENIEC/30m
+  await expect(page.locator("#patient-email")).toHaveCount(0);
+  await expect(page.locator("form")).not.toContainText(/RENIEC/i);
+  await expect(page.locator("form")).not.toContainText(/Recordatorio de la clínica \(30 min antes\)/i);
+  await page.locator("#patient-name").fill("A");
   await page.locator("#patient-phone").fill("12345");
-  await page.locator("#patient-email").fill("correo-invalido");
   await page.getByRole("button", { name: /confirmar reserva/i }).click();
   await expect(page.locator("#patient-phone")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#patient-email")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#patient-name")).toHaveAttribute("aria-invalid", "true");
 
   // XSS neutralizado en renderizado React
   const payloadXss = '<img src=x onerror="window.__qaXss=true">';
   await page.locator("#patient-name").fill(`Paciente ${payloadXss}`);
   await page.locator("#patient-phone").fill("900000091");
-  await page.locator("#patient-email").fill("");
   await page.locator("#patient-reason").fill(payloadXss);
   await page.getByRole("checkbox").uncheck();
 

@@ -539,7 +539,6 @@ async function main() {
     }
     await page.locator("#patient-name").fill("Paciente Auditoria Visual");
     await page.locator("#patient-phone").fill("966111222");
-    await page.locator("#patient-email").fill("visual.test@example.test");
     await page.locator("#patient-reason").fill("Control visual automatizado");
     await page.getByRole("button", { name: /confirmar reserva/i }).click();
     await page.locator("h1:has-text('¡Tu')").waitFor({ state: "visible", timeout: 10000 });

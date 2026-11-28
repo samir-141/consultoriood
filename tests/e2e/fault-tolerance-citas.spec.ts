@@ -39,21 +39,22 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
     await slotBtn.click();
     await page.getByRole("button", { name: /completar mis datos/i }).click();
 
-    // Intento de fallo 1: teléfono de 6 dígitos y correo inválido
-    await page.locator("#patient-name").fill("Paciente Test");
+    // Intento de fallo 1: teléfono de 6 dígitos y nombre vacío (sin correo ni avisos públicos RENIEC/30 min)
+    await expect(page.locator("#patient-email")).toHaveCount(0);
+    await expect(page.locator("form")).not.toContainText(/RENIEC/i);
+    await expect(page.locator("form")).not.toContainText(/Recordatorio de la clínica \(30 min antes\)/i);
+    await page.locator("#patient-name").fill("");
     await page.locator("#patient-phone").fill("123456");
-    await page.locator("#patient-email").fill("correo-invalido");
     await page.getByRole("button", { name: /confirmar reserva/i }).click();
 
     await expect(page.locator("#patient-phone")).toHaveAttribute("aria-invalid", "true");
-    await expect(page.locator("#patient-email")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#patient-name")).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("h1")).toContainText("Paso 2");
 
     // Intento de fallo 2: payload XSS en nombre y motivo no se ejecuta y muestra etiqueta legible
     const xssPayload = "<img src=x onerror=\"window.__xss=true\">";
     await page.locator("#patient-name").fill(`María ${xssPayload}`);
     await page.locator("#patient-phone").fill("966777888");
-    await page.locator("#patient-email").fill("");
     await page.locator("#patient-reason").fill(xssPayload);
     await page.getByRole("button", { name: /confirmar reserva/i }).click();
 
