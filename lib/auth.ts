@@ -1,12 +1,14 @@
 import { randomBytes } from "node:crypto";
-import { getDb } from "./db";
+import { demoAccounts, getDb } from "./db";
+import { isDemoEnabled } from "./demo-mode";
 import { HttpError, verifyOrigin } from "./http";
 import { digest, verifyPassword } from "./password";
 import { enforceLocalRequestLimit } from "./request-limit";
 
 export type Role = "ADMIN" | "RECEPCION" | "ODONTOLOGO";
 export type User = { id: string; name: string; role: Role; professionalId: string | null };
-type Account = User & { passwordHash: string };
+type Identity = User & { email: string };
+type Account = Identity & { passwordHash: string };
 
 export const SESSION_COOKIE = "dental_session";
 export const SESSION_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
@@ -14,6 +16,14 @@ const duration = 8 * 60 * 60;
 const cookieName = SESSION_COOKIE;
 const tokenPattern = SESSION_TOKEN_PATTERN;
 const missingAccountHash = "0".repeat(32) + ":" + "0".repeat(128);
+
+function allowedUser(identity: Identity | undefined): User | null {
+  if (!identity) return null;
+  if (!isDemoEnabled() && demoAccounts.some((demo) =>
+    demo.id === identity.id || demo.email === identity.email.toLowerCase())) return null;
+  const { id, name, role, professionalId } = identity;
+  return { id, name, role, professionalId };
+}
 
 function tokenFrom(request: Request) {
   const cookie = request.headers.get("cookie")?.split(";").map((part) => part.trim())
@@ -50,12 +60,12 @@ export function sanitizePanelRedirect(target: string | string[] | undefined | nu
 export async function currentUserFromToken(token: string | undefined | null) {
   if (!token || !tokenPattern.test(token)) return null;
   const db = await getDb();
-  const result = await db.query<User>(`
-    SELECT u.id, u.name, u.role, u.professional_id AS "professionalId"
+  const result = await db.query<Identity>(`
+    SELECT u.id, u.email, u.name, u.role, u.professional_id AS "professionalId"
       FROM sessions s JOIN users u ON s.user_id = u.id
       WHERE s.token_hash = $1 AND s.expires_at > now()
   `, [digest(token)]);
-  return result.rows[0] ?? null;
+  return allowedUser(result.rows[0]);
 }
 
 export async function currentUser(request: Request) {
@@ -77,12 +87,13 @@ export async function login(request: Request, email: string, password: string) {
   enforceLocalRequestLimit("login", request);
   const db = await getDb();
   const users = await db.query<Account>(`
-    SELECT id, name, role, professional_id AS "professionalId", password_hash AS "passwordHash"
+    SELECT id, email, name, role, professional_id AS "professionalId", password_hash AS "passwordHash"
       FROM users WHERE email = $1
   `, [email.toLowerCase()]);
   const account = users.rows[0];
-  const matches = await verifyPassword(password, account?.passwordHash ?? missingAccountHash);
-  if (!account || !matches) {
+  const user = allowedUser(account);
+  const matches = await verifyPassword(password, user ? account.passwordHash : missingAccountHash);
+  if (!user || !matches) {
     throw new HttpError(401, "El correo o la contraseña no coinciden.");
   }
   const token = randomBytes(32).toString("hex");
@@ -90,10 +101,9 @@ export async function login(request: Request, email: string, password: string) {
   await db.transaction(async (tx) => {
     await tx.query("DELETE FROM sessions WHERE expires_at <= now() OR token_hash = $1", [previous && digest(previous)]);
     await tx.query("INSERT INTO sessions VALUES ($1,$2,$3)", [
-      digest(token), account.id, new Date(Date.now() + duration * 1000),
+      digest(token), user.id, new Date(Date.now() + duration * 1000),
     ]);
   });
-  const user: User = { id: account.id, name: account.name, role: account.role, professionalId: account.professionalId };
   return Response.json({ user }, { headers: { "Set-Cookie": cookie(request, token, duration) } });
 }
 
