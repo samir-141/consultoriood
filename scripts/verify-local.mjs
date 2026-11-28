@@ -27,7 +27,7 @@ let output = "";
 
 async function boot() {
   server = spawn(process.execPath, [next, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
-    cwd: root, env: { ...process.env, DENTAL_DATA_DIR: database }, windowsHide: true,
+    cwd: root, env: { ...process.env, DENTAL_DATA_DIR: database, DENTAL_DEMO_MODE: "true" }, windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"],
   });
   for (const stream of [server.stdout, server.stderr]) stream.on("data", (data) => {

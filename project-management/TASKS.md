@@ -126,3 +126,16 @@ Actualizado el 2026-11-23. Las dependencias se refieren a los identificadores de
 | Revisar e integrar | P0 | Coordinación y revisor Orca | Comparativa con `b212eaa`, corrección de los hallazgos y verificación integrada antes de avanzar `main`. | [Traspasos](AGENT_HANDOFF.md) · [QA](QA_REPORT.md) |
 
 Los prerrequisitos para el siguiente ciclo figuran en la [hoja de ruta](IMPLEMENTATION_PLAN.md).
+
+## Auditoría del 28 de noviembre de 2026
+
+| Tarea | Responsable | Estado | Aceptación |
+|---|---|---|---|
+| Basal y Vault | A00 | Medidos y versionados | Build, lint, tipos e integración registrados en AUDIT_REPORT.md |
+| SEC-01 | A03 | Basal confirmado por A01 | Sin configuración se hacen cero consultas externas. Un proveedor configurado recibe a lo sumo una consulta, con redirecciones desactivadas y entrada manual disponible |
+| SEC-02 | A03 + A02 | Basal confirmado por A01 | Producción sin opt-in carece de accesos demo activos; datos existentes conservados; demo local explícita operativa; UI y API coherentes |
+| FE-01 | A01 + A02 | Pendiente de reproducción | Una respuesta clínica tardía no reemplaza la ficha del paciente seleccionado |
+| FE-02 | A01 + A02 | Pendiente de reproducción | Resolver consultas de DNI tardías conserva las ediciones del usuario |
+| FE-03 | A01 + A02 | Pendiente de reproducción | El resultado al copiar el enlace coincide con el resultado del portapapeles |
+| Matriz visual, accesibilidad, rendimiento | A04 + A02 | En investigación | Evidencia por ruta y condiciones de medición explícitas |
+| Integración y regresión final | A00 + A01 | Pendiente | Cambios revisados y validados de forma independiente con evidencia de la revisión integrada |

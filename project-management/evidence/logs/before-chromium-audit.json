@@ -1,0 +1,6142 @@
+{
+  "phase": "before",
+  "browser": "chromium",
+  "headed": true,
+  "timestamp": "2026-11-28T16:13:48.891Z",
+  "viewportsTested": [
+    "320x568",
+    "375x812",
+    "430x932",
+    "768x1024",
+    "1024x768",
+    "1280x800",
+    "1366x768",
+    "1920x1080",
+    "2560x1440"
+  ],
+  "totalChecks": 130,
+  "docOverflowCount": 1,
+  "elementOverflowCount": 6,
+  "smallTargetCount": 49,
+  "contrastIssueCount": 9,
+  "clippedTextCount": 0,
+  "consoleErrorCount": 42,
+  "pageErrorCount": 3,
+  "failedRequestCount": 0,
+  "blockedExternalCount": 1,
+  "blockedExternalHosts": [
+    "maps.google.com"
+  ],
+  "consoleErrors": [
+    {
+      "route": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ruta-inexistente-visual",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "route": "/ingresar",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/agenda",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    },
+    {
+      "route": "/panel/clinica?[params]",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "route": "/panel/clinica?[params]",
+      "text": "./app/panel/clinica/clinica.module.css:123:1\nSyntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.but"
+    },
+    {
+      "route": "/panel/clinica?[params]",
+      "text": "./app/panel/pagos/pagos.module.css:142:1\nSyntax error: Selector \".input:focus-visible,\r\n.select:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:focus-visible,\r\n.button"
+    }
+  ],
+  "pageErrors": [
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "Error: Syntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:f"
+    },
+    {
+      "route": "/panel/pagos?[params]",
+      "text": "Error: Syntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:f"
+    },
+    {
+      "route": "/panel/clinica?[params]",
+      "text": "Error: Syntax error: Selector \".input:focus-visible,\r\n.inputCompact:focus-visible,\r\n.select:focus-visible,\r\n.textarea:focus-visible,\r\nsummary:focus-visible,\r\n.button:focus-visible,\r\n.buttonSecondary:f"
+    }
+  ],
+  "failedRequests": [],
+  "interactiveNotes": [
+    {
+      "check": "home_mobile_popover",
+      "menuBtnVisible": true
+    },
+    {
+      "check": "ingresar_invalid_error",
+      "ok": true
+    },
+    {
+      "check": "reservar_to_mi_cita_token",
+      "ok": true
+    },
+    {
+      "check": "agenda_week_and_create",
+      "ok": true
+    },
+    {
+      "check": "panel-clinica-matrix",
+      "ok": false,
+      "error": "TimeoutError: page.goto: Timeout 25000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:3324/panel/clinica?paciente=paciente-demo-1\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "check": "pagos_register_flow",
+      "ok": false,
+      "error": "TimeoutError: locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('summary:has-text(\\'Registrar abono\\')') to be visible\u001b[22m\n"
+    },
+    {
+      "check": "clinica_odontograma_and_viewer",
+      "ok": false,
+      "error": "TimeoutError: locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('tab', { name: /2\\. Visualizar Datos/i }) to be visible\u001b[22m\n"
+    }
+  ],
+  "matrix": [
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 7951,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 7611,
+      "docOverflow": false,
+      "bodyOverflow": true,
+      "overflowingElements": [
+        {
+          "tag": "div",
+          "cls": "landing_headerActions__irrq9",
+          "left": 173,
+          "right": 354,
+          "vw": 305
+        },
+        {
+          "tag": "button",
+          "cls": "landing_menuButton__IoIZb",
+          "left": 310,
+          "right": 354,
+          "vw": 305
+        },
+        {
+          "tag": "div",
+          "cls": "landing_heroOrganicGlow__6n4dx",
+          "left": -10,
+          "right": 315,
+          "vw": 305
+        }
+      ],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 65,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/home__320x568.png"
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "375x812",
+      "status": 200,
+      "loadMs": 1885,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 7100,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "div",
+          "cls": "landing_heroOrganicGlow__6n4dx",
+          "left": -10,
+          "right": 370,
+          "vw": 360
+        }
+      ],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 65,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "430x932",
+      "status": 200,
+      "loadMs": 1730,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 6803,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 65,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "768x1024",
+      "status": 200,
+      "loadMs": 3953,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 5424,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 73,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/home__768x1024.png"
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "1024x768",
+      "status": 200,
+      "loadMs": 2156,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 4286,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "div",
+          "cls": "landing_heroOrganicGlow__6n4dx",
+          "left": 561,
+          "right": 1013,
+          "vw": 1009
+        }
+      ],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 73,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "1280x800",
+      "status": 200,
+      "loadMs": 1872,
+      "vw": 1265,
+      "vh": 800,
+      "scrollWidth": 1265,
+      "scrollHeight": 4301,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 73,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "1366x768",
+      "status": 200,
+      "loadMs": 3996,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 4271,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 73,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/home__1366x768.png"
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "1920x1080",
+      "status": 200,
+      "loadMs": 2521,
+      "vw": 1905,
+      "vh": 1080,
+      "scrollWidth": 1905,
+      "scrollHeight": 4582,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 73,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "2560x1440",
+      "status": 200,
+      "loadMs": 4061,
+      "vw": 2545,
+      "vh": 1440,
+      "scrollWidth": 2545,
+      "scrollHeight": 4942,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "[FIXTURE_PHONE]",
+          "w": 113,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "[FIXTURE_EMAIL]",
+          "w": 157,
+          "h": 18
+        },
+        {
+          "tag": "a",
+          "text": "PolÃ­tica de Privacidad",
+          "w": 146,
+          "h": 22
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 73,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/home__2560x1440.png"
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 3883,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 921,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/servicio-evaluacion__320x568.png"
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 223,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 827,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 218,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 214,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/servicio-evaluacion__768x1024.png"
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 209,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 209,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 211,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 6,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/servicio-evaluacion__1366x768.png"
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 206,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "servicio-evaluacion",
+      "url": "/servicios/evaluacion",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 208,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Volver a servicios",
+          "w": 141,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/servicio-evaluacion__2560x1440.png"
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 2912,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 822,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 6,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/privacidad__320x568.png"
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 209,
+      "vw": 375,
+      "vh": 812,
+      "scrollWidth": 375,
+      "scrollHeight": 812,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 205,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 215,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/privacidad__768x1024.png"
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 208,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 211,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 211,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 6,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/privacidad__1366x768.png"
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 214,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 209,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/privacidad__2560x1440.png"
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 2227,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 648,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 286,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/mi-cita-index__320x568.png"
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 219,
+      "vw": 375,
+      "vh": 812,
+      "scrollWidth": 375,
+      "scrollHeight": 812,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 320,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 214,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 320,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 210,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 321,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/mi-cita-index__768x1024.png"
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 206,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 334,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 208,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 206,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 6,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/mi-cita-index__1366x768.png"
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 208,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 210,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/mi-cita-index__2560x1440.png"
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 3372,
+      "vw": 320,
+      "vh": 568,
+      "scrollWidth": 320,
+      "scrollHeight": 568,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 299,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 5,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/mi-cita-invalid__320x568.png"
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 207,
+      "vw": 375,
+      "vh": 812,
+      "scrollWidth": 375,
+      "scrollHeight": 812,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 320,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 207,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 320,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 219,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 321,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/mi-cita-invalid__768x1024.png"
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 219,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 334,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 213,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 214,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/mi-cita-invalid__1366x768.png"
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 211,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "http://127.0.0.1:3324/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 213,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Reservar una cita",
+          "w": 138,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/mi-cita-invalid__2560x1440.png"
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "320x568",
+      "status": 404,
+      "loadMs": 2711,
+      "vw": 320,
+      "vh": 568,
+      "scrollWidth": 320,
+      "scrollHeight": 568,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 6,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/not-found__320x568.png"
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 207,
+      "vw": 375,
+      "vh": 812,
+      "scrollWidth": 375,
+      "scrollHeight": 812,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 217,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 712,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/not-found__768x1024.png"
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 217,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 210,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 901,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/not-found__1366x768.png"
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 208,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 209,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/not-found__2560x1440.png"
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 3067,
+      "vw": 320,
+      "vh": 568,
+      "scrollWidth": 320,
+      "scrollHeight": 568,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/ingresar__320x568.png"
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 213,
+      "vw": 375,
+      "vh": 812,
+      "scrollWidth": 375,
+      "scrollHeight": 812,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 206,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 219,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/ingresar__768x1024.png"
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 213,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 216,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 210,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/ingresar__1366x768.png"
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 220,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "ingresar",
+      "url": "/ingresar",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 212,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/ingresar__2560x1440.png"
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 9960,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 2909,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "li",
+          "cls": "booking_stepProgressItem__4xJLL ",
+          "left": 297,
+          "right": 448,
+          "vw": 305
+        },
+        {
+          "tag": "span",
+          "cls": "booking_stepBadge__eA7jX",
+          "left": 308,
+          "right": 332,
+          "vw": 305
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "left": 340,
+          "right": 438,
+          "vw": 305
+        }
+      ],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 61,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/reservar__320x568.png"
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 218,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 2718,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "li",
+          "cls": "booking_stepProgressItem__4xJLL ",
+          "left": 297,
+          "right": 448,
+          "vw": 360
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "left": 340,
+          "right": 438,
+          "vw": 360
+        }
+      ],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 61,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 268,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 2618,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "li",
+          "cls": "booking_stepProgressItem__4xJLL ",
+          "left": 298,
+          "right": 449,
+          "vw": 415
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "left": 341,
+          "right": 439,
+          "vw": 415
+        }
+      ],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 61,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 254,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 2121,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 63,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/reservar__768x1024.png"
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 222,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 1502,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 63,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 273,
+      "vw": 1265,
+      "vh": 800,
+      "scrollWidth": 1265,
+      "scrollHeight": 1516,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 63,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 239,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 1516,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 63,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": [
+          {
+            "tag": "input",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": true,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/reservar__1366x768.png"
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 229,
+      "vw": 1905,
+      "vh": 1080,
+      "scrollWidth": 1905,
+      "scrollHeight": 1516,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 63,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 307,
+      "vw": 2545,
+      "vh": 1440,
+      "scrollWidth": 2545,
+      "scrollHeight": 1516,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [
+        {
+          "tag": "span",
+          "text": "1",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "2",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "3",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "4",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "5",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "6",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "7",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "8",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "9",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "10",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "11",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "12",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "13",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "14",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        },
+        {
+          "tag": "span",
+          "text": "15",
+          "ratio": 2.45,
+          "threshold": 4.5,
+          "fg": "rgb(148, 163, 184)",
+          "bg": "rgb(248,250,252)"
+        }
+      ],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 63,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/reservar__2560x1440.png"
+    },
+    {
+      "routeId": "mi-cita-token",
+      "url": "/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "320x568",
+      "status": 200,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 893,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Elegir otro horario",
+          "w": 144,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "w": 180,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 286,
+      "h1Count": 1,
+      "hasMain": true
+    },
+    {
+      "routeId": "mi-cita-token",
+      "url": "/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "768x1024",
+      "status": 200,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Elegir otro horario",
+          "w": 144,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Agregar al calendario",
+          "w": 171,
+          "h": 19
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "w": 180,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 321,
+      "h1Count": 1,
+      "hasMain": true
+    },
+    {
+      "routeId": "mi-cita-token",
+      "url": "/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "1366x768",
+      "status": 200,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 940,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Agregar al calendario",
+          "w": 171,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true
+    },
+    {
+      "routeId": "mi-cita-token",
+      "url": "/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "2560x1440",
+      "status": 200,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Agregar al calendario",
+          "w": 171,
+          "h": 19
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 341,
+      "h1Count": 1,
+      "hasMain": true
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 3260,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 3165,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Ver directorio (3)",
+          "w": 140,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Todos",
+          "w": 65,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Programado / Confirmado",
+          "w": 202,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En sala / sede",
+          "w": 117,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En atenciÃ³n",
+          "w": 106,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Completado",
+          "w": 108,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Retenido",
+          "w": 86,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir clÃ­nica",
+          "w": 101,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir tabla de citas",
+          "w": 251,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir pagos",
+          "w": 251,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir mensajes",
+          "w": 251,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 292,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-admin__320x568.png"
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 206,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 2881,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Ver directorio (3)",
+          "w": 140,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Todos",
+          "w": 65,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Programado / Confirmado",
+          "w": 202,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En sala / sede",
+          "w": 117,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En atenciÃ³n",
+          "w": 106,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Completado",
+          "w": 108,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Retenido",
+          "w": 86,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir clÃ­nica",
+          "w": 101,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir tabla de citas",
+          "w": 306,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir pagos",
+          "w": 306,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir mensajes",
+          "w": 306,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 208,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 2776,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Ver directorio (3)",
+          "w": 140,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Todos",
+          "w": 65,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Programado / Confirmado",
+          "w": 202,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En sala / sede",
+          "w": 117,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En atenciÃ³n",
+          "w": 106,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Completado",
+          "w": 108,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Retenido",
+          "w": 86,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir clÃ­nica",
+          "w": 101,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir tabla de citas",
+          "w": 361,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir pagos",
+          "w": 361,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir mensajes",
+          "w": 361,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 210,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 2044,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Ver directorio (3)",
+          "w": 140,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Todos",
+          "w": 65,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Programado / Confirmado",
+          "w": 202,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En sala / sede",
+          "w": 117,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "En atenciÃ³n",
+          "w": 106,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Completado",
+          "w": 108,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Retenido",
+          "w": 86,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir clÃ­nica",
+          "w": 101,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir tabla de citas",
+          "w": 681,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir pagos",
+          "w": 681,
+          "h": 26,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Abrir mensajes",
+          "w": 681,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 182,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-admin__768x1024.png"
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 209,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 1707,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 213,
+      "vw": 1265,
+      "vh": 800,
+      "scrollWidth": 1265,
+      "scrollHeight": 1594,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 202,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 1594,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-admin__1366x768.png"
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 202,
+      "vw": 1905,
+      "vh": 1080,
+      "scrollWidth": 1905,
+      "scrollHeight": 1594,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-admin",
+      "url": "/panel",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 212,
+      "vw": 2545,
+      "vh": 1440,
+      "scrollWidth": 2545,
+      "scrollHeight": 1594,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-admin__2560x1440.png"
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 4360,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 1884,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Vista dÃ­a",
+          "w": 85,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Vista semana",
+          "w": 120,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Bloqueos / DÃ­as libres (0)",
+          "w": 201,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 09:00",
+          "w": 104,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 10:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 11:00",
+          "w": 97,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 15:00",
+          "w": 100,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 16:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 292,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-agenda__320x568.png"
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "375x812",
+      "status": 200,
+      "loadMs": 2259,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 1782,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Vista dÃ­a",
+          "w": 85,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Vista semana",
+          "w": 120,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Bloqueos / DÃ­as libres (0)",
+          "w": 201,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 09:00",
+          "w": 104,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 10:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 11:00",
+          "w": 97,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 15:00",
+          "w": 100,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 16:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "430x932",
+      "status": 200,
+      "loadMs": 2437,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 1610,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Vista dÃ­a",
+          "w": 85,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Vista semana",
+          "w": 120,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Bloqueos / DÃ­as libres (0)",
+          "w": 201,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 09:00",
+          "w": 104,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 10:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 11:00",
+          "w": 97,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 15:00",
+          "w": 100,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 16:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "768x1024",
+      "status": 200,
+      "loadMs": 2050,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 1095,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Vista dÃ­a",
+          "w": 85,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Vista semana",
+          "w": 120,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Bloqueos / DÃ­as libres (0)",
+          "w": 201,
+          "h": 38,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 09:00",
+          "w": 104,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 10:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 11:00",
+          "w": 97,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 15:00",
+          "w": 100,
+          "h": 35,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "+ Cita 16:00",
+          "w": 101,
+          "h": 35,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 182,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-agenda__768x1024.png"
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "1024x768",
+      "status": 200,
+      "loadMs": 2373,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 897,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "1280x800",
+      "status": 200,
+      "loadMs": 2025,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "1366x768",
+      "status": 200,
+      "loadMs": 1907,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 787,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-agenda__1366x768.png"
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "1920x1080",
+      "status": 200,
+      "loadMs": 2230,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "2560x1440",
+      "status": 200,
+      "loadMs": 1974,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-agenda__2560x1440.png"
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 4216,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 1868,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 198,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 198,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 292,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-citas__320x568.png"
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "375x812",
+      "status": 200,
+      "loadMs": 2066,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 1939,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 239,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 239,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "430x932",
+      "status": 200,
+      "loadMs": 1868,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 1831,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 294,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 294,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "768x1024",
+      "status": 200,
+      "loadMs": 2125,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 1395,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 614,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "button",
+          "text": "Quitar vÃ­nculo",
+          "w": 614,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Paciente",
+          "w": 80,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Pagos",
+          "w": 62,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ficha",
+          "w": 57,
+          "h": 34,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 182,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-citas__768x1024.png"
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "1024x768",
+      "status": 200,
+      "loadMs": 2176,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 1311,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "1280x800",
+      "status": 200,
+      "loadMs": 1921,
+      "vw": 1265,
+      "vh": 800,
+      "scrollWidth": 1265,
+      "scrollHeight": 1286,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "1366x768",
+      "status": 200,
+      "loadMs": 1852,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 1286,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-citas__1366x768.png"
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "1920x1080",
+      "status": 200,
+      "loadMs": 2093,
+      "vw": 1905,
+      "vh": 1080,
+      "scrollWidth": 1905,
+      "scrollHeight": 1286,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "2560x1440",
+      "status": 200,
+      "loadMs": 1927,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-citas__2560x1440.png"
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 3418,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 1737,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "a",
+          "text": "Ver pagos",
+          "w": 84,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 292,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-pacientes__320x568.png"
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 208,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 1467,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar cargo (Edu GÃ³mez Delgado)",
+          "w": 253,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ver pagos",
+          "w": 84,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 206,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 1370,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar cargo (Edu GÃ³mez Delgado)",
+          "w": 253,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ver pagos",
+          "w": 84,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 205,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 1136,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [
+        {
+          "tag": "button",
+          "text": "Quitar cargo (Edu GÃ³mez Delgado)",
+          "w": 253,
+          "h": 34,
+          "mobileSub40": true
+        },
+        {
+          "tag": "a",
+          "text": "Ver pagos",
+          "w": 84,
+          "h": 26,
+          "mobileSub40": true
+        }
+      ],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 182,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-pacientes__768x1024.png"
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 213,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 857,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 202,
+      "vw": 1265,
+      "vh": 800,
+      "scrollWidth": 1265,
+      "scrollHeight": 857,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 215,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 857,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-pacientes__1366x768.png"
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 200,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 206,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-pacientes__2560x1440.png"
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "320x568",
+      "status": 200,
+      "loadMs": 4513,
+      "vw": 305,
+      "vh": 568,
+      "scrollWidth": 305,
+      "scrollHeight": 1879,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 292,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": []
+      },
+      "screenshot": "project-management/evidence/before/panel-mensajes__320x568.png"
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 214,
+      "vw": 360,
+      "vh": 812,
+      "scrollWidth": 360,
+      "scrollHeight": 1555,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 214,
+      "vw": 415,
+      "vh": 932,
+      "scrollWidth": 415,
+      "scrollHeight": 1460,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 231,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 208,
+      "vw": 753,
+      "vh": 1024,
+      "scrollWidth": 753,
+      "scrollHeight": 1160,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 182,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-mensajes__768x1024.png"
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 204,
+      "vw": 1009,
+      "vh": 768,
+      "scrollWidth": 1009,
+      "scrollHeight": 1145,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 210,
+      "vw": 1265,
+      "vh": 800,
+      "scrollWidth": 1265,
+      "scrollHeight": 1127,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 201,
+      "vw": 1351,
+      "vh": 768,
+      "scrollWidth": 1351,
+      "scrollHeight": 1127,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/panel-mensajes__1366x768.png"
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 206,
+      "vw": 1905,
+      "vh": 1080,
+      "scrollWidth": 1905,
+      "scrollHeight": 1127,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 213,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 133,
+      "h1Count": 1,
+      "hasMain": true,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-mensajes__2560x1440.png"
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "320x568",
+      "status": 500,
+      "loadMs": 16183,
+      "vw": 320,
+      "vh": 568,
+      "scrollWidth": 320,
+      "scrollHeight": 568,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": {
+        "tabStopsChecked": 8,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/panel-pagos__320x568.png"
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "375x812",
+      "status": null,
+      "loadMs": 210,
+      "vw": 375,
+      "vh": 812,
+      "scrollWidth": 375,
+      "scrollHeight": 812,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "430x932",
+      "status": null,
+      "loadMs": 208,
+      "vw": 430,
+      "vh": 932,
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "768x1024",
+      "status": null,
+      "loadMs": 208,
+      "vw": 768,
+      "vh": 1024,
+      "scrollWidth": 768,
+      "scrollHeight": 1024,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-pagos__768x1024.png"
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "1024x768",
+      "status": null,
+      "loadMs": 206,
+      "vw": 1024,
+      "vh": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "1280x800",
+      "status": null,
+      "loadMs": 216,
+      "vw": 1280,
+      "vh": 800,
+      "scrollWidth": 1280,
+      "scrollHeight": 800,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "1366x768",
+      "status": null,
+      "loadMs": 205,
+      "vw": 1366,
+      "vh": 768,
+      "scrollWidth": 1366,
+      "scrollHeight": 768,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": {
+        "tabStopsChecked": 7,
+        "missingFocusRing": [
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          },
+          {
+            "tag": "nextjs-portal",
+            "text": "",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "boxShadow": "none",
+            "visible": false,
+            "obscuredTop": false
+          }
+        ]
+      },
+      "screenshot": "project-management/evidence/before/panel-pagos__1366x768.png"
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "1920x1080",
+      "status": null,
+      "loadMs": 212,
+      "vw": 1920,
+      "vh": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": null
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos?[params]",
+      "viewport": "2560x1440",
+      "status": null,
+      "loadMs": 204,
+      "vw": 2560,
+      "vh": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "docOverflow": false,
+      "bodyOverflow": false,
+      "overflowingElements": [],
+      "smallTargets": [],
+      "contrastIssues": [],
+      "clippedText": [],
+      "missingAlt": [],
+      "headerHeight": 0,
+      "h1Count": 0,
+      "hasMain": false,
+      "keyboard": null,
+      "screenshot": "project-management/evidence/before/panel-pagos__2560x1440.png"
+    }
+  ]
+}

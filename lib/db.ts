@@ -7,6 +7,7 @@ import { clinicalSchema } from "./clinical-schema";
 import { paymentSchema } from "./payment-schema";
 import { atLima, demoDay } from "./clinic-time";
 import { hashPassword } from "./password";
+import { isDemoEnabled } from "./demo-mode";
 
 export type Sql = Pick<PGlite, "query" | "exec">;
 const state = globalThis as typeof globalThis & { dentalDatabase101?: Promise<PGlite> };
@@ -62,7 +63,7 @@ async function initialize() {
       await tx.exec(baseSchema);
       await tx.exec(clinicalSchema);
       await tx.exec(paymentSchema);
-      await seed(tx);
+      if (isDemoEnabled()) await seed(tx);
     });
     return db;
   } catch (error) {

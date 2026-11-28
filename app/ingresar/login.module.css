@@ -28,11 +28,11 @@
 .button:disabled { opacity: .5; cursor: wait; }
 .button:hover:not(:disabled) { background: var(--brand-hover); }
 .options { margin-top: 1rem; border-top: 1px solid var(--line); }
-.options summary { cursor: pointer; padding-block: .7rem; color: var(--brand-primary); font-weight: 650; }
+.options summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; padding-block: .5rem; color: var(--brand-primary); font-weight: 650; }
 .options p { font-size: .9rem; }
-.roles { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
+.roles { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 0; }
 .roles button {
-  min-height: 2.5rem; padding: .4rem .6rem; background: var(--brand-soft); color: var(--ink);
-  border: 0; border-radius: .45rem; cursor: pointer; font: inherit;
+  min-height: 2.75rem; padding: .45rem .75rem; background: var(--brand-soft); color: var(--ink);
+  border: 1px solid var(--lilac-border, #e2cce5); border-radius: .45rem; cursor: pointer; font: inherit;
 }
 .paper .error { color: #832e24; background: #faebe5; padding: .65rem .8rem; border-radius: .55rem; }

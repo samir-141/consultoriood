@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import { LocationMap } from "@/app/components/location-map";
+import { NextAppointment } from "@/app/components/next-appointment";
 import { PublicIcon } from "@/app/components/public-icon";
 import { SiteNavbar } from "@/app/components/site-navbar";
 import { TestimonialsCarousel } from "@/app/components/testimonials-carousel";
@@ -169,6 +170,18 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        {/* Disponibilidad bajo demanda: el resultado se consulta solo cuando el visitante lo pide. */}
+        <section className={styles.sectionWhite} aria-labelledby="proxima-cita-title">
+          <div className="shell">
+            <div className={styles.sectionHeading}>
+              <span className={styles.sectionEyebrow}>Disponibilidad</span>
+              <h2 id="proxima-cita-title">Consulta el próximo turno</h2>
+              <p>Consulta los horarios disponibles en los próximos siete días sin salir de esta página.</p>
+            </div>
+            <NextAppointment />
           </div>
         </section>
 
@@ -393,7 +406,7 @@ export default function HomePage() {
                 </li>
               </ul>
 
-              <div className={styles.socialRow} aria-label="Redes sociales y mensajería">
+              <nav className={styles.socialRow} aria-label="Redes sociales y mensajería">
                 <a
                   href="https://www.facebook.com/"
                   target="_blank"
@@ -421,7 +434,7 @@ export default function HomePage() {
                 >
                   <PublicIcon name="whatsapp" />
                 </a>
-              </div>
+              </nav>
             </div>
           </div>
 
@@ -433,16 +446,18 @@ export default function HomePage() {
       </footer>
 
       {/* BOTÓN FLOTANTE DE WHATSAPP */}
-      <a
-        href={whatsappUrl()}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={styles.floatingWhatsapp}
-        aria-label="Agendar cita por WhatsApp"
-      >
-        <PublicIcon name="whatsapp" />
-        <span className={styles.floatingWhatsappLabel}>WhatsApp</span>
-      </a>
+      <aside aria-label="Contacto rápido por WhatsApp">
+        <a
+          href={whatsappUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.floatingWhatsapp}
+          aria-label="Agendar cita por WhatsApp"
+        >
+          <PublicIcon name="whatsapp" />
+          <span className={styles.floatingWhatsappLabel}>WhatsApp</span>
+        </a>
+      </aside>
     </div>
   );
 }

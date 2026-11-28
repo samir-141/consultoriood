@@ -153,6 +153,19 @@ export default function BookingFlow({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reservationAttempt = useRef<{ payload: string; key: string } | null>(null);
   const reniecSeqRef = useRef(0);
+  const reniecAbortRef = useRef<AbortController | null>(null);
+  // Candado sincrono para evitar doble POST en el mismo frame (FE-05).
+  const submitLockRef = useRef(false);
+
+  // Cualquier edición manual de DNI o nombre invalida y aborta la consulta RENIEC en vuelo (FE-02).
+  function invalidateReniecLookup() {
+    reniecSeqRef.current += 1;
+    if (reniecAbortRef.current) {
+      reniecAbortRef.current.abort();
+      reniecAbortRef.current = null;
+    }
+    setReniecBusy(false);
+  }
 
   const currentService = catalog.services.find((s) => s.id === serviceId) ?? catalog.services[0];
   const assignedDoctor = catalog.professionals.find((p) => p.id === professionalId) ?? catalog.professionals[0];
@@ -176,12 +189,16 @@ export default function BookingFlow({
       setReniecNote("Ingresa un DNI de 8 dígitos para consultar en RENIEC.");
       return;
     }
+    // Anula cualquier consulta RENIEC en vuelo antes de iniciar una nueva.
+    if (reniecAbortRef.current) reniecAbortRef.current.abort();
+    const controller = new AbortController();
+    reniecAbortRef.current = controller;
     const seq = ++reniecSeqRef.current;
     setReniecBusy(true);
     setReniecNote("");
     try {
-      const res = await lookupDniReniec(clean);
-      if (seq !== reniecSeqRef.current) return;
+      const res = await lookupDniReniec(clean, controller.signal);
+      if (controller.signal.aborted || seq !== reniecSeqRef.current) return;
       if (res.ok && res.fullName) {
         setPatient((prev) => ({
           ...prev,
@@ -193,11 +210,15 @@ export default function BookingFlow({
         setReniecNote(res.message ?? res.error ?? "No se encontró el DNI en RENIEC; ingresa el nombre manualmente.");
       }
     } catch {
-      if (seq === reniecSeqRef.current) {
+      if (!controller.signal.aborted && seq === reniecSeqRef.current) {
         setReniecNote("No pudimos consultar RENIEC ahora; ingresa el nombre manualmente.");
       }
     } finally {
-      if (seq === reniecSeqRef.current) setReniecBusy(false);
+      // Solo la petición dueña del ref actual puede liberar el estado de ocupado.
+      if (reniecAbortRef.current === controller) {
+        reniecAbortRef.current = null;
+        setReniecBusy(false);
+      }
     }
   }
 
@@ -221,10 +242,13 @@ export default function BookingFlow({
   // Enviar reserva (Paso 2 -> Paso 3)
   async function handleSubmitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedSlot || !currentService || submitting) return;
+    if (!selectedSlot || !currentService || submitting || submitLockRef.current) return;
 
     if (!validatePatientClient()) return;
 
+    // El candado se toma solo después de validar para que un error de validación
+    // no deje el envío bloqueado permanentemente (FE-05).
+    submitLockRef.current = true;
     setSubmitting(true);
     setServerError("");
 
@@ -265,12 +289,14 @@ export default function BookingFlow({
       }
     } finally {
       setSubmitting(false);
+      submitLockRef.current = false;
     }
   }
 
   // Confirmar cita desde pantalla de confirmación
   async function handleConfirmBooking() {
-    if (!hold || submitting) return;
+    if (!hold || submitting || submitLockRef.current) return;
+    submitLockRef.current = true;
     setSubmitting(true);
     setServerError("");
     const url = reservationPath(hold.token);
@@ -281,6 +307,7 @@ export default function BookingFlow({
       setServerError(bookingMessage(err));
     } finally {
       setSubmitting(false);
+      submitLockRef.current = false;
     }
   }
 
@@ -527,7 +554,7 @@ export default function BookingFlow({
                       {currentService.duration > 30 ? (
                         <>
                           Los intervalos son de <strong>30 min</strong> y <strong>{currentService.name}</strong> dura{" "}
-                          <strong>{currentService.duration} min</strong>: al elegir una hora, se bloquearán{" "}
+                          <strong>{currentService.duration} min</strong>: al confirmar la reserva se reservarán{" "}
                           <strong>2 bloques consecutivos</strong> para evitar cruces de atención.
                         </>
                       ) : (
@@ -590,7 +617,7 @@ export default function BookingFlow({
 
                         {selectedSlot && (
                           <div className={styles.chosenSlotBanner}>
-                            Horario seleccionado y bloqueado para ti:{" "}
+                            Horario seleccionado (se reservará al confirmar en el siguiente paso):{" "}
                             <strong>
                               {selectedSlot.time}
                               {secondBlockTime ? ` – ${addMinutesToTime(selectedSlot.time, currentService.duration)} (2 bloques de 30 min)` : ""}
@@ -652,6 +679,7 @@ export default function BookingFlow({
                       value={patient.dni}
                       onChange={(e) => {
                         const val = e.target.value.replace(/\D/g, "").slice(0, 8);
+                        invalidateReniecLookup();
                         setPatient((prev) => ({ ...prev, dni: val }));
                         if (val.length === 8 && !patient.name.trim()) {
                           void consultReniec(val, false);
@@ -709,7 +737,10 @@ export default function BookingFlow({
                   aria-invalid={Boolean(formErrors.name)}
                   placeholder="Se completa con RENIEC o escríbelo manualmente"
                   value={patient.name}
-                  onChange={(e) => setPatient({ ...patient, name: e.target.value })}
+                  onChange={(e) => {
+                    invalidateReniecLookup();
+                    setPatient({ ...patient, name: e.target.value });
+                  }}
                   className={`${styles.textInput} ${formErrors.name ? styles.inputError : ""}`}
                 />
                 {formErrors.name && <span className={styles.fieldErrorMsg}>{formErrors.name}</span>}
@@ -887,8 +918,17 @@ export default function BookingFlow({
                           className="button-secondary"
                           onClick={async () => {
                             const fullUrl = `${window.location.origin}/mi-cita/${hold.token}`;
-                            await navigator.clipboard?.writeText(fullUrl).catch(() => undefined);
-                            setCopiedLink(true);
+                            if (!navigator.clipboard?.writeText) {
+                              setServerError("Este navegador no permite copiar el enlace. Usa «Gestionar mi cita» para abrirlo.");
+                              return;
+                            }
+                            try {
+                              await navigator.clipboard.writeText(fullUrl);
+                              setServerError("");
+                              setCopiedLink(true);
+                            } catch {
+                              setServerError("No se pudo copiar el enlace. Usa «Gestionar mi cita» para abrirlo.");
+                            }
                           }}
                         >
                           {copiedLink ? "✓ Enlace copiado" : "Copiar enlace de mi cita"}

@@ -50,3 +50,17 @@ GPT coordinó el run `run_eb6555b3c912`. Antigravity entregó la landing y sus i
 | Supervisión independiente | Codex `gpt-6.2-sol`, selección predeterminada de Orca para una revisión acotada de solo lectura | Run `run_eb6555b3c912`, tarea `task_9dadfa953e27`, despacho `ctx_6acc78cc1d1d`. Reportó un bloqueante de reintentos y cuatro observaciones. Se corrigieron y volvieron a comprobar al integrar. |
 
 Se reutilizaron los agentes disponibles para trabajar por módulos independientes. La coordinación conservó la integración y las pruebas como una sola responsabilidad. ImageGen integrado generó la fotografía de la portada. La ejecución no expone telemetría comparable de costo y tokens de los agentes. [Evidencia de QA](QA_REPORT.md)
+
+## Auditoría del 28 de noviembre de 2026
+
+Run Orca `run_861943961f8d`. La base común `789b52b` incorpora el [mapa](architecture-vault/Index.md) y el [diagnóstico](AUDIT_REPORT.md) sobre la aplicación de `4efafc2`.
+
+| Agente | Rama | Dispatch | Entregable |
+|---|---|---|---|
+| A00 Coordinación | pleco | Coordinador del run | Priorización, mapa, integración y dictamen |
+| A01 QA | pleco-qa | ctx_141d6ea4e4a2 | Tracker, pruebas independientes y regresión |
+| A02 Frontend | pleco-frontend | ctx_58d8696af80d | Correcciones de interacción y medición de rendimiento |
+| A03 Backend | pleco-backend | ctx_8dd8f22fe8c0 | Controles de servidor, privacidad y pruebas |
+| A04 Visual | pleco-visual | ctx_fa4c82e1c8bd | Recorrido Playwright visible, evidencia responsive y correcciones visuales |
+
+Las cuatro asignaciones usaron el agente Codex configurado por Orca. Los recibos registraron `gpt-6.2-astra` y esfuerzo `high` en las cuatro. La selección efectiva fue uniforme. La división por archivos, los datos sintéticos y los puertos independientes mantienen separados los resultados. A01 valida por separado antes de integrar.

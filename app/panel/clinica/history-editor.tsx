@@ -80,8 +80,20 @@ export function HistoryEditor({
   const [localError, setLocalError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const reniecSeqRef = useRef(0);
+  const reniecAbortRef = useRef<AbortController | null>(null);
 
   const stepIndex = EDITOR_STEPS.findIndex((s) => s.id === step);
+
+  // Cualquier edición manual de DNI o nombre invalida y aborta la consulta RENIEC en vuelo (FE-02).
+  function invalidateReniecLookup() {
+    reniecSeqRef.current += 1;
+    if (reniecAbortRef.current) {
+      reniecAbortRef.current.abort();
+      reniecAbortRef.current = null;
+    }
+    setReniecBusy(false);
+  }
 
   function goToStep(nextStep: EditorStepId) {
     setStep(nextStep);
@@ -93,6 +105,7 @@ export function HistoryEditor({
     key: K,
     value: ClinicalHistoryData["filiation"][K],
   ) {
+    if (key === "dni" || key === "fullName") invalidateReniecLookup();
     const nextFiliation = { ...draft.filiation, [key]: value };
     onChange({
       ...draft,
@@ -108,10 +121,16 @@ export function HistoryEditor({
       setReniecMsg("Ingresa 8 dígitos de DNI para consultar RENIEC.");
       return;
     }
+    // Anula cualquier consulta RENIEC en vuelo antes de iniciar una nueva.
+    if (reniecAbortRef.current) reniecAbortRef.current.abort();
+    const controller = new AbortController();
+    reniecAbortRef.current = controller;
+    const seq = ++reniecSeqRef.current;
     setReniecBusy(true);
     setReniecMsg("");
     try {
-      const res = await lookupDniReniec(clean);
+      const res = await lookupDniReniec(clean, controller.signal);
+      if (controller.signal.aborted || seq !== reniecSeqRef.current) return;
       if (res.ok && res.fullName) {
         if (overwriteName || !draft.filiation.fullName.trim()) {
           onChange({
@@ -125,9 +144,15 @@ export function HistoryEditor({
         setReniecMsg(res.message ?? res.error ?? "No se encontró el DNI en RENIEC.");
       }
     } catch {
-      setReniecMsg("No se pudo conectar con RENIEC.");
+      if (!controller.signal.aborted && seq === reniecSeqRef.current) {
+        setReniecMsg("No se pudo conectar con RENIEC.");
+      }
     } finally {
-      setReniecBusy(false);
+      // Solo la petición dueña del ref actual puede liberar el estado de ocupado.
+      if (reniecAbortRef.current === controller) {
+        reniecAbortRef.current = null;
+        setReniecBusy(false);
+      }
     }
   }
 

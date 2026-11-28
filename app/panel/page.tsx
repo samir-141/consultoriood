@@ -75,17 +75,18 @@ export default function StaffDashboard() {
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ date, days: "1", professionalId: staff.professionalId ?? "any" });
-    Promise.all([
+    Promise.allSettled([
       staffFetch<Agenda>("/api/panel/agenda?" + query, { signal: controller.signal }),
       staffFetch<{ patients: Patient[] }>("/api/panel/pacientes", { signal: controller.signal }),
     ])
       .then(([agendaRes, patientsRes]) => {
         if (controller.signal.aborted) return;
-        setAgenda(agendaRes);
-        setPatients(patientsRes.patients ?? []);
-      })
-      .catch((problem) => {
-        if (!controller.signal.aborted) setError(errorMessage(problem));
+        if (agendaRes.status === "fulfilled") setAgenda(agendaRes.value);
+        if (patientsRes.status === "fulfilled") setPatients(patientsRes.value.patients ?? []);
+        const problems = [agendaRes, patientsRes]
+          .filter((result): result is PromiseRejectedResult => result.status === "rejected")
+          .map((result) => errorMessage(result.reason));
+        if (problems.length > 0) setError(problems.join(" "));
       });
     return () => controller.abort();
   }, [date, staff.professionalId, attempt]);

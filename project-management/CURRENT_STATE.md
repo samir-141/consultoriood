@@ -45,3 +45,7 @@
 - El trabajo con expedientes, políticas de acceso, relaciones críticas, servicios con costos y producción se rige por los límites de autorización del usuario.
 
 El [registro de decisiones](DECISIONS.md) conserva las referencias y límites de los hallazgos revisados.
+
+## Auditoría del 28 de noviembre de 2026
+
+En la aplicación de `4efafc2` pasaron lint, tipos, compilación y el verificador de integración con base temporal. El registro público de npm devolvió cero avisos para el lockfile consultado. El [informe de auditoría](AUDIT_REPORT.md) describe el entorno y el [Vault de arquitectura](architecture-vault/Index.md) documenta relaciones de código. A01 confirmó los hallazgos SEC-01 y SEC-02 en la línea base. Su corrección está asignada y la validación independiente sigue pendiente.

@@ -5,8 +5,12 @@ type Scope = keyof typeof maxPerMinute;
 type Window = { expires: number; count: number };
 const state = globalThis as typeof globalThis & { dentalRequestWindows?: Map<string, Window> };
 
+function trustedProxyHeaders() {
+  return process.env.TRUSTED_PROXY_HEADERS === "true" || process.env.VERCEL === "1";
+}
+
 function clientKey(request?: Request) {
-  if (!request) return "local";
+  if (!request || !trustedProxyHeaders()) return "local";
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const realIp = request.headers.get("x-real-ip")?.trim();
   return (forwarded || realIp || "local").slice(0, 64);
