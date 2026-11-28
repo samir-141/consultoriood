@@ -261,7 +261,12 @@ export function useSlots(date: string, serviceId: string, professionalId: string
         if (!controller.signal.aborted) setResult({ request, slots: [], daily: null, error: bookingMessage(error) });
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // Descarta el resultado anterior al cambiar de consulta: evita mostrar
+      // datos de otra fecha/servicio/profesional mientras llega la nueva respuesta.
+      setResult(null);
+    };
   }, [query, request]);
 
   const matching = request && result?.request === request ? result : null;
@@ -298,7 +303,11 @@ export function useMonthAvailability(
         if (!controller.signal.aborted) setState({ request, data: null, error: bookingMessage(error) });
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // Igual que en `useSlots`: la respuesta anterior no debe sobrevivir a un cambio de mes/servicio.
+      setState(null);
+    };
   }, [query, request]);
 
   const matching = request && state?.request === request ? state : null;
@@ -314,7 +323,7 @@ export function useMonthAvailability(
   return {
     data: matching?.data ?? fallback,
     error: matching?.error ?? "",
-    loading: Boolean(request && !matching && !fallback),
+    loading: Boolean(request && !matching),
     refresh: () => setAttempt((v) => v + 1),
   };
 }

@@ -1,7 +1,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUserFromToken, sanitizePanelRedirect, SESSION_COOKIE } from "@/lib/auth";
+import { isDemoEnabled } from "@/lib/demo-mode";
 import { SignInForm } from "./SignInForm";
+
+const demoAccounts = [
+  { label: "Recepción", email: "recepcion@demo.test" },
+  { label: "Odontología", email: "odontologia@demo.test" },
+  { label: "Administración", email: "admin@demo.test" },
+];
 
 type SignInPageProps = Readonly<{
   searchParams: Promise<{ next?: string | string[] }>;
@@ -17,5 +24,6 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     redirect(nextPath);
   }
 
-  return <SignInForm nextPath={nextPath} />;
+  const demo = isDemoEnabled() ? { accounts: demoAccounts, password: "DemoDental!101" } : null;
+  return <SignInForm nextPath={nextPath} demo={demo} />;
 }
