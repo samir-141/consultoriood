@@ -37,7 +37,7 @@
 .actions { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-.shortcutLink { color: var(--staff-green); text-decoration: underline; font-weight: 700; }
+.shortcutLink { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--staff-green); text-decoration: underline; font-weight: 700; }
 .field { display: grid; gap: .3rem; font-weight: 650; min-width: 0; }
 .field input, .field select, .field textarea {
   width: 100%; min-height: 2.65rem; padding: .45rem .65rem; background: var(--paper);
@@ -234,8 +234,8 @@
 }
 
 .segBtn {
-  min-height: 2.35rem;
-  padding: .35rem .75rem;
+  min-height: 2.6rem;
+  padding: .4rem .8rem;
   border: 0;
   border-radius: .45rem;
   background: transparent;
@@ -254,12 +254,12 @@
 .quickChipRow {
   display: flex;
   flex-wrap: wrap;
-  gap: .4rem;
+  gap: .45rem;
 }
 
 .chipBtn {
-  min-height: 2.2rem;
-  padding: .25rem .7rem;
+  min-height: 2.5rem;
+  padding: .35rem .75rem;
   border-radius: 9999px;
   border: 1px solid var(--lilac-border, #e2cce5);
   background: #fff;
@@ -316,15 +316,19 @@
 }
 
 .miniBtn {
-  min-height: 2.1rem;
-  padding: .2rem .6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: .35rem .75rem;
   border-radius: .45rem;
   border: 1px solid var(--lilac-border, #e2cce5);
   background: #fff;
   color: var(--staff-green);
   font: inherit;
-  font-size: .8rem;
+  font-size: .82rem;
   font-weight: 650;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -507,11 +511,13 @@
 @media (max-width: 31rem) {
   .wrap { width: calc(100% - 1.25rem); }
   .columns, .detailsGrid, .queueRow { grid-template-columns: minmax(0, 1fr); }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); }
   .accountMeta { text-align: left; }
   .nav { gap: .2rem; }
   .nav a { padding-inline: .52rem; font-size: .875rem; }
   .event { grid-template-columns: auto minmax(0, 1fr); }
   .event .pill { grid-column: 2; justify-self: start; }
+  .segBtn, .chipBtn, .miniBtn { min-height: 2.75rem; }
 }
 @media print {
   .bar, .skip { display: none; }
