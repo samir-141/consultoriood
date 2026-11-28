@@ -1,0 +1,33 @@
+﻿SEC-01-off failed 11ms assertion-line=86
+SEC-01-config failed 19ms assertion-line=86
+FE-01 failed 5770ms assertion-line=15
+FE-02-reserva failed 6754ms assertion-line=148
+FE-02-directorio failed 7106ms assertion-line=149
+FE-02-historia failed 6605ms assertion-line=148
+FE-03 failed 7229ms assertion-line=165
+QA-C01 failed 1836ms assertion-line=180
+QA-N01 passed 2957ms
+QA-N02 timedOut 35076ms
+QA-N03 passed 1189ms
+QA-R-Recepción passed 1817ms
+QA-R-Odontología passed 1719ms
+QA-R-Administración passed 1779ms
+QA-I01 passed 115ms
+QA-FE01-R failed 6528ms assertion-line=81
+QA-S01 passed 1710ms
+QA-H01 passed 515ms
+QA-F01 passed 2399ms
+QA-O01 passed 669ms
+QA-P01 passed 3086ms
+QA-R01 passed 1879ms
+QA-SEC02 failed 5187ms assertion-line=454
+QA-BE01-PAC failed 811ms assertion-line=480
+QA-BE01-HIS failed 1061ms assertion-line=504
+QA-BE02-RL failed 1874ms assertion-line=519
+legacy-api-L45 passed 60ms
+legacy-api-L54 passed 26ms
+legacy-api-L64 passed 28ms
+legacy-api-L108 passed 47ms
+legacy-api-L138 passed 20ms
+legacy-ui-L21 passed 502ms
+legacy-ui-L33 passed 471ms

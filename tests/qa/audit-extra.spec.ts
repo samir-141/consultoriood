@@ -448,3 +448,73 @@ test("QA-R01 protección contra doble envío en /reservar (reintento con mismo I
     await request.post(`/api/reservas/${token}`, { data: { action: "cancel" } });
   }
 });
+
+test("QA-SEC02 cuentas demo no deben habilitarse en producción sin opt-in explícito", async ({ page, request }) => {
+  await page.goto("/ingresar");
+  await expect(page.locator("summary", { hasText: "Accesos de demostración" })).toHaveCount(0);
+
+  const loginRes = await request.post("/api/sesion", {
+    data: { email: "recepcion@demo.test", password: "DemoDental!101" },
+  });
+  expect(loginRes.status()).toBe(401);
+});
+
+test("QA-BE01-PAC edición de paciente en /api/panel/pacientes debe rechazar DNI duplicado con 409", async ({ page }) => {
+  await signInRole(page, "Recepción");
+  const dupDni = "49" + String(Date.now()).slice(-6);
+
+  const resA = await page.request.post("/api/panel/pacientes", {
+    data: { name: "Paciente BE01 A", phone: "900000101", dni: dupDni },
+  });
+  expect(resA.status()).toBe(201);
+
+  const resB = await page.request.post("/api/panel/pacientes", {
+    data: { name: "Paciente BE01 B", phone: "900000102" },
+  });
+  expect(resB.status()).toBe(201);
+  const { patient: patientB } = await resB.json();
+
+  const editDup = await page.request.post("/api/panel/pacientes", {
+    data: { id: patientB.id, name: "Paciente BE01 B", phone: "900000102", dni: dupDni },
+  });
+  expect(editDup.status()).toBe(409);
+});
+
+test("QA-BE01-HIS guardado de historia clínica debe rechazar DNI perteneciente a otro paciente con 409", async ({ page }) => {
+  await signInRole(page, "Administración");
+  const dupDni = "48" + String(Date.now()).slice(-6);
+
+  const resA = await page.request.post("/api/panel/pacientes", {
+    data: { name: "Paciente HIS A", phone: "900000103", dni: dupDni },
+  });
+  expect(resA.status()).toBe(201);
+
+  const resB = await page.request.post("/api/panel/pacientes", {
+    data: { name: "Paciente HIS B", phone: "900000104" },
+  });
+  expect(resB.status()).toBe(201);
+  const { patient: patientB } = await resB.json();
+
+  const history = createEmptyClinicalHistory({ id: patientB.id, name: patientB.name, phone: patientB.phone });
+  history.filiation.dni = dupDni;
+
+  const saveHis = await page.request.post(`/api/panel/clinica/${patientB.id}`, {
+    data: { action: "history", history },
+  });
+  expect(saveHis.status()).toBe(409);
+});
+
+test("QA-BE02-RL límite de intentos en /api/sesion no debe evadirse falsificando x-forwarded-for", async ({ request }) => {
+  let saw429 = false;
+  for (let i = 0; i < 26; i += 1) {
+    const res = await request.post("/api/sesion", {
+      headers: { "x-forwarded-for": `198.51.100.${10 + i}` },
+      data: { email: "nadie@demo.test", password: "ClaveIncorrecta!1" },
+    });
+    if (res.status() === 429) {
+      saw429 = true;
+      break;
+    }
+  }
+  expect(saw429).toBe(true);
+});
