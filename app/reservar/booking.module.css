@@ -174,14 +174,27 @@
 }
 
 .reniecSuccessMsg {
-  font-size: 0.82rem;
+  display: block;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  font-size: 0.85rem;
   font-weight: 650;
-  color: #15803d;
+  line-height: 1.4;
+  color: #166534;
 }
 
 .reniecMutedMsg {
-  font-size: 0.82rem;
-  color: var(--muted);
+  display: block;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  background: #f8f4f9;
+  border: 1px solid #e2cce5;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #554a59;
 }
 
 .assistantReminderNotice {
@@ -611,12 +624,14 @@
 
 .formField {
   display: grid;
+  align-content: start;
   gap: 0.35rem;
 }
 
 .formRow {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: start;
   gap: 1rem;
 }
 

@@ -697,7 +697,11 @@ export default function BookingFlow({
                     </button>
                   </div>
                   {reniecNote && (
-                    <span className={reniecNote.startsWith("✓") ? styles.reniecSuccessMsg : styles.reniecMutedMsg}>
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className={reniecNote.startsWith("✓") ? styles.reniecSuccessMsg : styles.reniecMutedMsg}
+                    >
                       {reniecNote}
                     </span>
                   )}
