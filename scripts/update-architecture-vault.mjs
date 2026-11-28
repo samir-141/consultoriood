@@ -104,7 +104,80 @@ write("Dependencies/Imports", "# Dependencias estáticas\n\n[[Index]]\n\n" +
   fanIn.filter(([, m]) => !m.incoming.length).map(([f]) => "- " + link(f)).join("\n"));
 write("Flows/Consumidores", "# Consumidores de API\n\n[[Index]]\n\nReferencias literales de módulos a rutas. Las URLs construidas por concatenación, los enlaces de descarga compuestos y los consumidores externos requieren comprobación manual.\n\n" +
   [...calls].filter(([, routes]) => routes.length).map(([f, routes]) => "- " + link(f) + " → " + routes.map(link).join(", ")).join("\n"));
-write("Index", "# Arquitectura del consultorio\n\n[[Modelo]] · [[Imports]] · [[Consumidores]]\n\n" +
+write("Flows/FlujosDeInformacion", [
+  "# Flujos de información y puntos críticos",
+  "",
+  "[[Index]] · [[Database/Modelo]] · [[Flows/Consumidores]] · [[Dependencies/AcoplamientoYCobertura]]",
+  "",
+  "## Flujo de reserva, confirmación y cola de mensajes",
+  "",
+  "```mermaid",
+  "flowchart LR",
+  '  U["Paciente (/reservar)"] -->|"GET /api/disponibilidad*"| S["lib/scheduling.ts"]',
+  '  U -->|"GET /api/reniec"| R["app/api/reniec/route.ts"]',
+  '  U -->|"POST /api/reservas (Idempotency-Key)"| S',
+  '  S -->|"EXCLUDE gist + hold 10m"| DB[("PGlite / Postgres")]',
+  '  U -->|"POST /api/reservas/[token] (/mi-cita/[token])"| S',
+  '  S -->|"CONFIRMED -> whatsapp_jobs"| DB',
+  '  Rec["Recepción (/panel/mensajes)"] -->|"GET/POST /api/panel/mensajes"| DB',
+  "```",
+  "",
+  "## Flujo clínico, asignaciones y pagos manuales",
+  "",
+  "```mermaid",
+  "flowchart TD",
+  '  Staff["Personal (/ingresar)"] -->|"POST /api/sesion"| Auth["lib/auth.ts"]',
+  '  Auth -->|"Cookie HttpOnly dental_session"| DB[("users + sessions")]',
+  '  Rec["Recepción / Admin (/panel/citas, /panel/pacientes)"] -->|"POST /api/panel/asignaciones"| DB',
+  '  Od["Odontólogo / Admin (/panel/clinica)"] -->|"GET/POST /api/panel/clinica/[id]"| Clin["lib/clinical.ts"]',
+  '  Clin -->|"requireAssignment + clinical_audit"| DB',
+  '  Rec -->|"GET/POST /api/panel/pagos"| Pay["lib/payments.ts"]',
+  '  Pay -->|"balances + manual_payment_events"| DB',
+  "```",
+  "",
+  "## Puntos críticos del sistema",
+  "",
+  "- **Exclusión de solapamientos y retenciones:** [[Backend/lib · schema|lib/schema.ts]] (`EXCLUDE USING gist` en `appointments` y `agenda_blocks`), [[Backend/lib · scheduling|lib/scheduling.ts]].",
+  "- **Autenticación y modo demo:** [[Backend/lib · auth|lib/auth.ts]], [[Backend/lib · db|lib/db.ts]], [[APIs/app · api · sesion · route|app/api/sesion/route.ts]].",
+  "- **Consulta externa de identidad:** [[APIs/app · api · reniec · route|app/api/reniec/route.ts]], [[Frontend/app · components · reniec-lookup|app/components/reniec-lookup.ts]].",
+  "- **Aislamiento clínico y auditoría:** [[Backend/lib · clinical|lib/clinical.ts]], [[Backend/lib · clinical-files|lib/clinical-files.ts]].",
+  "- **Integridad de saldos y comprobantes:** [[Backend/lib · payments|lib/payments.ts]].",
+].join("\n"));
+
+const testFiles = fs.existsSync(path.join(root, "tests/e2e"))
+  ? fs.readdirSync(path.join(root, "tests/e2e"), { recursive: true, encoding: "utf8" })
+    .filter(f => /\.(ts|mjs)$/.test(f))
+    .map(f => "tests/e2e/" + f.replaceAll("\\", "/"))
+  : [];
+const testSources = ["scripts/verify-local.mjs", ...testFiles]
+  .filter(f => fs.existsSync(path.join(root, f)))
+  .map(f => ({ file: f, text: fs.readFileSync(path.join(root, f), "utf8") }));
+const endpointCoverage = handlers.map(h => {
+  const apiRoute = route(h).replace(/\[[^\]]+\]/g, "");
+  const matched = testSources.filter(t => t.text.includes(apiRoute)).map(t => "`" + t.file + "`");
+  return "| `" + route(h) + "` | " + (matched.length ? matched.join(", ") : "Sin referencia directa detectada en suites base") + " |";
+});
+const largestModules = [...modules.entries()]
+  .map(([f, m]) => ({ file: f, lines: m.source.split(/\r?\n/).length, fanIn: m.incoming.length, fanOut: m.imports.size }))
+  .sort((a, b) => (b.fanIn + b.fanOut) - (a.fanIn + a.fanOut) || b.lines - a.lines)
+  .slice(0, 12);
+write("Dependencies/AcoplamientoYCobertura", `# Acoplamiento y cobertura de pruebas
+
+[[Index]] · [[Dependencies/Imports]] · [[Flows/FlujosDeInformacion]]
+
+## Módulos con mayor acoplamiento o tamaño
+
+| Módulo | Líneas | Entrantes (fan-in) | Salientes (fan-out) |
+|---|---:|---:|---:|
+${largestModules.map(m => `| ${link(m.file)} | ${m.lines} | ${m.fanIn} | ${m.fanOut} |`).join("\n")}
+
+## Cobertura estática de endpoints en suites base
+
+| Endpoint | Referencias en \`scripts/verify-local.mjs\` y \`tests/e2e/*\` |
+|---|---|
+${endpointCoverage.join("\n")}`);
+
+write("Index", "# Arquitectura del consultorio\n\n[[Database/Modelo|Modelo]] · [[Dependencies/Imports|Imports]] · [[Dependencies/AcoplamientoYCobertura|Acoplamiento y Cobertura]] · [[Flows/Consumidores|Consumidores]] · [[Flows/FlujosDeInformacion|Flujos de Información]]\n\n" +
   "Mapa extraído de `app/`, `lib/` y `config/`. Regenerar desde la raíz con `node scripts/update-architecture-vault.mjs`. Tras renombrar o retirar módulos, revisar sus notas anteriores.\n\n" +
   "## Páginas\n\n" + pages.map(f => "- `" + route(f) + "` " + link(f)).join("\n") +
   "\n\n## Endpoints\n\n" + handlers.map(f => "- `" + modules.get(f).methods.join(", ") + " " + route(f) + "` " + link(f)).join("\n"));

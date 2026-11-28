@@ -56,3 +56,10 @@
 
 24 de noviembre de 2026. La retención vence al inicio de la cita o al llegar a diez minutos, lo que ocurra primero. La gestión pública de cambios termina al iniciar la cita y el enlace vence 24 horas después de su fin. La versión demo guarda la huella inicial para que editar el contacto no cambie el resultado de un reintento. La columna añadida mantiene compatibilidad con las reservas anteriores. El plazo definitivo del enlace requiere validación del consultorio. [Auditoría defensiva](../docs/security/SECURITY_AUDIT.md)
 - **Evidencia.** [Acceso clínico](../docs/requirements/clinical-access-proposal.md) · [Confirmación y pagos](../docs/database/appointment-payments-proposal.md)
+
+## Auditoría del 28 de noviembre de 2026
+
+- Mantener separado el directorio de datos de cada proceso y restringir los recorridos a fixtures locales. RENIEC se evalúa con transporte simulado.
+- Para SEC-01 se acordó un único proveedor configurado por consulta. Para SEC-02 se acordó un modo demo explícito en producción, habilitado por defecto únicamente en desarrollo y pruebas. La decisión incluye sesiones de identidades demo preexistentes y conserva los registros almacenados.
+- Mantener el workflow de despliegue bajo revisión estática. La integración se limita a la rama local.
+- QA debe confirmar el defecto y verificar la solución de forma independiente. Los hallazgos visuales necesitan evidencia comparativa.

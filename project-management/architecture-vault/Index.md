@@ -1,6 +1,6 @@
 # Arquitectura del consultorio
 
-[[Modelo]] · [[Imports]] · [[Consumidores]]
+[[Database/Modelo|Modelo]] · [[Dependencies/Imports|Imports]] · [[Dependencies/AcoplamientoYCobertura|Acoplamiento y Cobertura]] · [[Flows/Consumidores|Consumidores]] · [[Flows/FlujosDeInformacion|Flujos de Información]]
 
 Mapa extraído de `app/`, `lib/` y `config/`. Regenerar desde la raíz con `node scripts/update-architecture-vault.mjs`. Tras renombrar o retirar módulos, revisar sus notas anteriores.
 
