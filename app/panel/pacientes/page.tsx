@@ -306,7 +306,20 @@ function PatientForm({ patient, onSaved, onClose }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const reniecSeqRef = useRef(0);
+  const reniecAbortRef = useRef<AbortController | null>(null);
+  const submitLockRef = useRef(false);
   useEffect(() => { heading.current?.focus(); }, []);
+
+  // Cualquier edición manual de DNI o nombre invalida y aborta la consulta RENIEC en vuelo (FE-02).
+  function invalidateReniecLookup() {
+    reniecSeqRef.current += 1;
+    if (reniecAbortRef.current) {
+      reniecAbortRef.current.abort();
+      reniecAbortRef.current = null;
+    }
+    setReniecBusy(false);
+  }
 
   async function consultReniec(targetDni: string, overwriteName: boolean) {
     const clean = targetDni.replace(/\D/g, "").slice(0, 8);
@@ -314,10 +327,15 @@ function PatientForm({ patient, onSaved, onClose }: {
       setReniecNote("Ingresa 8 dígitos para consultar en RENIEC.");
       return;
     }
+    if (reniecAbortRef.current) reniecAbortRef.current.abort();
+    const controller = new AbortController();
+    reniecAbortRef.current = controller;
+    const seq = ++reniecSeqRef.current;
     setReniecBusy(true);
     setReniecNote("");
     try {
-      const res = await lookupDniReniec(clean);
+      const res = await lookupDniReniec(clean, controller.signal);
+      if (controller.signal.aborted || seq !== reniecSeqRef.current) return;
       if (res.ok && res.fullName) {
         if (overwriteName || !name.trim()) setName(res.fullName);
         setReniecNote("✓ Nombre completado desde RENIEC.");
@@ -325,15 +343,24 @@ function PatientForm({ patient, onSaved, onClose }: {
         setReniecNote(res.message ?? res.error ?? "No se encontró el DNI en RENIEC.");
       }
     } catch {
-      setReniecNote("No se pudo conectar con RENIEC.");
+      if (!controller.signal.aborted && seq === reniecSeqRef.current) {
+        setReniecNote("No se pudo conectar con RENIEC.");
+      }
     } finally {
-      setReniecBusy(false);
+      // Solo la petición dueña del ref actual puede liberar el estado de ocupado.
+      if (reniecAbortRef.current === controller) {
+        reniecAbortRef.current = null;
+        setReniecBusy(false);
+      }
     }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim() || !phone.trim()) return;
+    if (busy || submitLockRef.current) return;
+    // Candado síncrono contra doble clic en el mismo frame (FE-05).
+    submitLockRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -348,7 +375,9 @@ function PatientForm({ patient, onSaved, onClose }: {
       onSaved(patient ? "Datos actualizados." : "Paciente registrado.", saved.patient);
     } catch (problem) {
       setError(errorMessage(problem));
+    } finally {
       setBusy(false);
+      submitLockRef.current = false;
     }
   }
 
@@ -367,6 +396,7 @@ function PatientForm({ patient, onSaved, onClose }: {
             placeholder="8 dígitos"
             onChange={(event) => {
               const val = event.target.value.replace(/\D/g, "").slice(0, 8);
+              invalidateReniecLookup();
               setDni(val);
               if (val.length === 8 && !name.trim()) void consultReniec(val, false);
             }}
@@ -383,7 +413,17 @@ function PatientForm({ patient, onSaved, onClose }: {
       </div>
       {reniecNote && <p className={reniecNote.startsWith("✓") ? styles.reniecHint : styles.muted}>{reniecNote}</p>}
       <div className={styles.columns}>
-        <label className={styles.field}>Nombre completo<input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label className={styles.field}>Nombre completo
+          <input
+            required
+            maxLength={120}
+            value={name}
+            onChange={(event) => {
+              invalidateReniecLookup();
+              setName(event.target.value);
+            }}
+          />
+        </label>
         <label className={styles.field}>Teléfono<input type="tel" required maxLength={28} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
         <label className={styles.field}>Correo electrónico<input type="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <label className={styles.field}>Fecha de nacimiento<input type="date" max={todayLima()} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} /></label>

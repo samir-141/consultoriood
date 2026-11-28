@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parseSoles } from "@/lib/clinical-money";
 import { useStaff } from "../agenda/staff";
 import {
@@ -71,6 +71,7 @@ export default function PagosPanel({ initialPatientId }: PagosPanelProps) {
   const [error, setError] = useState("");
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [registerForm, setRegisterForm] = useState<RegisterForm>(emptyRegister);
+  const submitLockRef = useRef(false);
 
   const isAdmin = user.role === "ADMIN";
 
@@ -144,7 +145,7 @@ export default function PagosPanel({ initialPatientId }: PagosPanelProps) {
 
   async function submitRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || loading) return;
+    if (saving || loading || submitLockRef.current) return;
     const form = event.currentTarget;
     if (!patientFilter) {
       setError("Elige un paciente de la lista antes de registrar el abono.");
@@ -164,6 +165,8 @@ export default function PagosPanel({ initialPatientId }: PagosPanelProps) {
       return;
     }
 
+    // Candado síncrono contra doble clic en el mismo frame (FE-05).
+    submitLockRef.current = true;
     setSaving(true);
     setError("");
     setMessage("");
@@ -198,16 +201,19 @@ export default function PagosPanel({ initialPatientId }: PagosPanelProps) {
       setError(errorMessage(reason));
     } finally {
       setSaving(false);
+      submitLockRef.current = false;
     }
   }
 
   async function updatePayment(payment: Payment, action: "approve" | "reject" | "refund") {
-    if (saving || loading) return;
+    if (saving || loading || submitLockRef.current) return;
     const reason = (reasons[payment.id] ?? "").trim();
     if (!reason && action !== "approve") {
       setError("Indica el motivo de la operación.");
       return;
     }
+    // Candado síncrono contra doble clic en el mismo frame (FE-05).
+    submitLockRef.current = true;
     setSaving(true);
     setError("");
     setMessage("");
@@ -232,6 +238,7 @@ export default function PagosPanel({ initialPatientId }: PagosPanelProps) {
       setError(errorMessage(reason));
     } finally {
       setSaving(false);
+      submitLockRef.current = false;
     }
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createEmptyClinicalHistory, type ClinicalHistoryData } from "@/lib/clinical-history";
 import { useStaff } from "../agenda/staff";
 import {
@@ -50,6 +50,11 @@ export default function ClinicaPanel({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  // Ref que identifica al paciente activo durante operaciones de escritura en vuelo.
+  // Evita que un guardado/adjunto tardío sobreescriba a otro paciente seleccionado tras un cambio rápido.
+  const activePatientIdRef = useRef(patientId);
+  const writeAbortRef = useRef<AbortController | null>(null);
+
   const eligibleAppointments = (record?.appointments ?? []).filter((appointment) =>
     ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "COMPLETED"].includes(appointment.status) &&
     (user.role === "ADMIN" || appointment.professionalId === user.professionalId));
@@ -74,8 +79,9 @@ export default function ClinicaPanel({
     };
   }, [patientQuery]);
 
-  async function refreshRecord(id: string, resetDraft = false) {
-    const data = await apiRequest<PatientRecord>(`/api/panel/clinica/${encodeURIComponent(id)}`);
+  async function refreshRecord(id: string, resetDraft = false, signal?: AbortSignal) {
+    const data = await apiRequest<PatientRecord>(`/api/panel/clinica/${encodeURIComponent(id)}`, { signal });
+    if (signal?.aborted) return data;
     setRecord(data);
     if (resetDraft) {
       setDraft(data.history);
@@ -118,6 +124,12 @@ export default function ClinicaPanel({
 
   function openPatientById(nextId: string, label?: string) {
     if (nextId === patientId) return;
+    // Aborta cualquier escritura en vuelo para el paciente previo antes de cambiar.
+    if (writeAbortRef.current) {
+      writeAbortRef.current.abort();
+      writeAbortRef.current = null;
+    }
+    activePatientIdRef.current = nextId;
     if (label !== undefined) setPatientQuery(label);
     setPatientId(nextId);
     setRecord(null);
@@ -140,21 +152,30 @@ export default function ClinicaPanel({
 
   async function postAction(payload: Record<string, unknown>, success: string, resetDraft = false) {
     if (!record || !patientId || saving) return false;
+    const thisPatientId = patientId;
+    activePatientIdRef.current = thisPatientId;
+    const abortController = new AbortController();
+    writeAbortRef.current = abortController;
     setSaving(true);
     setError("");
     setMessage("");
     try {
-      await apiRequest(`/api/panel/clinica/${encodeURIComponent(patientId)}`, {
+      await apiRequest(`/api/panel/clinica/${encodeURIComponent(thisPatientId)}`, {
         method: "POST",
         body: JSON.stringify(payload),
+        signal: abortController.signal,
       });
-      await refreshRecord(patientId, resetDraft);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
+      await refreshRecord(thisPatientId, resetDraft, abortController.signal);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
       setMessage(success);
       return true;
     } catch (reason) {
+      if (abortController.signal.aborted) return false;
       setError(errorMessage(reason));
       return false;
     } finally {
+      if (writeAbortRef.current === abortController) writeAbortRef.current = null;
       setSaving(false);
     }
   }
@@ -173,23 +194,32 @@ export default function ClinicaPanel({
       setError("Selecciona un archivo de hasta 10 MB.");
       return false;
     }
+    const thisPatientId = patientId;
+    activePatientIdRef.current = thisPatientId;
+    const abortController = new AbortController();
+    writeAbortRef.current = abortController;
     setSaving(true);
     setError("");
     setMessage("");
     const body = new FormData();
     body.append("file", file);
     try {
-      await apiRequest(`/api/panel/clinica/${encodeURIComponent(patientId)}/adjuntos`, {
+      await apiRequest(`/api/panel/clinica/${encodeURIComponent(thisPatientId)}/adjuntos`, {
         method: "POST",
         body,
+        signal: abortController.signal,
       });
-      await refreshRecord(patientId, false);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
+      await refreshRecord(thisPatientId, false, abortController.signal);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
       setMessage("El adjunto quedó guardado.");
       return true;
     } catch (reason) {
+      if (abortController.signal.aborted) return false;
       setError(errorMessage(reason));
       return false;
     } finally {
+      if (writeAbortRef.current === abortController) writeAbortRef.current = null;
       setSaving(false);
     }
   }
@@ -218,6 +248,7 @@ export default function ClinicaPanel({
             <button
               type="button"
               className={styles.buttonQuiet}
+              disabled={saving}
               onClick={() => openPatientById("", "")}
             >
               Cambiar paciente
@@ -256,6 +287,7 @@ export default function ClinicaPanel({
                       key={patient.id}
                       type="button"
                       aria-pressed={selected}
+                      disabled={saving}
                       className={`${styles.patientPill} ${selected ? styles.patientPillActive : ""}`}
                       onClick={() => openPatientById(patient.id, patientOption(patient))}
                     >

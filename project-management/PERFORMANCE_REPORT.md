@@ -21,7 +21,7 @@
 
 Consecuencia: la aplicación no compila en la copia de trabajo actual. QA no puede reproducir flujos de navegación ni renderizado hasta que se restablezca la compilación. Cualquier arreglo de `turbopack.root`, del junction de dependencias o de la integración de `demo-mode` requiere autorización del coordinador (no se aplicó en esta auditoría).
 
-## 3. Brechas funcionales detectadas (solo diagnóstico, sin correcciones aplicadas)
+## 3. Brechas funcionales detectadas (diagnóstico y estado tras correcciones autorizadas)
 
 ### 3.1 Importación rota (bloqueante de compilación)
 - `app/ingresar/page.tsx` importa `isDemoEnabled` de `@/lib/demo-mode`, archivo que no existe en `lib/`.
@@ -78,24 +78,24 @@ Imagen principal: WebP de 107.518 bytes, `next/image` con `priority` y `fetchPri
 - `app/components/site-navbar.tsx`: menú móvil con Popover API y `ResizeObserver`; fallback sin popover en navegadores antiguos.
 - Interfaces afectadas: `/ingresar`, `/panel/*`, navegación pública.
 
-### 3.8 Correcciones parciales no commitadas: verificación estática (sin ejecución en navegador)
+### 3.8 Correcciones autorizadas aplicadas en esta sesión (verificación estática, sin navegador)
 
-El árbol contiene cinco TSX modificados sin commit (`app/ingresar/SignInForm.tsx`, `app/ingresar/page.tsx`, `app/panel/clinica/ClinicaPanel.tsx`, `app/panel/pacientes/page.tsx`, `app/reservar/booking-flow.tsx`). El coordinador los atribuye a un trabajador anterior que alcanzó su límite. Estado observado (`git diff` + lectura de código), sin aplicar cambios nuevos:
+Tras la reiteración expresa del coordinador (`msg_fe07e7f5c2d2`) se conservaron los cambios parciales previos y se completaron las correcciones autorizadas. No se editaron `**/*.css`, `app/api/**` ni `lib/**`, y no se duplicó `lib/demo-mode.ts`.
 
-| Ítem | Estado observado | Condición / evidencia |
+| Ítem | Estado aplicado | Evidencia / condición |
 |---|---|---|
-| FE-01 `ClinicaPanel` | Aparentemente completo | `activePatientIdRef`, `writeAbortRef`, abort en `openPatientById`, comprobación de paciente activo antes de refrescar y botones deshabilitados con `saving` (líneas 53-56, 124-130, 152-186, 194-225, 248, 287) |
-| FE-02 RENIEC en `/reservar` y `/panel/pacientes` | Parcial, con regresión | `reniecSeqRef` + `AbortController` presentes, pero la edición manual de DNI/nombre incrementa `seq` sin abortar; `finally` omite `setReniecBusy(false)` cuando `seq` ya cambió (booking-flow 176-209, 665-730; pacientes 313-342, 378-407) |
-| FE-02 RENIEC en `history-editor.tsx` | No aplicado | `consultReniecForHistory` sigue con `lookupDniReniec(clean)` sin `signal` ni `reniecSeqRef` (líneas 105-131) |
-| FE-03 portapapeles | Completo | `setCopiedLink(true)` solo si `writeText` resuelve; si falla → `setServerError(...)` (booking-flow 905-912) |
-| FE-04 texto de horario | Aplicado | «Horario seleccionado (se reservará al confirmar en el siguiente paso)» (booking-flow 602) |
-| FE-05 `booking-flow` | **Regresión P0** | `submitLockRef.current = true` se fija antes de `validatePatientClient()` y la salida temprana por validación no lo libera (líneas 230-235). Tras un error de validación, los envíos posteriores quedan bloqueados hasta recargar. Reproducción prevista para QA: elegir horario, enviar con nombre vacío, corregir el nombre y volver a enviar → no se emite POST |
-| FE-05 resto de formularios | No aplicado | Sin candado síncrono en `SignInForm.signIn`, `PatientForm.save`, `AppointmentManagement.update`, `PagosPanel.submitRegister/updatePayment` |
-| FE-06 carreras/resiliencia cliente | No aplicado | `useSlots`/`useMonthAvailability` conservan la lógica original de `request` + `AbortController`; `useMonthAvailability` mantiene `loading:false` con `initialData` aunque haya petición en vuelo (reserva.ts 246-320). `app/panel/page.tsx` sigue con `Promise.all` (líneas 75-91) |
-| QA-N02-GAP portada | No aplicado | `app/page.tsx` no importa ni renderiza `<NextAppointment />` |
-| OPS-01 E2E portabilidad | Aplicado | `tests/e2e/audit-security-links.spec.ts:274` usa origen dinámico |
+| FE-01 `ClinicaPanel` | Verificado, sin cambios nuevos | `activePatientIdRef`, `writeAbortRef`, abort en `openPatientById`, comprobación de paciente activo antes de refrescar y botones deshabilitados con `saving` (`app/panel/clinica/ClinicaPanel.tsx:53-56,125-141,153-225,248,267,290`) |
+| FE-02 RENIEC en `/reservar` y `/panel/pacientes` | Completado | `invalidateReniecLookup()` incrementa `seq`, aborta y libera `reniecBusy` ante cualquier edición manual de DNI o nombre; `finally` solo libera el estado si el `AbortController` sigue siendo el dueño del ref (`booking-flow.tsx`, `pacientes/page.tsx`) |
+| FE-02 RENIEC en `history-editor.tsx` | Completado | `consultReniecForHistory` recibe `signal`, usa `reniecSeqRef`/`reniecAbortRef` y `updateFiliation` invalida la consulta al editar DNI o nombre (`history-editor.tsx`) |
+| FE-03 portapapeles | Completado | `copiedLink` solo se fija si `navigator.clipboard.writeText` existe y resuelve; si no existe o falla, mensaje visible y enlace `<Link href="/mi-cita/[token]">` sigue disponible (`booking-flow.tsx`) |
+| FE-04 texto de horario | Completado | «se reservará al confirmar en el siguiente paso» y «al confirmar la reserva se reservarán 2 bloques consecutivos»; ya no se promete bloqueo al elegir hora (`booking-flow.tsx`) |
+| FE-05 `booking-flow` | Regresión P0 corregida | El candado `submitLockRef` se toma después de `validatePatientClient()`, por lo que una salida temprana por validación ya no bloquea envíos posteriores; se libera en `finally` (`booking-flow.tsx`) |
+| FE-05 resto de formularios | Completado | Candado síncrono `useRef<boolean>` en `SignInForm.signIn`, `PatientForm.save`, `AppointmentManagement.update` y `PagosPanel.submitRegister/updatePayment`, liberado en `finally` |
+| FE-06 carreras/resiliencia cliente | Completado | `useSlots`/`useMonthAvailability` descartan el resultado anterior en la limpieza del efecto al abortar la petición; `app/panel/page.tsx` usa `Promise.allSettled` y conserva la respuesta que sí llegó (`reserva.ts`, `panel/page.tsx`) |
+| QA-N02-GAP portada | Completado | `app/page.tsx` importa y renderiza `<NextAppointment />` en una sección accesible con `aria-labelledby`, sin editar CSS |
+| OPS-01 E2E portabilidad | Verificado, sin cambios nuevos | `tests/e2e/audit-security-links.spec.ts:274` usa origen dinámico |
 
-Regresión adicional derivada del mismo patrón en `pacientes/page.tsx`: si se edita el nombre mientras la consulta RENIEC está en vuelo, `reniecBusy` queda en `true` y el botón «Consultar RENIEC» permanece deshabilitado. No se dispone de medición de navegador: el build está bloqueado, por lo que estos hallazgos son de revisión estática y deben ser reproducidos por QA antes de corregirlos.
+Verificación ejecutada después de los cambios: `npm.cmd run lint` ✅ salida 0; `npx.cmd tsc --noEmit` ❌ con **único** error esperado `TS2307: Cannot find module '@/lib/demo-mode'` en `app/ingresar/page.tsx:4` (módulo pendiente de integrar desde `pleco-backend`). No se reejecutó `npm.cmd run build`: sigue bloqueado por el junction de `node_modules` descrito en la sección 2. No se ejecutó navegador ni servidor, por lo que estos estados son de revisión estática; QA debe validarlos en cuanto la compilación esté disponible.
 
 ## 4. Pruebas propias existentes
 
@@ -112,7 +112,7 @@ Todas las suites usan `workers: 1` y `baseURL` desde `PLAYWRIGHT_BASE_URL` o `ht
 ## 5. Brechas pendientes (sin cuantificar, sin inventar mejoras)
 
 - Restablecer compilación: integrar `@/lib/demo-mode` desde `pleco-backend` (sin duplicar el módulo aquí) y decidir la configuración de Turbopack para el junction de `node_modules` (`turbopack.root` u otra opción autorizada).
-- Reproducir en QA, antes de corregir, la regresión FE-05 del candado de envío y el bloqueo de `reniecBusy` tras editar DNI/nombre durante una consulta en vuelo.
+- QA debe validar, con build disponible, la regresión FE-05 del candado de envío y el bloqueo de `reniecBusy` tras editar DNI/nombre durante una consulta en vuelo: ya están corregidos en código, pero no hay reproducción en navegador.
 - Bloquear o simular tráfico externo: RENIEC sin token, Google Maps, WhatsApp `wa.me`, redes sociales.
 - Definir `DENTAL_PUBLIC_URL` para canónicos, Open Graph y sitemap no vacíos; decidir política de indexación para la demo.
 - Alinear los tratamientos de la portada (`landingTreatments`, 6 servicios) con el catálogo reservable (`services`, 3 servicios) o documentar que son solo informativos.
@@ -138,4 +138,4 @@ Todas las suites usan `workers: 1` y `baseURL` desde `PLAYWRIGHT_BASE_URL` o `ht
 
 ## Siguiente acción
 
-No se aplicaron correcciones funcionales nuevas en esta auditoría: QA debe reproducir primero el estado actual (compilación rota, regresión del candado FE-05 y `reniecBusy` pegado). Se solicita a Orca confirmación expresa de asignación/autorización para completar o revertir los cambios parciales y aplicar el resto de FE-01…FE-07, QA-N02-GAP y OPS-01. No se cerraron incidencias ni se usaron proveedores reales.
+Se completaron FE-01…FE-05, la resiliencia de hooks/panel y QA-N02-GAP/OPS-01 con autorización expresa del coordinador. Queda pendiente restablecer la compilación (integración de `@/lib/demo-mode` y decisión sobre `turbopack.root` para el junction de `node_modules`) antes de que QA pueda validar en navegador. No se cerraron incidencias, no se usaron proveedores reales y no se inventaron métricas de rendimiento.

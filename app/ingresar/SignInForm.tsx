@@ -1,25 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import styles from "./login.module.css";
 
-const demoAccounts = [
-  { label: "Recepción", email: "recepcion@demo.test" },
-  { label: "Odontología", email: "odontologia@demo.test" },
-  { label: "Administración", email: "admin@demo.test" },
-];
+type DemoAccess = Readonly<{
+  accounts: ReadonlyArray<{ label: string; email: string }>;
+  password: string;
+}>;
 
-export function SignInForm({ nextPath }: { nextPath: string }) {
+export function SignInForm({ nextPath, demo }: { nextPath: string; demo: DemoAccess | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitLockRef = useRef(false);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || submitLockRef.current) return;
+    // Candado síncrono contra doble clic en el mismo frame (FE-05).
+    submitLockRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -35,6 +38,8 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "No se pudo iniciar sesión.");
       setBusy(false);
+    } finally {
+      submitLockRef.current = false;
     }
   }
 
@@ -76,26 +81,28 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
               {busy ? "Ingresando…" : "Ingresar al panel"}
             </button>
           </form>
-          <details className={styles.options}>
-            <summary>Accesos de demostración</summary>
-            <p>Elige una cuenta de ejemplo y usa datos ficticios en el panel.</p>
-            <div className={styles.roles}>
-              {demoAccounts.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setEmail(account.email);
-                    setPassword("DemoDental!101");
-                    setError("");
-                  }}
-                >
-                  {account.label}
-                </button>
-              ))}
-            </div>
-          </details>
+          {demo && (
+            <details className={styles.options}>
+              <summary>Accesos de demostración</summary>
+              <p>Elige una cuenta de ejemplo y usa datos ficticios en el panel.</p>
+              <div className={styles.roles}>
+                {demo.accounts.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setEmail(account.email);
+                      setPassword(demo.password);
+                      setError("");
+                    }}
+                  >
+                    {account.label}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
         </section>
       </div>
     </main>

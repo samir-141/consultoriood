@@ -55,6 +55,7 @@ export default function AppointmentManagement({ token }: { token: string }) {
   const [selection, setSelection] = useState("");
   const [notice, setNotice] = useState("");
   const dateInput = useRef<HTMLInputElement>(null);
+  const submitLockRef = useRef(false);
   const url = reservationPath(token);
   const availability = useSlots(date, appointment?.serviceId ?? "", professionalId, rescheduling);
   const selectedSlot = availability.slots.find((item) => slotKey(item) === selection);
@@ -78,7 +79,9 @@ export default function AppointmentManagement({ token }: { token: string }) {
   }, [rescheduling]);
 
   async function update(action: Action) {
-    if (!appointment || busy || (action === "reschedule" && !selectedSlot)) return;
+    if (!appointment || busy || submitLockRef.current || (action === "reschedule" && !selectedSlot)) return;
+    // Candado síncrono contra doble acción en el mismo frame (FE-05).
+    submitLockRef.current = true;
     setBusy(true);
     setError("");
     setNotice("");
@@ -114,6 +117,7 @@ export default function AppointmentManagement({ token }: { token: string }) {
       setError(bookingMessage(failure));
     } finally {
       setBusy(false);
+      submitLockRef.current = false;
     }
   }
 

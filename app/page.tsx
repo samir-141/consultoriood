@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import { LocationMap } from "@/app/components/location-map";
+import { NextAppointment } from "@/app/components/next-appointment";
 import { PublicIcon } from "@/app/components/public-icon";
 import { SiteNavbar } from "@/app/components/site-navbar";
 import { TestimonialsCarousel } from "@/app/components/testimonials-carousel";
@@ -169,6 +170,18 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        {/* Disponibilidad bajo demanda: el resultado se consulta solo cuando el visitante lo pide. */}
+        <section className={styles.sectionWhite} aria-labelledby="proxima-cita-title">
+          <div className="shell">
+            <div className={styles.sectionHeading}>
+              <span className={styles.sectionEyebrow}>Disponibilidad</span>
+              <h2 id="proxima-cita-title">Consulta el próximo turno</h2>
+              <p>Consulta los horarios disponibles en los próximos siete días sin salir de esta página.</p>
+            </div>
+            <NextAppointment />
           </div>
         </section>
 
