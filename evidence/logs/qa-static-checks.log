@@ -1,0 +1,14 @@
+﻿=== QA LINT (npm.cmd run lint) ===
+
+> consultorio-dental@1.0.1 lint
+> eslint .
+
+LINT_EXIT=0
+=== QA TYPECHECK (npm.cmd run typecheck) ===
+
+> consultorio-dental@1.0.1 typecheck
+> next typegen && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+TYPECHECK_EXIT=0
