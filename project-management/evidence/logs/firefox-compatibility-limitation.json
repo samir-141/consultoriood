@@ -1,0 +1,22 @@
+{
+  "check": "firefox_compatibility",
+  "timestamp": "2026-11-28T20:48:00Z",
+  "status": "not_viable_in_isolated_environment",
+  "playwrightVersion": "1.65.1",
+  "requiredFirefoxRevision": "firefox-1572",
+  "installedFirefoxRevision": "firefox-1543",
+  "attempts": [
+    {
+      "action": "node tests/visual/audit-runner.mjs --phase=after --browser=firefox",
+      "result": "launch failed: executable for firefox-1572 is not installed"
+    },
+    {
+      "action": "manual uncommitted retry with installed firefox-1543 executablePath (not reproducible from the committed runner)",
+      "result": "context creation failed: Protocol error Browser.setDownloadOptions (legacyInterceptor not described by old browser scheme)"
+    }
+  ],
+  "decision": "No browser download was attempted because the audit forbids external traffic. WebKit provides cross-engine coverage of the public routes and flows only; private/role routes are covered in Chromium. Firefox is deferred to an environment with the matching Playwright browsers installed.",
+  "evidence": [
+    "project-management/evidence/logs/after-webkit-audit.json"
+  ]
+}
