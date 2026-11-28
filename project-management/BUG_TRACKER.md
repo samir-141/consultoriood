@@ -1,27 +1,28 @@
 # Registro de Incidencias (BUG_TRACKER) — Auditoría QA Independiente (A01)
 
 - **Proyecto:** Consultorio Dental Gómez Delgado (`consultorio-dental` v1.0.1)
-- **Rama / Base auditada:** `pleco-qa` sobre `4efafc2` (`789b52b`)
-- **Fecha de corte:** 2026-11-28
-- **Entorno QA aislado:** `http://127.0.0.1:3321`, `DENTAL_DATA_DIR` temporal privado, `NODE_ENV=production`, tráfico externo bloqueado, `/api/reniec` simulado en `503`.
-- **Política de estados:** QA independiente reporta incidencias en estado `Abierta` y **nunca cierra incidencias personalmente**. Tras la corrección por el agente responsable, el estado debe pasar a **`Pendiente verificación QA`** (`QA independiente pendiente`) para su validación en la siguiente ronda independiente.
+- **Rama / Base inicial:** `pleco-qa` sobre `4efafc2` (`789b52b`)
+- **Rama / Integración validada:** `pleco-qa` tras merge `fb5bac2` (`pleco` + `1d705b3`)
+- **Fecha de validación final:** 2026-11-28
+- **Entorno QA aislado:** `http://127.0.0.1:3321` (`DENTAL_DEMO_MODE=true`), `http://127.0.0.1:3325` (`NODE_ENV=production` sin opt-in demo para `QA-SEC02`), `http://127.0.0.1:3326` (hold expirado para `QA-BE02-CITAS`), `DENTAL_DATA_DIR` temporal privado, tráfico externo bloqueado.
+- **Política de cierre:** Solo QA independiente cierra incidencias tras verificar su regresión en entorno limpio (`Verificada / Cerrada`). Cualquier incidencia con verificación pendiente o reserva parcial documentada permanece `Abierta`.
 
-## Resumen ejecutivo de incidencias
+## Resumen ejecutivo de incidencias (Antes vs Después)
 
-| Identificador | Título breve | Ubicación principal | Gravedad | Responsable | Estado actual | Regresión aislada |
-| --- | --- | --- | --- | --- | --- | --- |
-| `SEC-01` | Fuga externa no configurada y fallback externo en `/api/reniec` | `app/api/reniec/route.ts` | P0 | A03 | `Abierta` | `SEC-01-off`, `SEC-01-config` |
-| `SEC-02` | Cuentas y accesos demo sembrados/habilitados en producción sin opt-in | `lib/db.ts`, `app/ingresar/SignInForm.tsx` | P1 | A03 / A02 | `Abierta` | `QA-SEC02` |
-| `FE-01` | Guardado clínico asíncrono sobrescribe paciente seleccionado al cambiar rápido | `app/panel/clinica/ClinicaPanel.tsx` | P0 | A02 | `Abierta` | `QA-FE01-R`, `FE-01` |
-| `FE-02` | Respuesta tardía de RENIEC sobrescribe ediciones manuales posteriores | `booking-flow.tsx`, `pacientes/page.tsx`, `history-editor.tsx` | P1 | A02 | `Abierta` | `FE-02-reserva`, `FE-02-directorio`, `FE-02-historia` |
-| `FE-03` | Botón de copia declara `"✓ Enlace copiado"` ante rechazo del portapapeles | `app/reservar/booking-flow.tsx` | P1 | A02 | `Abierta` | `FE-03` |
-| `FE-04` | Paso 1 de `/reservar` promete bloqueo de horario sin retención real en servidor | `app/reservar/booking-flow.tsx` | P1 | A02 | `Abierta` | `QA-C01` |
-| `BE-01` | Edición de paciente (`POST /api/panel/pacientes`) permite DNI duplicado sin `409` | `app/api/panel/pacientes/route.ts`, `lib/schema.ts` | P1 | A03 | `Abierta` | `QA-BE01-PAC` |
-| `BE-01-CLI` | Guardado de historia clínica (`action=history`) permite DNI duplicado sin `409` | `lib/clinical.ts` | P2 | A03 | `Abierta` | `QA-BE01-HIS` |
-| `BE-02` | Confianza ciega en `x-forwarded-for`/`x-real-ip` y filtro `status` desfasado en `/api/panel/citas` | `lib/request-limit.ts`, `app/api/panel/citas/route.ts` | P1 | A03 | `Abierta` | `QA-BE02-RL` |
-| `QA-N02-GAP` | Componente `NextAppointment` desconectado de portada `/` tras rediseño | `app/page.tsx`, `app/components/next-appointment.tsx` | P2 | A02 / A00 | `Abierta` | `QA-N02` |
-| `FE-05` | Formularios sin candado síncrono `useRef` envían doble `POST` en mismo frame | `app/reservar/booking-flow.tsx`, `app/panel/pacientes/page.tsx` | P2 | A02 | `Abierta` | Diagnóstico `QA-R01` |
-| `OPS-01` | Arranque en frío de PGlite/scrypt excede 5 s en primer login y `:3000` fijo en suite heredada | `lib/db.ts`, `tests/e2e/audit-security-links.spec.ts` | P3 | A03 / A00 | `Abierta` | `FE-01` (línea 15) |
+| Identificador | Título breve | Ubicación principal | Gravedad | Responsable | Estado inicial | Estado final | Regresión verificada |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `SEC-01` | Fuga externa no configurada y fallback externo en `/api/reniec` | `app/api/reniec/route.ts`, `lib/reniec.ts` | P0 | A03 | `Abierta` | `Verificada / Cerrada` | `SEC-01-off`, `SEC-01-config`, `reniec.test.mjs` |
+| `SEC-02` | Cuentas y accesos demo sembrados/habilitados en producción sin opt-in | `lib/db.ts`, `lib/demo-mode.ts`, `app/ingresar/page.tsx`, `SignInForm.tsx` | P1 | A03 / A02 | `Abierta` | `Verificada / Cerrada` | `QA-SEC02`, `demo-mode.test.mjs` |
+| `FE-01` | Guardado clínico asíncrono sobrescribe paciente seleccionado al cambiar rápido | `app/panel/clinica/ClinicaPanel.tsx` | P0 | A02 | `Abierta` | `Verificada / Cerrada` | `FE-01`, `QA-FE01-R` |
+| `FE-02` | Respuesta tardía de RENIEC sobrescribe ediciones manuales posteriores | `booking-flow.tsx`, `pacientes/page.tsx`, `history-editor.tsx` | P1 | A02 | `Abierta` | `Verificada / Cerrada` | `FE-02-reserva`, `FE-02-directorio`, `FE-02-historia` |
+| `FE-03` | Botón de copia declara `"✓ Enlace copiado"` ante rechazo del portapapeles | `app/reservar/booking-flow.tsx` | P1 | A02 | `Abierta` | `Verificada / Cerrada` | `FE-03` |
+| `FE-04` | Paso 1 de `/reservar` promete bloqueo de horario sin retención real en servidor | `app/reservar/booking-flow.tsx` | P1 | A02 | `Abierta` | `Verificada / Cerrada` | `QA-C01` |
+| `BE-01` | Edición de paciente (`POST /api/panel/pacientes`) permite DNI duplicado sin `409` | `app/api/panel/pacientes/route.ts`, `lib/patients.ts` | P1 | A03 | `Abierta` | `Verificada / Cerrada` | `QA-BE01-PAC`, `patients.test.mjs` |
+| `BE-01-CLI` | Guardado de historia clínica (`action=history`) permite DNI duplicado sin `409` | `lib/clinical.ts`, `lib/patients.ts` | P2 | A03 | `Abierta` | `Verificada / Cerrada` | `QA-BE01-HIS`, `clinical-dni.test.mjs` |
+| `BE-02` | Confianza ciega en `x-forwarded-for`/`x-real-ip` y filtro `status` desfasado en `/api/panel/citas` | `lib/request-limit.ts`, `app/api/panel/citas/route.ts` | P1 | A03 | `Abierta` | `Verificada / Cerrada` | `QA-BE02-RL`, `QA-BE02-CITAS`, `request-limit.test.mjs`, `panel-citas.test.mjs` |
+| `QA-N02-GAP` | Componente `NextAppointment` desconectado de portada `/` tras rediseño | `app/page.tsx`, `app/components/next-appointment.tsx` | P2 | A02 / A00 | `Abierta` | `Verificada / Cerrada` | `QA-N02` |
+| `FE-05` | Formularios sin candado síncrono `useRef` envían doble `POST` en mismo frame | `app/reservar/booking-flow.tsx`, `app/panel/pacientes/page.tsx` | P2 | A02 | `Abierta` | `Verificada / Cerrada` | `QA-R01` (doble clic en `/reservar` y `/panel/pacientes`) |
+| `OPS-01` | Arranque en frío de PGlite/scrypt >5 s en primer login y `:3000` fijo en suite heredada | `lib/db.ts`, `tests/e2e/audit-security-links.spec.ts` | P3 | A03 / A00 | `Abierta` | `Abierta` (reserva parcial) | `FE-01` pasó en `3988 ms`; línea 274 de `audit-security-links.spec.ts` sigue con `:3000` fijo |
 
 ---
 
@@ -30,236 +31,203 @@
 ### 1. SEC-01 — Fuga externa no configurada y fallback externo en `GET /api/reniec`
 
 1. **Identificador único:** `SEC-01`
-2. **Ubicación:** [`app/api/reniec/route.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/api/reniec/route.ts#L59-L98)
-3. **Descripción:** `GET /api/reniec` ejecuta incondicionalmente `queryProvider("https://api.apis.net.pe/v1/dni?numero=" + dni, {})` aunque no exista `RENIEC_API_URL`, `RENIEC_API_TOKEN` ni `APIS_NET_PE_TOKEN`. Además, cuando `RENIEC_API_URL` está configurada y responde `503`, continúa hasta la línea 86 y consulta el dominio externo `api.apis.net.pe`, filtrando el DNI fuera del entorno local.
-4. **Evidencia:** [`tests/qa/baseline.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/baseline.spec.ts#L72-L93) (`SEC-01-off`, `SEC-01-config`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Ejecutar `GET /api/reniec?dni=00000000` sin `RENIEC_API_URL` ni tokens configurados, interceptando `globalThis.fetch`.
-   2. Repetir con `RENIEC_API_URL=http://127.0.0.1:3321/qa-provider` devolviendo `503`.
-6. **Resultado esperado:** Sin configuración: `0` llamadas salientes (`calls === 0`) y respuesta `{ ok: false, configured: false }`. Con `RENIEC_API_URL` configurada: `1` llamada únicamente al origen configurado, sin fallback a `api.apis.net.pe`.
-7. **Resultado obtenido:** `SEC-01-off failed 11ms assertion-line=86` (`1` llamada saliente en lugar de `0`) y `SEC-01-config failed 19ms assertion-line=86` (`2` llamadas a `2` orígenes distintos en lugar de `1`).
+2. **Ubicación:** [`app/api/reniec/route.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/api/reniec/route.ts), [`lib/reniec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/reniec.ts#L39-L117)
+3. **Descripción:** `GET /api/reniec` ejecutaba `fetch` hacia `https://api.apis.net.pe/v1/dni` sin configuración y como fallback cuando `RENIEC_API_URL` devolvía error.
+4. **Evidencia:** [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log) (antes) y [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (después: `SEC-01-off passed 7ms`, `SEC-01-config passed 2ms`, `reniec.test.mjs` 5/5).
+5. **Pasos de reproducción:** Ejecutar `SEC-01-off` y `SEC-01-config` en `tests/qa/baseline.spec.ts` y `npm.cmd run test:backend`.
+6. **Resultado esperado:** `0` llamadas salientes sin configuración y `1` única llamada al origen configurado sin fallback ni redirecciones.
+7. **Resultado obtenido:** Inicialmente fallaba en línea 86 (`calls=1` sin config y `calls=2` con config en `503`). Tras la corrección en `lib/reniec.ts`, ambas pruebas pasan (`SEC-01-off passed 7ms`, `SEC-01-config passed 2ms`).
 8. **Gravedad (P0-P4):** `P0`
-9. **Posible causa raíz:** Falta de retorno temprano cuando `customUrl` está definido (o cuando no hay proveedor habilitado), dejando el bloque público `v1` sin `return` previo ni bandera de habilitación explícita.
+9. **Posible causa raíz:** Ausencia de retorno temprano y fallback hardcodeado a `api.apis.net.pe/v1`.
 10. **Agente responsable:** `A03` (Backend / Seguridad)
-11. **Criterios de aceptación:** `SEC-01-off` y `SEC-01-config` pasan en `node tests/qa/run.mjs`; sin configuración no se realiza ningún `fetch` externo y con `RENIEC_API_URL` no hay fallback a terceros.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `SEC-01-off`, `SEC-01-config` y `tests/backend/reniec.test.mjs` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 2. SEC-02 — Cuentas demo sembradas y habilitadas en producción sin opt-in explícito
 
 1. **Identificador único:** `SEC-02`
-2. **Ubicación:** [`lib/db.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts#L14-L54) y [`app/ingresar/SignInForm.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/ingresar/SignInForm.tsx#L8-L12)
-3. **Descripción:** En compilación/ejecución `NODE_ENV=production` sin ninguna variable de opt-in, `seed()` inserta las tres cuentas demo (`admin@demo.test`, `recepcion@demo.test`, `odontologia@demo.test` con contraseña fija `DemoDental!101`) y `SignInForm.tsx` renderiza el desplegable `"Accesos de demostración"` que rellena credenciales en un clic.
-4. **Evidencia:** [`tests/qa/audit-extra.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/audit-extra.spec.ts#L452-L459) (`QA-SEC02`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Arrancar servidor con `NODE_ENV=production` y sin variables de entorno demo.
-   2. Abrir `GET /ingresar` y verificar la presencia de `"Accesos de demostración"`.
-   3. Enviar `POST /api/sesion` con una cuenta `@demo.test` y su contraseña de demo.
-6. **Resultado esperado:** En `NODE_ENV=production` sin opt-in explícito, `/ingresar` no debe exponer accesos demo y `POST /api/sesion` con cuentas demo no debe autenticar (`401`).
-7. **Resultado obtenido:** `QA-SEC02 failed 5187ms assertion-line=454` — el desplegable `"Accesos de demostración"` está visible en producción y las cuentas demo quedan sembradas y activas.
+2. **Ubicación:** [`lib/db.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts#L66), [`lib/demo-mode.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/demo-mode.ts), [`app/ingresar/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/ingresar/page.tsx#L27), [`app/ingresar/SignInForm.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/ingresar/SignInForm.tsx)
+3. **Descripción:** En `NODE_ENV=production` sin opt-in se sembraban cuentas `@demo.test` y se mostraba el bloque `"Accesos de demostración"` en `/ingresar`.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-SEC02 passed 4701ms` en servidor `:3325` sin `DENTAL_DEMO_MODE`, `demo-mode.test.mjs` passed).
+5. **Pasos de reproducción:** Iniciar servidor `NODE_ENV=production` sin `DENTAL_DEMO_MODE` en `:3325`, visitar `/ingresar` y enviar `POST /api/sesion` con cuenta `@demo.test`.
+6. **Resultado esperado:** Ausencia de `"Accesos de demostración"` en `/ingresar` y respuesta `401` en `POST /api/sesion`.
+7. **Resultado obtenido:** Inicialmente falló en línea 454 (`Accesos de demostración` visible). Tras la corrección (`isDemoEnabled()`), `QA-SEC02` pasó en `4701 ms`.
 8. **Gravedad (P0-P4):** `P1`
-9. **Posible causa raíz:** `seed()` en `lib/db.ts` y `SignInForm.tsx` no condicionan las cuentas de demostración a una variable explícita de entorno (o exclusión en producción sin opt-in).
-10. **Agente responsable:** `A03` (Backend/BD) y `A02` (UI `/ingresar`)
-11. **Criterios de aceptación:** En producción sin opt-in, las cuentas demo no se siembran ni se muestran en `/ingresar`; el modo demo local/QA queda controlado por opt-in explícito documentado.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+9. **Posible causa raíz:** Semilla y formulario demo ejecutándose sin comprobar `DENTAL_DEMO_MODE === "true"` en producción.
+10. **Agente responsable:** `A03` / `A02`
+11. **Criterios de aceptación:** `QA-SEC02` y `tests/backend/demo-mode.test.mjs` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 3. FE-01 — Guardado clínico asíncrono sobrescribe la ficha seleccionada al cambiar rápido
 
 1. **Identificador único:** `FE-01`
-2. **Ubicación:** [`app/panel/clinica/ClinicaPanel.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/clinica/ClinicaPanel.tsx#L119-L195)
-3. **Descripción:** `postAction` y `uploadAttachment` capturan `patientId` en su closure al disparar un `POST /api/panel/clinica/[id]` sin deshabilitar los botones de cambio rápido de paciente (`quickPatientList`, líneas 255-264) ni `Cambiar paciente` (línea 218). Si el usuario cambia a otro paciente (`Beta`) antes de concluir el `POST` de `Alfa`, `refreshRecord("alfa", resetDraft)` sobrescribe `record` y `draft` con los datos de `Alfa` mientras la URL indica `?paciente=beta`.
-4. **Evidencia:** [`tests/qa/audit-extra.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/audit-extra.spec.ts#L31-L82) (`QA-FE01-R`) y [`tests/qa/baseline.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/baseline.spec.ts#L95-L112) (`FE-01`).
-5. **Pasos de reproducción:**
-   1. Iniciar sesión como `Administración` y abrir `/panel/clinica?paciente=alfa`.
-   2. Pulsar `Guardar historia clínica` manteniendo en vuelo `POST /api/panel/clinica/alfa`.
-   3. Pulsar `Ficha Beta` y esperar que renderice `Ficha Beta`.
-   4. Completar el `POST` tardío de `alfa`.
-6. **Resultado esperado:** El cambio de paciente se bloquea durante el guardado o el `POST` previo no sobrescribe la vista ni el borrador de `Ficha Beta`.
-7. **Resultado obtenido:** `QA-FE01-R failed 6528ms assertion-line=81` — URL muestra `?paciente=beta`, pero el encabezado y los datos mostrados revierten a `Ficha Alfa`.
+2. **Ubicación:** [`app/panel/clinica/ClinicaPanel.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/clinica/ClinicaPanel.tsx#L125-L268)
+3. **Descripción:** Al guardar `Ficha Alfa` y cambiar a `Ficha Beta` antes de concluir el `POST`, la respuesta tardía de `Alfa` sobrescribía `Ficha Beta` manteniendo `?paciente=beta` en la URL.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`FE-01 passed 3988ms`, `QA-FE01-R passed 1078ms`).
+5. **Pasos de reproducción:** Ejecutar `FE-01` (`baseline.spec.ts`) y `QA-FE01-R` (`audit-extra.spec.ts`).
+6. **Resultado esperado:** La ficha activa y visible coincide con `paciente=beta` y el guardado previo se aborta o descarta al cambiar de paciente.
+7. **Resultado obtenido:** Inicialmente fallaba en línea 81 (`Ficha Alfa` visible con `?paciente=beta`). Tras `writeAbortRef` + `activePatientIdRef` + deshabilitar botones durante `saving`, ambas pruebas pasan.
 8. **Gravedad (P0-P4):** `P0`
-9. **Posible causa raíz:** Falta de `ref` de paciente activo o secuencia de solicitud en `postAction`/`uploadAttachment` y botones de cambio rápido sin `disabled={saving}`.
+9. **Posible causa raíz:** Closure sin `AbortController` ni validación de paciente vigente tras resolver `POST`.
 10. **Agente responsable:** `A02` (Frontend Clínica)
-11. **Criterios de aceptación:** `QA-FE01-R` y `FE-01` pasan; la ficha visible siempre coincide con `paciente=` en la URL tras concluir cualquier guardado previo.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `FE-01` y `QA-FE01-R` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 4. FE-02 — Respuesta tardía de RENIEC sobrescribe ediciones manuales posteriores
 
 1. **Identificador único:** `FE-02`
-2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L173-L202), [`app/panel/pacientes/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/pacientes/page.tsx#L311-L332), [`app/panel/clinica/history-editor.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/clinica/history-editor.tsx#L105-L132)
-3. **Descripción:** En las tres pantallas con autocompletado RENIEC, una consulta lenta en vuelo sobrescribe datos editados después por el usuario: en `booking-flow.tsx` `reniecSeqRef` no se invalida al editar `dni` o `name` y `setPatient` reescribe `dni: clean`; en `pacientes/page.tsx` y `history-editor.tsx` faltan `AbortController`/secuencia y se usan closures obsoletos (`!name.trim()` y `draft`).
-4. **Evidencia:** [`tests/qa/baseline.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/baseline.spec.ts#L114-L151) (`FE-02-reserva`, `FE-02-directorio`, `FE-02-historia`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. En `/reservar` (Paso 2), `/panel/pacientes` (Nuevo paciente) o `/panel/clinica` (Filiación), escribir `00000000` en DNI para disparar `GET /api/reniec?dni=00000000` (manteniéndolo pendiente).
-   2. Editar DNI a `123` y escribir `"Edición vigente"` en nombre.
-   3. Liberar la respuesta de RENIEC con `"Respuesta anterior"`.
-6. **Resultado esperado:** Ninguna respuesta RENIEC tardía debe modificar el DNI o nombre ya editados (`dni="123"`, `name="Edición vigente"`).
-7. **Resultado obtenido:** `FE-02-reserva failed 6754ms assertion-line=148` (`dni` vuelve a `00000000`), `FE-02-directorio failed 7106ms assertion-line=149` (`name` sobrescrito), `FE-02-historia failed 6605ms assertion-line=148` (`dni` vuelve a `00000000`).
+2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L192-L223), [`app/panel/pacientes/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/pacientes/page.tsx#L315-L356), [`app/panel/clinica/history-editor.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/clinica/history-editor.tsx)
+3. **Descripción:** Consultas lentas a `/api/reniec` pisaban ediciones posteriores de DNI o nombre en reserva, directorio de pacientes e historia clínica.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`FE-02-reserva passed 1372ms`, `FE-02-directorio passed 613ms`, `FE-02-historia passed 682ms`).
+5. **Pasos de reproducción:** Ejecutar `FE-02-reserva`, `FE-02-directorio` y `FE-02-historia` en `tests/qa/baseline.spec.ts`.
+6. **Resultado esperado:** DNI `"123"` y nombre `"Edición vigente"` permanecen intactos al resolverse la consulta antigua.
+7. **Resultado obtenido:** Inicialmente fallaron las tres áreas en líneas 148/149. Tras invalidar secuencia y abortar `AbortController` al editar manualmente, las tres pruebas pasan.
 8. **Gravedad (P0-P4):** `P1`
-9. **Posible causa raíz:** Falta de invalidación de secuencia y `AbortController` al editar manualmente DNI/nombre, y uso de closures obsoletos al aplicar `res.fullName`.
+9. **Posible causa raíz:** Falta de invalidación y `AbortController` al editar inputs y uso de closures obsoletos.
 10. **Agente responsable:** `A02` (Frontend)
-11. **Criterios de aceptación:** `FE-02-reserva`, `FE-02-directorio` y `FE-02-historia` pasan en `node tests/qa/run.mjs`.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `FE-02-reserva`, `FE-02-directorio` y `FE-02-historia` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 5. FE-03 — Confirmación falsa de copia al portapapeles cuando la operación es denegada
 
 1. **Identificador único:** `FE-03`
-2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L885-L895)
-3. **Descripción:** El botón `Copiar enlace de mi cita` ejecuta `await navigator.clipboard?.writeText(fullUrl).catch(() => undefined); setCopiedLink(true);`, silenciando cualquier error de permisos (`NotAllowedError`) o ausencia de `navigator.clipboard` y declarando éxito (`"✓ Enlace copiado"`).
-4. **Evidencia:** [`tests/qa/baseline.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/baseline.spec.ts#L153-L166) (`FE-03`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Simular `navigator.clipboard.writeText` rechazando con `DOMException("QA", "NotAllowedError")`.
-   2. Completar una reserva hasta Paso 3 y pulsar `Copiar enlace de mi cita`.
-6. **Resultado esperado:** No mostrar `"✓ Enlace copiado"` cuando `writeText` falle o falte; conservar alternativa accesible (`/mi-cita/[token]` visible o seleccionable) e informar al usuario.
-7. **Resultado obtenido:** `FE-03 failed 7229ms assertion-line=165` — el botón cambia a `"✓ Enlace copiado"` pese al fallo.
+2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L919-L934)
+3. **Descripción:** Al denegarse `navigator.clipboard.writeText`, el botón mostraba igualmente `"✓ Enlace copiado"`.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`FE-03 passed 1720ms`).
+5. **Pasos de reproducción:** Ejecutar `FE-03` con `navigator.clipboard.writeText` rechazando `NotAllowedError`.
+6. **Resultado esperado:** No activar `"✓ Enlace copiado"`, conservar enlace `/mi-cita/[token]` e informar alternativa.
+7. **Resultado obtenido:** Inicialmente falló en línea 165. Tras capturar el error e informar mensaje de alternativa sin activar `copiedLink`, `FE-03` pasa.
 8. **Gravedad (P0-P4):** `P1`
-9. **Posible causa raíz:** `.catch(() => undefined)` ignora el rechazo de `writeText` y `setCopiedLink(true)` se ejecuta incondicionalmente (además de no validar si `navigator.clipboard?.writeText` existe).
+9. **Posible causa raíz:** `.catch(() => undefined)` silenciaba el rechazo antes de `setCopiedLink(true)`.
 10. **Agente responsable:** `A02` (Frontend Reservas)
-11. **Criterios de aceptación:** `FE-03` pasa; si `writeText` falla o no existe, `copiedLink` no se activa y se muestra mensaje/alternativa sin declarar éxito.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `FE-03` aprobado.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 6. FE-04 — Paso 1 de `/reservar` promete bloqueo de horario sin retención real en servidor
 
 1. **Identificador único:** `FE-04`
-2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L591-L599)
-3. **Descripción:** Al seleccionar un turno en el Paso 1, la UI muestra `"Horario seleccionado y bloqueado para ti:"` antes de enviar `POST /api/reservas` (que ocurre recién al enviar el Paso 2). Si un tercero reserva ese turno mientras el paciente completa sus datos, el segundo obtiene `201` y el primero falla con `409` al confirmar.
-4. **Evidencia:** [`tests/qa/baseline.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/baseline.spec.ts#L168-L181) (`QA-C01`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. En `/reservar`, elegir un turno en Paso 1 (observar mensaje `"bloqueado para ti"`).
-   2. Avanzar al Paso 2.
-   3. Reservar ese mismo horario mediante `POST /api/reservas` desde otro cliente.
-   4. Enviar el formulario en el navegador.
-6. **Resultado esperado:** O no prometer que el horario está bloqueado mientras no exista retención en servidor (copy honesto sujeto a confirmación), o crear una retención real en servidor al seleccionar el turno.
-7. **Resultado obtenido:** `QA-C01 failed 1836ms assertion-line=180` (`promisedHold` fue `true` pese a que `POST /api/reservas` concurrente devolvió `201` y el navegador falló con `409`).
+2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L618-L625)
+3. **Descripción:** En Paso 1 se mostraba `"Horario seleccionado y bloqueado para ti:"` antes de existir hold real en servidor, fallando con `409` en Paso 2 si otro paciente reservaba antes.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-C01 passed 1239ms`).
+5. **Pasos de reproducción:** Ejecutar `QA-C01` en `tests/qa/baseline.spec.ts`.
+6. **Resultado esperado:** Copy honesto sin prometer bloqueo previo (`"Horario seleccionado (se reservará al confirmar en el siguiente paso):"`), manteniendo rechazo `409` claro al colisionar.
+7. **Resultado obtenido:** Inicialmente falló en línea 180 (`promisedHold === true`). Tras actualizar el texto de Paso 1, `QA-C01` pasa.
 8. **Gravedad (P0-P4):** `P1`
-9. **Posible causa raíz:** El cambio a confirmación directa en 1 paso (`4efafc2`) conservó el copy `"bloqueado para ti"` heredado del diseño previo con hold en Paso 1.
+9. **Posible causa raíz:** Texto heredado de versión previa con hold en Paso 1.
 10. **Agente responsable:** `A02` (Frontend Reservas)
-11. **Criterios de aceptación:** `QA-C01` pasa; el copy no promete bloqueo inexistente o existe hold real previo que rechaza el segundo intento con `409`.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `QA-C01` aprobado.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 7. BE-01 — Edición de paciente (`POST /api/panel/pacientes`) permite DNI duplicado sin `409`
 
 1. **Identificador único:** `BE-01`
-2. **Ubicación:** [`app/api/panel/pacientes/route.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/api/panel/pacientes/route.ts#L56-L74) y [`lib/schema.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/schema.ts#L73)
-3. **Descripción:** Al crear un paciente (`!id`), `POST /api/panel/pacientes` verifica duplicidad de `dni` y responde `409`. Sin embargo, al editar un paciente existente (`id` presente), omite la validación (`if (!id && dni)`) y la tabla `patients` carece de restricción `UNIQUE` sobre `dni`, permitiendo asignar el DNI de otro paciente y generar duplicados en el directorio.
-4. **Evidencia:** [`tests/qa/audit-extra.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/audit-extra.spec.ts#L461-L481) (`QA-BE01-PAC`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Como `Recepción`, crear Paciente A con DNI `49xxxxxx` (`201`).
-   2. Crear Paciente B sin DNI (`201`).
-   3. Enviar `POST /api/panel/pacientes` con `{ id: patientB.id, name, phone, dni: "49xxxxxx" }`.
-6. **Resultado esperado:** HTTP `409 Conflict` indicando que ya existe un paciente registrado con ese DNI.
-7. **Resultado obtenido:** `QA-BE01-PAC failed 811ms assertion-line=480` — devolvió `200 OK` y duplicó el DNI entre dos pacientes distintos.
+2. **Ubicación:** [`app/api/panel/pacientes/route.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/api/panel/pacientes/route.ts), [`lib/patients.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/patients.ts#L25-L60)
+3. **Descripción:** Al editar un paciente existente (`id` presente), `POST /api/panel/pacientes` omitía verificar duplicidad de `dni` y respondía `200 OK` permitiendo DNIs duplicados.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-BE01-PAC passed 511ms`, `patients.test.mjs` passed).
+5. **Pasos de reproducción:** Ejecutar `QA-BE01-PAC` (`audit-extra.spec.ts`) y `npm.cmd run test:backend`.
+6. **Resultado esperado:** HTTP `409` cuando el DNI pertenece a otro paciente distinto (`id <> $2`).
+7. **Resultado obtenido:** Inicialmente devolvió `200`. Tras centralizar `savePatient` / `assertDniAvailable` en `lib/patients.ts`, devuelve `409` y pasa.
 8. **Gravedad (P0-P4):** `P1`
-9. **Posible causa raíz:** Condición `if (!id && dni)` excluye las actualizaciones (`id` presente) y falta índice único parcial `CREATE UNIQUE INDEX ... ON patients(dni) WHERE dni IS NOT NULL` (o verificación transaccional `WHERE dni = $1 AND id <> $2`).
+9. **Posible causa raíz:** Condición `if (!id && dni)` excluía ediciones.
 10. **Agente responsable:** `A03` (Backend / BD)
-11. **Criterios de aceptación:** `QA-BE01-PAC` pasa; tanto alta como edición de paciente rechazan con `409` un DNI perteneciente a otro `id`.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `QA-BE01-PAC` y `tests/backend/patients.test.mjs` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 8. BE-01-CLI — Guardado de historia clínica (`action=history`) permite DNI duplicado sin `409`
 
 1. **Identificador único:** `BE-01-CLI`
-2. **Ubicación:** [`lib/clinical.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/clinical.ts#L347-L355)
-3. **Descripción:** Al guardar la historia clínica completa (`POST /api/panel/clinica/[id]` con `action: "history"`), `lib/clinical.ts` actualiza `patients.dni` con `validated.filiation.dni` sin verificar si ese DNI ya pertenece a otro paciente (`id <> $1`), propagando duplicidad de DNI desde la ficha clínica.
-4. **Evidencia:** [`tests/qa/audit-extra.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/audit-extra.spec.ts#L483-L505) (`QA-BE01-HIS`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Como `Administración`, crear Paciente A con DNI `48xxxxxx` y Paciente B sin DNI.
-   2. Enviar `POST /api/panel/clinica/${patientB.id}` con `action: "history"` y `filiation.dni = "48xxxxxx"`.
-6. **Resultado esperado:** HTTP `409 Conflict` sin modificar `patients.dni` ni guardar DNI duplicado.
-7. **Resultado obtenido:** `QA-BE01-HIS failed 1061ms assertion-line=504` — devolvió `201 Created` y grabó el DNI duplicado en Paciente B.
+2. **Ubicación:** [`lib/clinical.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/clinical.ts), [`lib/patients.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/patients.ts#L25-L36)
+3. **Descripción:** `POST /api/panel/clinica/[id]` con `action: "history"` actualizaba `patients.dni` con `filiation.dni` sin comprobar si pertenecía a otro paciente.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-BE01-HIS passed 555ms`, `clinical-dni.test.mjs` passed).
+5. **Pasos de reproducción:** Ejecutar `QA-BE01-HIS` (`audit-extra.spec.ts`) y `npm.cmd run test:backend`.
+6. **Resultado esperado:** HTTP `409` sin sobrescribir `patients.dni`.
+7. **Resultado obtenido:** Inicialmente devolvió `201`. Tras validar `assertDniAvailable` en `lib/clinical.ts`, devuelve `409` y pasa.
 8. **Gravedad (P0-P4):** `P2`
-9. **Posible causa raíz:** Ausencia de verificación de unicidad de `filiation.dni` contra otros registros en `patients` antes del `UPDATE patients` en `writeClinicalRecord` (y falta de constraint único en esquema).
+9. **Posible causa raíz:** Falta de validación de unicidad antes del `UPDATE patients` en `writeClinicalRecord`.
 10. **Agente responsable:** `A03` (Backend / Clínica)
-11. **Criterios de aceptación:** `QA-BE01-HIS` pasa; `action=history` devuelve `409` si `filiation.dni` pertenece a otro paciente distinto.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `QA-BE01-HIS` y `tests/backend/clinical-dni.test.mjs` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 9. BE-02 — Confianza ciega en cabeceras proxy para rate limit y filtro `status` desfasado en `/api/panel/citas`
 
 1. **Identificador único:** `BE-02`
-2. **Ubicación:** [`lib/request-limit.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/request-limit.ts#L8-L13) y [`app/api/panel/citas/route.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/api/panel/citas/route.ts#L54,L128,L146,L152)
-3. **Descripción:**
-   - En `lib/request-limit.ts`, `clientKey()` confía incondicionalmente en `x-forwarded-for` y `x-real-ip` enviados por cualquier cliente sin validar proxy confiable, permitiendo evadir los límites locales (`login: 24/min`, `booking: 60/min`, `reniec: 20/min`, `token: 60/min`) rotando la cabecera en cada petición.
-   - En `app/api/panel/citas/route.ts`, el SQL filtra `a.status = $3` (línea 128) antes de calcular la expiración efectiva (`effectiveStatus` en línea 152), por lo que `?status=EXPIRED` omite retenciones `PENDING` ya vencidas no barridas y `?status=PENDING` devuelve registros cuyo estado JSON es `"EXPIRED"`. Además mantiene referencias demo fijas a `"odonto-b"` (líneas 54 y 146; también en [`app/panel/citas/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/citas/page.tsx#L169)).
-4. **Evidencia:** [`tests/qa/audit-extra.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/audit-extra.spec.ts#L507-L520) (`QA-BE02-RL`), revisión estática de `citas/route.ts` y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Enviar 26 `POST /api/sesion` fallidos desde el mismo origen local cambiando `x-forwarded-for: 198.51.100.<10+i>` en cada intento.
-   2. En `/api/panel/citas?status=EXPIRED` o `?status=PENDING`, inspeccionar líneas 128 vs 152.
-6. **Resultado esperado:** Sin proxy confiable configurado, los límites locales no deben poder evadirse rotando `x-forwarded-for` (`429` tras 24 intentos); y el filtro `status` de `/api/panel/citas` debe ser coherente con `effectiveStatus`.
-7. **Resultado obtenido:** `QA-BE02-RL failed 1874ms assertion-line=519` (los 26 intentos devolvieron `401` sin disparar `429`).
+2. **Ubicación:** [`lib/request-limit.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/request-limit.ts#L8-L17), [`app/api/panel/citas/route.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/api/panel/citas/route.ts#L130-L148)
+3. **Descripción:** `lib/request-limit.ts` confiaba incondicionalmente en `x-forwarded-for` permitiendo evadir límites locales; y `app/api/panel/citas/route.ts` filtraba `a.status = $3` antes de evaluar vencimientos `PENDING -> EXPIRED` (además de exponer `"odonto-b"` fuera de modo demo).
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-BE02-RL passed 442ms`, `QA-BE02-CITAS passed 5460ms`, `request-limit.test.mjs` 3/3, `panel-citas.test.mjs` 2/2).
+5. **Pasos de reproducción:** Ejecutar `QA-BE02-RL`, `QA-BE02-CITAS` y `npm.cmd run test:backend`.
+6. **Resultado esperado:** Sin `TRUSTED_PROXY_HEADERS=true`/`VERCEL=1`, rotar `x-forwarded-for` no evade `429`; `?status=PENDING` excluye holds vencidos y `?status=EXPIRED` los incluye con `status: "EXPIRED"`.
+7. **Resultado obtenido:** Inicialmente `QA-BE02-RL` no devolvía `429`. Tras el fix en `lib/request-limit.ts` y `EFFECTIVE_STATUS_SQL` + guardia `demoEnabled` en `citas/route.ts`, todas las pruebas pasan.
 8. **Gravedad (P0-P4):** `P1`
-9. **Posible causa raíz:** Uso directo de cabeceras reenviadas sin configuración explícita de proxy confiable (`TRUSTED_PROXY`), y divergencia entre predicado SQL y mapeo JS de vencimiento `PENDING -> EXPIRED`.
+9. **Posible causa raíz:** Uso no condicionado de `x-forwarded-for` y discrepancia entre predicado SQL y mapeo JS.
 10. **Agente responsable:** `A03` (Backend / Seguridad)
-11. **Criterios de aceptación:** `QA-BE02-RL` pasa en entorno local sin proxy confiable; `GET /api/panel/citas?status=PENDING|EXPIRED` alinea el filtro SQL con la expiración efectiva (y se documenta/limpia `"odonto-b"`).
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `QA-BE02-RL`, `QA-BE02-CITAS`, `request-limit.test.mjs` y `panel-citas.test.mjs` aprobados.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 10. QA-N02-GAP — Componente `NextAppointment` desconectado de la portada `/` tras rediseño
 
 1. **Identificador único:** `QA-N02-GAP`
-2. **Ubicación:** [`app/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/page.tsx) y [`app/components/next-appointment.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/components/next-appointment.tsx)
-3. **Descripción:** El componente `NextAppointment` (`Consultar próximo turno` -> `/api/disponibilidad/proxima`) permanece implementado y documentado en [`QA_REPORT.md`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/QA_REPORT.md#L13) y [`CURRENT_STATE.md`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/CURRENT_STATE.md#L3), pero fue retirado de `app/page.tsx` en el commit `7e5bbd6`, dejando código huérfano y causando el timeout de `QA-N02`.
-4. **Evidencia:** [`tests/qa/baseline.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/baseline.spec.ts#L202-L209) (`QA-N02`) y [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log).
-5. **Pasos de reproducción:**
-   1. Navegar a `/`.
-   2. Buscar el botón `Consultar próximo turno`.
-6. **Resultado esperado:** O el widget `<NextAppointment />` se renderiza en `/` y pasa `QA-N02`, o se confirma su retiro definitivo actualizando documentación y suite QA.
-7. **Resultado obtenido:** `QA-N02 timedOut 35076ms` por ausencia del botón en `/`.
+2. **Ubicación:** [`app/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/page.tsx#L176-L186), [`app/components/next-appointment.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/components/next-appointment.tsx)
+3. **Descripción:** `NextAppointment` (`Consultar próximo turno`) había quedado fuera de `app/page.tsx`, causando timeout en `QA-N02`.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-N02 passed 481ms`, `QA-AXE-01 passed 1391ms`).
+5. **Pasos de reproducción:** Ejecutar `QA-N02` en `tests/qa/baseline.spec.ts`.
+6. **Resultado esperado:** Botón `Consultar próximo turno` presente en `/`, manejo limpio de `503` y recuperación al actualizar disponibilidad.
+7. **Resultado obtenido:** Inicialmente venció por timeout (`35076 ms`). Tras reintegrar `<NextAppointment />` en `app/page.tsx`, `QA-N02` pasa en `481 ms`.
 8. **Gravedad (P0-P4):** `P2`
-9. **Posible causa raíz:** Rediseño de portada en `7e5bbd6` omitió reinsertar `<NextAppointment />` y enlaces a `/servicios/[servicio]`.
-10. **Agente responsable:** `A02` (Frontend) / `A00` (Coordinador, decisión de producto)
-11. **Criterios de aceptación:** Alineación explícita entre `app/page.tsx`, documentación y resultado verde de `QA-N02` (o retiro formal acordado).
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+9. **Posible causa raíz:** Rediseño previo omitió reintegrar el componente en portada.
+10. **Agente responsable:** `A02` / `A00`
+11. **Criterios de aceptación:** `QA-N02` aprobado y sin violaciones ARIA en `/`.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
 ### 11. FE-05 — Formularios sin candado síncrono `useRef` emiten doble `POST` ante doble clic en el mismo frame
 
 1. **Identificador único:** `FE-05`
-2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L222-L228) y [`app/panel/pacientes/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/pacientes/page.tsx#L334-L353)
-3. **Descripción:** El bloqueo de doble envío depende de estado React (`submitting`/`busy`), cuya actualización es asíncrona. Dos clics síncronos en el mismo frame disparan dos `POST`. En `/api/reservas` la clave `Idempotency-Key` evita duplicar la cita en BD (`QA-R01`), pero en `/api/panel/pacientes` (alta sin `id` ni `dni`) no hay `Idempotency-Key` y pueden crearse pacientes duplicados.
-4. **Evidencia:** Diagnóstico previo de `QA-R01` (`task-245`, `expect(postCount).toBe(1)` falló al emitirse 2 `POST /api/reservas` antes del render `disabled={submitting}`).
-5. **Pasos de reproducción:**
-   1. En `/reservar` (Paso 2) con datos válidos, invocar dos clics síncronos sobre `Confirmar reserva` en el mismo tick (`el.click(); el.click();`).
-   2. Observar peticiones `POST` salientes en red.
-6. **Resultado esperado:** Emitir exactamente `1` petición `POST` por intento mediante candado síncrono `useRef`.
-7. **Resultado obtenido:** Se emiten `2` peticiones `POST` desde el cliente (deduplicadas en `/api/reservas` por `Idempotency-Key`, no así en altas sin DNI de `/api/panel/pacientes`).
+2. **Ubicación:** [`app/reservar/booking-flow.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/reservar/booking-flow.tsx#L243-L253), [`app/panel/pacientes/page.tsx`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/app/panel/pacientes/page.tsx#L358-L364)
+3. **Descripción:** Doble clic síncrono en el mismo frame disparaba dos `POST` antes del render de `disabled={submitting|busy}`.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`QA-R01 passed 2035ms` verificando `reservaPostCount === 1` y `patientPostCount === 1`).
+5. **Pasos de reproducción:** Ejecutar `QA-R01` (`tests/qa/audit-extra.spec.ts`) disparando doble clic síncrono vía `evaluate` en `/reservar` y `/panel/pacientes`.
+6. **Resultado esperado:** Exactamente `1` petición `POST` emitida desde el navegador por cada envío válido.
+7. **Resultado obtenido:** Inicialmente emitía `2` peticiones `POST`. Tras añadir `submitLockRef` síncrono en ambos formularios, emite `1` único `POST` y `QA-R01` pasa.
 8. **Gravedad (P0-P4):** `P2`
-9. **Posible causa raíz:** Ausencia de guardia síncrona con `useRef` previa al `setState` en handlers `onSubmit`.
+9. **Posible causa raíz:** Dependencia exclusiva de `setState` asíncrono para bloquear el botón.
 10. **Agente responsable:** `A02` (Frontend)
-11. **Criterios de aceptación:** Un doble clic síncrono en el botón de envío dispara exactamente `1` petición `POST` tanto en `/reservar` como en `/panel/pacientes`.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+11. **Criterios de aceptación:** `QA-R01` aprobado con `1` solo `POST` tanto en `/reservar` como en `/panel/pacientes`.
+12. **Estado actual:** `Verificada / Cerrada`
 
 ---
 
-### 12. OPS-01 — Arranque en frío de PGlite/scrypt >5 s en primer `POST /api/sesion` y `:3000` fijo en suite heredada
+### 12. OPS-01 — Arranque en frío de PGlite/scrypt en primer login y `:3000` fijo en suite heredada
 
 1. **Identificador único:** `OPS-01`
-2. **Ubicación:** [`lib/db.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts#L30-L79) y [`tests/e2e/audit-security-links.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/e2e/audit-security-links.spec.ts#L274)
-3. **Descripción:**
-   - Con `DENTAL_DATA_DIR` vacío, el primer `POST /api/sesion` ejecuta `initialize()` (PGlite WASM + DDL + 3× `scryptSync` + 1× `scrypt`) y tarda `~5.8 s` (`5854 ms` medidos), provocando que `FE-01` falle en el timeout de 5 s de `signIn` (`baseline.spec.ts:15`) antes de llegar a la aserción real de carrera.
-   - `tests/e2e/audit-security-links.spec.ts:274` fija `url: "http://127.0.0.1:3000"` al inyectar cookie de prueba, rompiendo su portabilidad hacia `:3321`.
-4. **Evidencia:** [`project-management/evidence/logs/qa-baseline.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-baseline.log) (`FE-01 failed 5770ms assertion-line=15`) y [`tests/qa/audit-extra.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/qa/audit-extra.spec.ts#L22) (`QA-FE01-R` con timeout de login 15 s alcanza la línea 81).
+2. **Ubicación:** [`lib/db.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/lib/db.ts#L30-L79), [`tests/e2e/audit-security-links.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/e2e/audit-security-links.spec.ts#L274)
+3. **Descripción:** Dos hallazgos menores de observabilidad/portabilidad: (a) en arranque en frío `FE-01` (`baseline.spec.ts:15`, timeout 5 s) expiró en la línea base (`5770 ms`); (b) `tests/e2e/audit-security-links.spec.ts:274` fija `url: "http://127.0.0.1:3000"` al inyectar cookie de prueba.
+4. **Evidencia:** [`project-management/evidence/logs/qa-final.log`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/project-management/evidence/logs/qa-final.log) (`FE-01 passed 3988ms`) e inspección directa de [`tests/e2e/audit-security-links.spec.ts`](file:///C:/Users/PC-SAM/orca/workspaces/consultorioDENTAL/pleco-qa/tests/e2e/audit-security-links.spec.ts#L271-L275).
 5. **Pasos de reproducción:**
-   1. Ejecutar `node tests/qa/run.mjs FE-01` contra servidor recién arrancado con BD temporal vacía.
+   1. Ejecutar `FE-01` en `node tests/qa/run.mjs`.
    2. Revisar línea 274 de `tests/e2e/audit-security-links.spec.ts`.
-6. **Resultado esperado:** Primer inicio de sesión bajo 5 s (o precarga de `getDb()` / timeout apropiado en `baseline.spec.ts:15`) y uso de `baseURL` relativo en `tests/e2e/audit-security-links.spec.ts`.
-7. **Resultado obtenido:** `FE-01` falla en línea 15 a los `5770 ms` en frío; `audit-security-links.spec.ts` queda acoplado al puerto `3000`.
+6. **Resultado esperado:** Primer login bajo 5 s y ausencia de URL `:3000` fija en suites E2E heredadas.
+7. **Resultado obtenido:** **Reserva parcial:** `FE-01` ahora pasó en `3988 ms` (< 5 s), pero `tests/e2e/audit-security-links.spec.ts:274` continúa fijando `url: "http://127.0.0.1:3000"`, por lo que la suite heredada sigue sin ser portable contra `:3321`.
 8. **Gravedad (P0-P4):** `P3`
-9. **Posible causa raíz:** Inicialización perezosa de PGlite + hashing `scryptSync` múltiple en el primer request autenticado, y cookie URL fija en prueba E2E heredada.
-10. **Agente responsable:** `A03` (BD/arranque) y `A00` (suite base)
-11. **Criterios de aceptación:** `FE-01` alcanza su aserción de carrera sin expirar en login inicial; `audit-security-links.spec.ts` no depende de puerto `3000` fijo.
-12. **Estado actual:** `Abierta` (transición esperada tras fix: `Pendiente verificación QA`)
+9. **Posible causa raíz:** Cookie de prueba en suite E2E heredada escrita con origen fijo `:3000` en lugar de usar `baseURL` relativo.
+10. **Agente responsable:** `A00` / mantenimiento E2E
+11. **Criterios de aceptación:** Reemplazar `url: "http://127.0.0.1:3000"` en `tests/e2e/audit-security-links.spec.ts:274` por origen derivado de `baseURL` y verificar su ejecución portable contra `:3321`.
+12. **Estado actual:** `Abierta` (reserva parcial documentada: sub-ítem `FE-01` < 5 s verificado en `3988 ms`; resta portabilidad `:3000` en `audit-security-links.spec.ts:274`)
