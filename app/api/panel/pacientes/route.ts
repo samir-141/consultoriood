@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { requireUser } from "@/lib/auth";
 import { limaDate, validDate } from "@/lib/clinic-time";
 import { getDb } from "@/lib/db";
 import { api, HttpError, optionalField, readJson } from "@/lib/http";
+import { savePatient } from "@/lib/patients";
 import { patientFields } from "@/lib/scheduling";
 
 const projection = `p.id, p.name, p.phone, p.email, p.dni, to_char(p.birth_date, 'YYYY-MM-DD') AS "birthDate"`;
@@ -52,25 +52,15 @@ export function POST(request: Request) {
     if (id && !/^[A-Za-z0-9_-]+$/.test(id)) {
       throw new HttpError(400, "Identificador de paciente no válido.");
     }
-    const db = await getDb();
-    if (!id && dni) {
-      const dup = await db.query<{ id: string }>("SELECT id FROM patients WHERE dni = $1 LIMIT 1", [dni]);
-      if (dup.rows.length) {
-        throw new HttpError(409, "Ya existe un paciente registrado con ese DNI.");
-      }
-    }
-    const values = [id ?? randomUUID(), patient.name, patient.phone, patient.email, dni, birth];
-    const query = id
-      ? `UPDATE patients p SET name=$2,phone=$3,email=$4,dni=${hasDniKey ? "$5" : "COALESCE($5, p.dni)"},birth_date=$6 WHERE p.id=$1`
-      : "INSERT INTO patients AS p (id,name,phone,email,dni,birth_date) VALUES ($1,$2,$3,$4,$5,$6)";
-    const { rows } = await db.query(query + " RETURNING " + projection, values);
-    if (!rows.length) throw new HttpError(404, "No encontramos el paciente.");
-    if (id && hasDniKey) {
-      await db.query(
-        "UPDATE appointments SET dni = $2 WHERE patient_id = $1 AND status IN ('PENDING','CONFIRMED','CHECKED_IN','IN_PROGRESS')",
-        [id, dni],
-      );
-    }
-    return Response.json({ patient: rows[0] }, { status: id ? 200 : 201 });
+    const { patient: saved, created } = await savePatient(await getDb(), {
+      id,
+      name: patient.name,
+      phone: patient.phone,
+      email: patient.email,
+      dni,
+      birthDate: birth,
+      dniProvided: hasDniKey,
+    });
+    return Response.json({ patient: saved }, { status: created ? 201 : 200 });
   });
 }

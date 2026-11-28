@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test:e2e": "playwright test",
+    "test:backend": "node --import ./tests/backend/register-ts-loader.mjs --test tests/backend",
     "verify": "node scripts/verify-local.mjs"
   },
   "dependencies": {
