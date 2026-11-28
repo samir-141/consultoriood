@@ -1,0 +1,5 @@
+# lib/schema.ts
+
+[[Index]]
+
+Importado por [[Backend/lib · db|lib/db.ts]]
