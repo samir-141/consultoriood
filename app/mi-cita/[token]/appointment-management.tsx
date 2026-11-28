@@ -144,12 +144,18 @@ export default function AppointmentManagement({ token }: { token: string }) {
 
   return (
     <main className={styles.page}>
-      <ClinicBrand />
-      <header className={`${styles.intro} ${styles.appointmentIntro}`}>
-        <h1>Mi cita</h1>
-        <Gomita pose={gomitaPose} compact />
-      </header>
-      <section className={`${styles.card} ${styles.single}`} aria-label="Gestión de la cita">
+      <div className={styles.manageShell}>
+        <header className={styles.flowHeader}>
+          <ClinicBrand />
+          <Link href="/" className={styles.backHomeLink}>
+            Volver a la portada
+          </Link>
+        </header>
+        <header className={`${styles.intro} ${styles.appointmentIntro}`}>
+          <h1>Mi cita</h1>
+          <Gomita pose={gomitaPose} compact />
+        </header>
+        <section className={`${styles.card} ${styles.single}`} aria-label="Gestión de la cita">
         <div className={styles.stage}>
           {!appointment && !error && <p role="status">Consultando tu cita…</p>}
           {!appointment && error && (
@@ -277,6 +283,7 @@ export default function AppointmentManagement({ token }: { token: string }) {
           )}
         </div>
       </section>
+      </div>
     </main>
   );
 }
