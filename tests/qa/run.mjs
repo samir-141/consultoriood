@@ -13,6 +13,7 @@ if ((await readdir(root)).some(name => /^\.env(?:$|\.(?:local|production)(?:$|\.
 const temporary = await mkdtemp(join(tmpdir(), "dental-independent-qa-"));
 const env = {
   NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", CI: "1",
+  DENTAL_DEMO_MODE: "true",
   DENTAL_DATA_DIR: join(temporary, "postgres"), QA_OUTPUT: join(temporary, "output"),
 };
 for (const key of ["PATH", "TEMP", "TMP", "SystemRoot", "LOCALAPPDATA", "USERPROFILE", "HOME", "COMSPEC", "PATHEXT"]) {

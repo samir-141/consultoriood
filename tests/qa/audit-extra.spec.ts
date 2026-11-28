@@ -1,6 +1,18 @@
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { expect, test, type Page } from "@playwright/test";
 import { createEmptyClinicalHistory } from "../../lib/clinical-history";
+import { baseSchema } from "../../lib/schema";
+import { clinicalSchema } from "../../lib/clinical-schema";
+import { paymentSchema } from "../../lib/payment-schema";
+import { hashPassword } from "../../lib/password";
 
 const origin = "http://127.0.0.1:3321";
 
@@ -299,6 +311,7 @@ test("QA-P01 aislamiento de roles, agenda, adjuntos y pagos con consola limpia",
   for (const path of ["/panel", "/panel/agenda", "/panel/pacientes", "/panel/clinica?paciente=paciente-demo-1"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
   }
 
   expect((await page.request.get("/api/panel/clinica/paciente-demo-2")).status()).toBe(403);
@@ -350,6 +363,7 @@ test("QA-P01 aislamiento de roles, agenda, adjuntos y pagos con consola limpia",
   for (const path of ["/panel/citas", "/panel/pagos", "/panel/mensajes"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
   }
   expect((await page.request.get(`/api/panel/clinica/paciente-demo-1/adjuntos/${attachmentId}`)).status()).toBe(403);
 
@@ -410,7 +424,7 @@ test("QA-P01 aislamiento de roles, agenda, adjuntos y pagos con consola limpia",
   });
 });
 
-test("QA-R01 protección contra doble envío en /reservar (reintento con mismo Idempotency-Key)", async ({ page, request }) => {
+test("QA-R01 protección contra doble envío síncrono en /reservar y /panel/pacientes", async ({ page, request }) => {
   const day = futureWeekday(10);
   await page.goto("/reservar");
   await page.locator("#calendar-date-input").fill(day);
@@ -422,13 +436,17 @@ test("QA-R01 protección contra doble envío en /reservar (reintento con mismo I
   await page.locator("#patient-phone").fill("900000093");
   await page.getByRole("checkbox").uncheck();
 
+  let reservaPostCount = 0;
   const ids = new Set<string>();
   const statuses: number[] = [];
+  page.on("request", (req) => {
+    if (req.url() === origin + "/api/reservas" && req.method() === "POST") reservaPostCount++;
+  });
   page.on("response", async (res) => {
     if (res.url() === origin + "/api/reservas" && res.request().method() === "POST") {
-      statuses.push(res.status());
       const body = await res.json().catch(() => null);
       if (body?.appointment?.id) ids.add(body.appointment.id);
+      statuses.push(res.status());
     }
   });
 
@@ -438,8 +456,9 @@ test("QA-R01 protección contra doble envío en /reservar (reintento con mismo I
     (el as HTMLButtonElement).click();
   });
   await expect(page.getByRole("heading", { name: /ha sido confirmada/i })).toBeVisible();
-  await expect.poll(() => statuses.length).toBeGreaterThanOrEqual(1);
-  expect(statuses.every((code) => code === 201)).toBe(true);
+  await expect.poll(() => statuses.length).toBe(1);
+  expect(reservaPostCount).toBe(1);
+  expect(statuses).toEqual([201]);
   expect(ids.size).toBe(1);
 
   const href = await page.getByRole("link", { name: /gestionar o reprogramar/i }).getAttribute("href");
@@ -447,16 +466,116 @@ test("QA-R01 protección contra doble envío en /reservar (reintento con mismo I
     const token = href.split("/mi-cita/")[1];
     await request.post(`/api/reservas/${token}`, { data: { action: "cancel" } });
   }
+
+  // Verificar candado síncrono también en alta de paciente (/panel/pacientes)
+  await signInRole(page, "Recepción");
+  await page.goto("/panel/pacientes");
+  await page.getByRole("button", { name: /nuevo paciente/i }).click();
+  await page.getByLabel("Nombre completo", { exact: true }).fill("Paciente Doble Clic Panel");
+  await page.getByLabel("Teléfono", { exact: true }).fill("900000094");
+
+  let patientPostCount = 0;
+  page.on("request", (req) => {
+    if (req.url() === origin + "/api/panel/pacientes" && req.method() === "POST") patientPostCount++;
+  });
+
+  const savePatientBtn = page.getByRole("button", { name: /guardar paciente/i });
+  await savePatientBtn.evaluate((el) => {
+    (el as HTMLButtonElement).click();
+    (el as HTMLButtonElement).click();
+  });
+  await expect(page.getByRole("status").filter({ hasText: /Paciente registrado/i })).toBeVisible();
+  expect(patientPostCount).toBe(1);
 });
 
-test("QA-SEC02 cuentas demo no deben habilitarse en producción sin opt-in explícito", async ({ page, request }) => {
-  await page.goto("/ingresar");
-  await expect(page.locator("summary", { hasText: "Accesos de demostración" })).toHaveCount(0);
+test("QA-AXE-01 auditoría axe-core en / y /panel/agenda sin violaciones ARIA ni landmarks", async ({ page }) => {
+  const axePath = path.join(process.cwd(), "node_modules", "axe-core", "axe.min.js");
+  for (const vp of [
+    { width: 320, height: 568 },
+    { width: 1366, height: 768 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.goto("/");
+    await page.addScriptTag({ path: axePath });
+    const homeViolations = await page.evaluate(async () => {
+      const w = window as unknown as { axe: { run: (doc: Document, opts: object) => Promise<{ violations: Array<{ id: string }> }> } };
+      const res = await w.axe.run(document, { resultTypes: ["violations"], exclude: [["nextjs-portal"]] });
+      return res.violations.map((v) => v.id);
+    });
+    expect(homeViolations).toEqual([]);
+  }
 
-  const loginRes = await request.post("/api/sesion", {
-    data: { email: "recepcion@demo.test", password: "DemoDental!101" },
+  await signInRole(page, "Administración");
+  for (const vp of [
+    { width: 320, height: 568 },
+    { width: 1366, height: 768 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.goto("/panel/agenda");
+    await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
+    await page.addScriptTag({ path: axePath });
+    const agendaViolations = await page.evaluate(async () => {
+      const w = window as unknown as { axe: { run: (doc: Document, opts: object) => Promise<{ violations: Array<{ id: string }> }> } };
+      const res = await w.axe.run(document, { resultTypes: ["violations"], exclude: [["nextjs-portal"]] });
+      return res.violations.map((v) => v.id);
+    });
+    expect(agendaViolations).toEqual([]);
+  }
+});
+
+test("QA-SEC02 cuentas demo no deben habilitarse en producción sin opt-in explícito", async ({ page }) => {
+  const tempRoot = await mkdtemp(path.join(tmpdir(), "dental-qa-sec02-"));
+  const dataDir = path.join(tempRoot, "postgres");
+  const port = 3325;
+  const prodOrigin = `http://127.0.0.1:${port}`;
+  const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+
+  const childEnv: NodeJS.ProcessEnv = {
+    NODE_ENV: "production",
+    NEXT_TELEMETRY_DISABLED: "1",
+    DENTAL_DATA_DIR: dataDir,
+  };
+  for (const key of ["PATH", "TEMP", "TMP", "SystemRoot", "LOCALAPPDATA", "USERPROFILE", "HOME", "COMSPEC", "PATHEXT"] as const) {
+    if (process.env[key]) childEnv[key] = process.env[key];
+  }
+
+  const child = spawn(process.execPath, [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+    cwd: process.cwd(),
+    env: childEnv,
+    windowsHide: true,
+    stdio: "ignore",
   });
-  expect(loginRes.status()).toBe(401);
+
+  try {
+    let ready = false;
+    for (let i = 0; i < 60; i += 1) {
+      if (child.exitCode !== null) break;
+      const probe = await fetch(prodOrigin + "/api/catalogo").catch(() => null);
+      if (probe?.ok) {
+        ready = true;
+        break;
+      }
+      await delay(200);
+    }
+    expect(ready).toBe(true);
+
+    await page.goto(prodOrigin + "/ingresar");
+    await expect(page.getByRole("heading", { name: "Acceso del equipo" })).toBeVisible();
+    await expect(page.locator("summary", { hasText: "Accesos de demostración" })).toHaveCount(0);
+
+    const loginRes = await fetch(prodOrigin + "/api/sesion", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: prodOrigin },
+      body: JSON.stringify({ email: "recepcion@demo.test", password: "DemoDental!101" }),
+    });
+    expect(loginRes.status).toBe(401);
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await once(child, "exit").catch(() => undefined);
+    }
+    await rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+  }
 });
 
 test("QA-BE01-PAC edición de paciente en /api/panel/pacientes debe rechazar DNI duplicado con 409", async ({ page }) => {
@@ -502,6 +621,99 @@ test("QA-BE01-HIS guardado de historia clínica debe rechazar DNI perteneciente 
     data: { action: "history", history },
   });
   expect(saveHis.status()).toBe(409);
+});
+
+test("QA-BE02-CITAS filtro status=PENDING vs status=EXPIRED sobre hold PENDING vencido en BD", async () => {
+  const tempRoot = await mkdtemp(path.join(tmpdir(), "dental-qa-be02c-"));
+  const dataDir = path.join(tempRoot, "postgres");
+  const port = 3326;
+  const citasOrigin = `http://127.0.0.1:${port}`;
+  const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+
+  const db = new PGlite(dataDir, { extensions: { btree_gist } });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.exec(baseSchema);
+      await tx.exec(clinicalSchema);
+      await tx.exec(paymentSchema);
+      await tx.query(
+        "INSERT INTO users (id, name, email, role, professional_id, password_hash) VALUES ($1,$2,$3,$4,$5,$6)",
+        ["qa-admin", "QA Admin", "qa-admin@local.test", "ADMIN", null, hashPassword("QaLocalPass!2026")],
+      );
+      await tx.query(
+        "INSERT INTO patients (id, name, phone) VALUES ('qa-pac-1', 'Paciente Vigente', '900000201'), ('qa-pac-2', 'Paciente Vencido', '900000202')",
+      );
+      const start1 = new Date(Date.now() + 3 * 60 * 60 * 1000);
+      const end1 = new Date(start1.getTime() + 30 * 60 * 1000);
+      const start2 = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      const end2 = new Date(start2.getTime() + 30 * 60 * 1000);
+      await tx.query(
+        `INSERT INTO appointments (id,patient_id,service_id,service_name,professional_id,professional_name,starts_at,ends_at,occupied_until,price_cents,status,hold_expires_at)
+         VALUES ($1,'qa-pac-1','evaluacion','Evaluación dental','odonto-a','Edu Gómez Delgado',$2,$3,$3,8000,'PENDING', now() + interval '1 hour'),
+                ($4,'qa-pac-2','evaluacion','Evaluación dental','odonto-a','Edu Gómez Delgado',$5,$6,$6,8000,'PENDING', now() - interval '1 minute')`,
+        ["cita-vigente", start1, end1, "cita-vencida", start2, end2],
+      );
+    });
+  } finally {
+    await db.close();
+  }
+
+  const childEnv: NodeJS.ProcessEnv = {
+    NODE_ENV: "production",
+    NEXT_TELEMETRY_DISABLED: "1",
+    DENTAL_DATA_DIR: dataDir,
+  };
+  for (const key of ["PATH", "TEMP", "TMP", "SystemRoot", "LOCALAPPDATA", "USERPROFILE", "HOME", "COMSPEC", "PATHEXT"] as const) {
+    if (process.env[key]) childEnv[key] = process.env[key];
+  }
+  childEnv.DENTAL_DEMO_MODE = "false";
+
+  const child = spawn(process.execPath, [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+    cwd: process.cwd(),
+    env: childEnv,
+    windowsHide: true,
+    stdio: "ignore",
+  });
+
+  try {
+    let ready = false;
+    for (let i = 0; i < 60; i += 1) {
+      if (child.exitCode !== null) break;
+      const probe = await fetch(citasOrigin + "/api/catalogo").catch(() => null);
+      if (probe?.ok) {
+        ready = true;
+        break;
+      }
+      await delay(200);
+    }
+    expect(ready).toBe(true);
+
+    const loginRes = await fetch(citasOrigin + "/api/sesion", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: citasOrigin },
+      body: JSON.stringify({ email: "qa-admin@local.test", password: "QaLocalPass!2026" }),
+    });
+    expect(loginRes.status).toBe(200);
+    const cookie = loginRes.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(cookie).toContain("dental_session=");
+
+    const pendingRes = await fetch(citasOrigin + "/api/panel/citas?status=PENDING", { headers: { Cookie: cookie } });
+    expect(pendingRes.status).toBe(200);
+    const pendingJson = await pendingRes.json();
+    expect(pendingJson.appointments.map((a: { id: string }) => a.id)).toEqual(["cita-vigente"]);
+
+    const expiredRes = await fetch(citasOrigin + "/api/panel/citas?status=EXPIRED", { headers: { Cookie: cookie } });
+    expect(expiredRes.status).toBe(200);
+    const expiredJson = await expiredRes.json();
+    expect(expiredJson.appointments.map((a: { id: string }) => a.id)).toEqual(["cita-vencida"]);
+    expect(expiredJson.appointments[0].status).toBe("EXPIRED");
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await once(child, "exit").catch(() => undefined);
+    }
+    await rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+  }
 });
 
 test("QA-BE02-RL límite de intentos en /api/sesion no debe evadirse falsificando x-forwarded-for", async ({ request }) => {
