@@ -60,6 +60,9 @@
 ## Auditoría del 28 de noviembre de 2026
 
 - Mantener separado el directorio de datos de cada proceso y restringir los recorridos a fixtures locales. RENIEC se evalúa con transporte simulado.
-- Para SEC-01 se acordó un único proveedor configurado por consulta. Para SEC-02 se acordó un modo demo explícito en producción, habilitado por defecto únicamente en desarrollo y pruebas. La decisión incluye sesiones de identidades demo preexistentes y conserva los registros almacenados.
-- Mantener el workflow de despliegue bajo revisión estática. La integración se limita a la rama local.
-- QA debe confirmar el defecto y verificar la solución de forma independiente. Los hallazgos visuales necesitan evidencia comparativa.
+- Para SEC-01 se acordó un único proveedor configurado por consulta, sin redirecciones ni credenciales en URL. Para SEC-02 se acordó un modo demo explícito en producción (`DENTAL_DEMO_MODE=true`), habilitado por defecto únicamente en desarrollo y pruebas; `scripts/verify-local.mjs` y `tests/qa/run.mjs` activan ese opt-in explícito, mientras `QA-SEC02` verifica el arranque en producción sin opt-in (`401`).
+- Para `BE-01` / `BE-01-CLI` se validó unicidad de DNI transaccionalmente en `lib/patients.ts` y `lib/clinical.ts` sin agregar índices `UNIQUE` destructivos sobre datos previos.
+- Para `BE-02` se restringió la lectura de `x-forwarded-for`/`x-real-ip` en `lib/request-limit.ts` a `TRUSTED_PROXY_HEADERS=true` o `VERCEL=1`, y se alineó `GET /api/panel/citas` mediante `EFFECTIVE_STATUS_SQL`.
+- Para `QA-N02-GAP` se reintegró `<NextAppointment />` en `app/page.tsx` y se resolvieron los 3 hallazgos ARIA (`aria-allowed-role`, `aria-prohibited-attr`, `region`) junto a `role="group"` en `app/panel/agenda/page.tsx`.
+- Contingencias multiagente: ante límites de sesión/cuota en Codex, `opencode/nemotron-3.5-super-vl-free` y Google Antigravity, se conservaron todos los avances previos en sus worktrees y se completaron las tareas de forma heterogénea con Google Antigravity (`pleco-qa`, `pleco-visual` inicial) y OpenCode `opencode/big-pickle` (`pleco-backend`, `pleco-frontend`, cierre de `pleco-visual`).
+- Mantener el workflow de despliegue bajo revisión estática. La integración se limita a la rama local `pleco`, con verificación independiente final de QA cerrando `12/12` incidencias.

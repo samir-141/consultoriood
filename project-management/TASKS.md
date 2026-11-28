@@ -131,11 +131,14 @@ Los prerrequisitos para el siguiente ciclo figuran en la [hoja de ruta](IMPLEMEN
 
 | Tarea | Responsable | Estado | Aceptación |
 |---|---|---|---|
-| Basal y Vault | A00 | Medidos y versionados | Build, lint, tipos e integración registrados en AUDIT_REPORT.md |
-| SEC-01 | A03 | Basal confirmado por A01 | Sin configuración se hacen cero consultas externas. Un proveedor configurado recibe a lo sumo una consulta, con redirecciones desactivadas y entrada manual disponible |
-| SEC-02 | A03 + A02 | Basal confirmado por A01 | Producción sin opt-in carece de accesos demo activos; datos existentes conservados; demo local explícita operativa; UI y API coherentes |
-| FE-01 | A01 + A02 | Pendiente de reproducción | Una respuesta clínica tardía no reemplaza la ficha del paciente seleccionado |
-| FE-02 | A01 + A02 | Pendiente de reproducción | Resolver consultas de DNI tardías conserva las ediciones del usuario |
-| FE-03 | A01 + A02 | Pendiente de reproducción | El resultado al copiar el enlace coincide con el resultado del portapapeles |
-| Matriz visual, accesibilidad, rendimiento | A04 + A02 | En investigación | Evidencia por ruta y condiciones de medición explícitas |
-| Integración y regresión final | A00 + A01 | Pendiente | Cambios revisados y validados de forma independiente con evidencia de la revisión integrada |
+| Basal y Vault | A00 | Completada | Build, lint, tipos, integración y Vault Obsidian ampliado con Mermaid y cobertura en `AUDIT_REPORT.md` y `architecture-vault/` |
+| SEC-01 | A03 + A01 | Verificada / Cerrada | Cero llamadas externas sin config; máximo 1 proveedor validado sin redirecciones ni credenciales en URL (`reniec.test.mjs` 5/5, `SEC-01-off/config`) |
+| SEC-02 | A03 + A02 + A01 | Verificada / Cerrada | Producción sin opt-in carece de accesos demo activos (`401` en `QA-SEC02`); `DENTAL_DEMO_MODE=true` operativo en `verify-local.mjs` y QA |
+| BE-01 / BE-01-CLI | A03 + A01 | Verificada / Cerrada | Alta, edición (`pacientes/route.ts`) e historia clínica (`lib/clinical.ts`) rechazan DNI ajeno con `409` (`QA-BE01-PAC/HIS`, `patients/clinical-dni.test.mjs`) |
+| BE-02 | A03 + A01 | Verificada / Cerrada | `lib/request-limit.ts` ignora cabeceras proxy sin `TRUSTED_PROXY_HEADERS=true`/`VERCEL=1`; `/api/panel/citas` filtra por estado efectivo (`QA-BE02-RL/CITAS`) |
+| FE-01 | A02 + A01 | Verificada / Cerrada | Guardado clínico tardío no reemplaza el paciente seleccionado (`FE-01`, `QA-FE01-R`) |
+| FE-02 | A02 + A01 | Verificada / Cerrada | Consultas RENIEC tardías canceladas/descartadas en reserva, directorio e historia (`FE-02-reserva/directorio/historia`) |
+| FE-03 / FE-04 / FE-05 | A02 + A01 | Verificada / Cerrada | Copia de enlace verídica (`FE-03`), copy sin falsa promesa en Paso 1 (`QA-C01`) y candado `useRef` en doble clic (`QA-R01`) |
+| QA-N02-GAP y ARIA | A02 + A00 + A01 | Verificada / Cerrada | `<NextAppointment />` restaurado en `/` (`QA-N02`) y `0` violaciones `axe-core` en `/` y `/panel/agenda` (`QA-AXE-01`) |
+| Matriz visual y CSS | A04 + A01 | Completada (revisión humana PNG pendiente) | `0` desbordamientos/táctiles/contraste en Chromium (`139` checks) y WebKit (`27` checks) en `VISUAL_AUDIT.md`; `next build --webpack` limpio |
+| OPS-01 e integración final | A00 + A01 | Verificada / Cerrada | `FE-01` `<5 s` (`4387 ms`), `audit-security-links.spec.ts:274` portable (`legacy-auth-L240` `974 ms`), `36/36` Playwright y cierre en [FINAL_REPORT.md](FINAL_REPORT.md) |
