@@ -73,8 +73,7 @@ html {
 }
 
 html, body {
-  max-width: 100vw;
-  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
@@ -85,6 +84,7 @@ body {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.6;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -95,6 +95,10 @@ h1, h2, h3, h4 {
   line-height: 1.18;
   letter-spacing: -0.02em;
   margin: 0;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 h1 { font-size: clamp(2.1rem, 4.5vw, 3.25rem); }
@@ -112,6 +116,11 @@ summary:focus-visible {
 }
 
 p, dd, li {
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+:where(a, code) {
   overflow-wrap: anywhere;
 }
 
@@ -166,7 +175,7 @@ summary {
 }
 
 .shell {
-  width: min(100% - clamp(1.75rem, 4vw, 3rem), 80rem);
+  width: min(100% - clamp(1.5rem, 4vw, 3rem), 80rem);
   margin-inline: auto;
 }
 
@@ -174,8 +183,9 @@ summary {
   display: inline-flex;
   align-items: center;
   width: fit-content;
+  max-width: 100%;
   min-width: 0;
-  gap: clamp(0.32rem, 1.2vw, 0.75rem);
+  gap: clamp(0.28rem, 1vw, 0.75rem);
   min-height: 2.75rem;
   text-decoration: none;
   color: var(--plum-deep);
@@ -196,11 +206,18 @@ summary {
 }
 
 .clinic-brand img {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   display: block;
   flex: 0 0 auto;
+}
+
+@media (min-width: 380px) {
+  .clinic-brand img {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 @media (min-width: 480px) {
@@ -226,7 +243,7 @@ summary {
 
 .clinic-brand-copy strong {
   font-family: var(--font-serif);
-  font-size: clamp(0.74rem, 2.5vw, 1.05rem);
+  font-size: clamp(0.64rem, 2.3vw, 1.05rem);
   font-weight: 900;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -235,9 +252,9 @@ summary {
 
 .clinic-brand-copy > span {
   font-family: var(--font-sans);
-  font-size: clamp(0.56rem, 1.8vw, 0.72rem);
+  font-size: clamp(0.5rem, 1.65vw, 0.72rem);
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--plum-primary);
 }

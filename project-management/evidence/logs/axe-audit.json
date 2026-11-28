@@ -1,0 +1,408 @@
+{
+  "tool": "axe-core",
+  "timestamp": "2026-11-28T20:33:08.259Z",
+  "headed": true,
+  "viewports": [
+    "320x568",
+    "1366x768"
+  ],
+  "totalScans": 29,
+  "failedScans": 0,
+  "violationIds": [
+    "aria-allowed-role",
+    "aria-prohibited-attr",
+    "region"
+  ],
+  "incompleteIds": [
+    "aria-prohibited-attr",
+    "color-contrast",
+    "label-content-name-mismatch"
+  ],
+  "blockedExternalHosts": [],
+  "records": [
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "nodes": 3
+        },
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 3
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7
+        }
+      ],
+      "passes": 44,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "servicio",
+      "url": "/servicios/evaluacion",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 32,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 31,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 42,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "home",
+      "url": "/",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "nodes": 3
+        },
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 3
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 1
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7
+        }
+      ],
+      "passes": 44,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "servicio",
+      "url": "/servicios/evaluacion",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "privacidad",
+      "url": "/privacidad",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "mi-cita-index",
+      "url": "/mi-cita",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 32,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "mi-cita-invalid",
+      "url": "/mi-cita/[REDACTED_TOKEN]",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 31,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "not-found",
+      "url": "/ruta-inexistente-visual",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "reservar",
+      "url": "/reservar",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 42,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "ingresar-error",
+      "url": "/ingresar",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 38,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel",
+      "url": "/panel",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 41,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 43,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 50,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 44,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 40,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-clinica",
+      "url": "/panel/clinica",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 46,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos",
+      "viewport": "320x568",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 44,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel",
+      "url": "/panel",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 41,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-agenda",
+      "url": "/panel/agenda",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 43,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-citas",
+      "url": "/panel/citas",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 49,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-pacientes",
+      "url": "/panel/pacientes",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 44,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-mensajes",
+      "url": "/panel/mensajes",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 40,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-clinica",
+      "url": "/panel/clinica",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 45,
+      "testEngine": "4.14.1"
+    },
+    {
+      "routeId": "panel-pagos",
+      "url": "/panel/pagos",
+      "viewport": "1366x768",
+      "status": "ok",
+      "violations": [],
+      "incomplete": [],
+      "passes": 44,
+      "testEngine": "4.14.1"
+    }
+  ]
+}
