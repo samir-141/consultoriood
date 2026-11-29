@@ -246,6 +246,47 @@
   gap: 0.75rem;
 }
 
+.directoryFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.1rem;
+  min-width: 0;
+}
+
+.directoryFilters .field {
+  flex: 1 1 16rem;
+}
+
+.segmentedGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.65rem;
+  background: #ffffff;
+  border: 1px solid var(--lilac-border, #e2cce5);
+}
+
+.segBtn {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--muted, #554a59);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.segBtnActive {
+  background: var(--plum-primary, #7b247f);
+  color: #ffffff;
+}
+
 .patientDirCard {
   display: grid;
   gap: 0.65rem;
@@ -253,11 +294,14 @@
   border-radius: 0.85rem;
   border: 1px solid var(--lilac-border, #e2cce5);
   background: var(--lilac-tint, #f8f4f9);
+  min-width: 0;
 }
 
 .patientDirCard strong {
+  display: block;
   color: var(--plum-deep, #3b1143);
   font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 
 /* Banner del paciente y selector de los 2 modos */

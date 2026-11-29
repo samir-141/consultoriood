@@ -13,6 +13,7 @@ export type Patient = {
   assignedProfessionalIds?: string[];
   latestReason?: string | null;
   appointmentCount?: number;
+  version?: number; updatedAt?: string; hasActiveOrAttendedAppointment?: boolean;
 };
 export type Status = "PENDING" | "CONFIRMED" | "CANCELLED" | "EXPIRED" | "RESCHEDULED"
   | "CHECKED_IN" | "IN_PROGRESS" | "COMPLETED" | "NO_SHOW";
@@ -22,6 +23,7 @@ export type Appointment = {
   patientName: string; patientPhone?: string | null; status: Status; priceCents: number;
   reminder30mSentAt?: string | null;
   patientAssigned?: boolean;
+  reason?: string | null;
 };
 export type Block = {
   id: string; date: string; time: string; endTime: string;
@@ -35,9 +37,9 @@ export const roleLabels: Record<Role, string> = {
 };
 
 export const statusLabels: Record<Status, string> = {
-  PENDING: "Retenida", CONFIRMED: "Confirmada", CANCELLED: "Cancelada",
-  EXPIRED: "Vencida", RESCHEDULED: "Reprogramada", CHECKED_IN: "Paciente en sede",
-  IN_PROGRESS: "En atención", COMPLETED: "Completada", NO_SHOW: "Inasistencia",
+  PENDING: "Programado", CONFIRMED: "Confirmado", CHECKED_IN: "Asistió (en sede)",
+  IN_PROGRESS: "En atención", COMPLETED: "Asistió", NO_SHOW: "No asistió",
+  CANCELLED: "Cancelada", EXPIRED: "Vencida", RESCHEDULED: "Reprogramada",
 };
 
 export const StaffContext = createContext<Staff | null>(null);

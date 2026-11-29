@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import styles from "@/app/reservar/booking.module.css";
 import { Gomita } from "@/app/reservar/gomita";
+import { AppointmentLookup } from "./AppointmentLookup";
 
 export const metadata: Metadata = { title: "Mi cita" };
 
@@ -22,14 +23,12 @@ export default function MyAppointmentPage() {
         </header>
         <section className={`${styles.card} ${styles.single}`} aria-labelledby="find-appointment">
           <div className={styles.stage}>
-            <h2 id="find-appointment">Abre tu enlace de confirmación</h2>
-            <p>
-              Abre el enlace personal que recibiste al confirmar. Puedes cambiar o cancelar antes de la hora de inicio.
-              El enlace vence 24 horas después de que termina la cita.
+            <h2 id="find-appointment">Consulta, cambia o cancela tu cita</h2>
+            <p className={styles.muted}>
+              No necesitas recordar un enlace largo: busca tu cita con tu DNI. También puedes
+              abrir el enlace personal que recibiste al reservar.
             </p>
-            <div className={styles.actions}>
-              <Link className={styles.primary} href="/reservar">Reservar una cita</Link>
-            </div>
+            <AppointmentLookup />
           </div>
         </section>
       </div>

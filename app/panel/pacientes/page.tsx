@@ -10,6 +10,28 @@ import styles from "../agenda/staff.module.css";
 
 type Result = { key: string; patients?: Patient[]; error?: string };
 
+function updatedLabel(value?: string) {
+  if (!value) return "";
+  const date = new Date(value.includes("T") ? value : value + "T12:00:00-05:00");
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("es-PE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/Lima",
+  }).format(date);
+}
+
+function duplicateCandidates(patients: Patient[]) {
+  const counts = new Map<string, number>();
+  for (const patient of patients) {
+    if (patient.hasActiveOrAttendedAppointment !== false) continue;
+    const phone = (patient.phone ?? "").replace(/\D/g, "");
+    const key = `${patient.name.trim().replace(/\s+/g, " ").toLowerCase()}|${phone}|${patient.dni ?? ""}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts.values()].reduce((extra, count) => extra + Math.max(0, count - 1), 0);
+}
+
 export default function PatientsPage() {
   return (
     <Suspense fallback={<p role="status">Cargando pacientes…</p>}>
@@ -31,6 +53,7 @@ function PatientDirectory() {
   const [editor, setEditor] = useState<{ patient?: Patient } | null>(null);
   const [notice, setNotice] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const mayEdit = staff.role !== "ODONTOLOGO";
@@ -42,6 +65,7 @@ function PatientDirectory() {
   const activeId = selectedId ?? (linkedId || patients[0]?.id || "");
   const patient = patients.find((item) => item.id === activeId);
   const patientId = patient?.id;
+  const duplicates = duplicateCandidates(patients);
 
   useEffect(() => {
     if (selectedId && !editor) detailHeading.current?.focus();
@@ -77,6 +101,31 @@ function PatientDirectory() {
     heading.current?.focus();
   }
 
+  async function cleanupDuplicates() {
+    setCleanupBusy(true);
+    setNotice("");
+    setEditor(null);
+    setSelectedId(null);
+    try {
+      const result = await postJson<{ deletedCount?: number; removed?: number; cleaned?: number }>(
+        "/api/panel/pacientes",
+        { action: "cleanup_duplicates" },
+      );
+      const removed = result.deletedCount ?? result.removed ?? result.cleaned;
+      setNotice(
+        removed
+          ? `Se limpiaron ${removed} ficha(s) duplicada(s) sin historia ni citas vigentes.`
+          : "No se encontraron fichas duplicadas para limpiar.",
+      );
+      setRevision((value) => value + 1);
+      heading.current?.focus();
+    } catch (problem) {
+      setNotice(errorMessage(problem));
+    } finally {
+      setCleanupBusy(false);
+    }
+  }
+
   return (
     <div className={styles.stack}>
       <header className={styles.intro}>
@@ -96,13 +145,25 @@ function PatientDirectory() {
             </h2>
           </div>
           {mayEdit && (
-            <button
-              className={styles.primary}
-              type="button"
-              onClick={() => { setEditor({}); setNotice(""); }}
-            >
-              Nuevo paciente
-            </button>
+            <div className={styles.actions}>
+              {duplicates > 0 && (
+                <button
+                  className={styles.secondary}
+                  type="button"
+                  disabled={cleanupBusy}
+                  onClick={() => void cleanupDuplicates()}
+                >
+                  {cleanupBusy ? "Limpiando…" : `Limpiar duplicados sin cita (${duplicates})`}
+                </button>
+              )}
+              <button
+                className={styles.primary}
+                type="button"
+                onClick={() => { setEditor({}); setNotice(""); }}
+              >
+                Nuevo paciente
+              </button>
+            </div>
           )}
         </div>
 
@@ -196,7 +257,7 @@ function PatientDirectory() {
               <section className={styles.stack} aria-labelledby="patient-name">
                 <div className={styles.row}>
                   <h3 id="patient-name" ref={detailHeading} tabIndex={-1}>{patient.name}</h3>
-                  <span className={styles.pill}>Ficha activa</span>
+                  <span className={styles.pill}>Ficha v{patient.version ?? 1}</span>
                 </div>
                 <dl className={styles.detailsGrid}>
                   <div><dt>DNI</dt><dd>{patient.dni || "Sin registrar"}</dd></div>
@@ -205,6 +266,9 @@ function PatientDirectory() {
                   <div><dt>Fecha de nacimiento</dt><dd>{patient.birthDate?.slice(0, 10) || "Sin registrar"}</dd></div>
                   <div><dt>Últimos síntomas / motivo</dt><dd>{patient.latestReason || "Sin registrar"}</dd></div>
                   <div><dt>Citas registradas</dt><dd>{patient.appointmentCount ?? 0}</dd></div>
+                  {updatedLabel(patient.updatedAt) ? (
+                    <div><dt>Actualizada</dt><dd>{updatedLabel(patient.updatedAt)}</dd></div>
+                  ) : null}
                   <div>
                     <dt>Odontólogos asignados</dt>
                     <dd>
@@ -373,6 +437,7 @@ function PatientForm({ patient, onSaved, onClose }: {
     try {
       const saved = await postJson<{ patient: Patient }>("/api/panel/pacientes", {
         id: patient?.id,
+        expectedVersion: patient?.version,
         name: name.trim(),
         phone: phone.trim(),
         dni: dni.trim() || null,

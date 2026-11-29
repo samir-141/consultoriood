@@ -988,6 +988,13 @@
   background: var(--blue-hover);
 }
 
+.primary:disabled,
+.secondary:disabled,
+.simpleButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .secondary {
   background: #ffffff;
   color: var(--blue-primary);
@@ -1065,7 +1072,71 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--danger);
+  color: var(--blue-deep);
   font-weight: 700;
   cursor: pointer;
+}
+
+/* Buscador de citas por DNI en /mi-cita */
+.lookup {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.lookupForm {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-soft-border);
+}
+
+.lookupForm h3 {
+  font-size: clamp(1.05rem, 2.4vw, 1.25rem);
+}
+
+.lookupForm p {
+  margin: 0.25rem 0 0;
+}
+
+.lookupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.lookupResult {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--success-soft);
+  border: 1px solid #bbf7d0;
+}
+
+.lookupResult p {
+  margin: 0.2rem 0 0;
+}
+
+@media (max-width: 30rem) {
+  .lookupForm {
+    padding: 0.85rem;
+  }
+
+  .actions {
+    gap: 0.55rem;
+  }
+
+  .primary,
+  .secondary,
+  .simpleButton {
+    width: 100%;
+  }
 }
