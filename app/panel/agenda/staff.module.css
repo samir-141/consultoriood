@@ -61,21 +61,36 @@
 .options[open] summary { margin-bottom: .65rem; }
 .notice { padding: .65rem .8rem; color: var(--staff-ink); background: var(--staff-mint); border-radius: .55rem; }
 .error { padding: .65rem .8rem; color: #7f3026; background: #faebe5; border-radius: .55rem; }
-.dayList { display: grid; grid-template-columns: 1fr; gap: .75rem; }
-.weekList { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.dayCard { border: 1px solid var(--staff-line); border-radius: .75rem; padding: .85rem; min-width: 0; background: #fff; }
+.dayList { display: grid; grid-template-columns: 1fr; gap: .85rem; min-width: 0; }
+.weekList { grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
+.dayCard {
+  container: day-card / inline-size;
+  border: 1px solid var(--staff-line); border-radius: .75rem; padding: .85rem; min-width: 0; background: #fff;
+}
 .dayCard h3 { text-transform: capitalize; margin-bottom: .6rem; }
 .eventList, .recordList { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
 .event {
   width: 100%; min-height: 3.15rem; text-align: left; cursor: pointer; border-radius: .55rem;
   border: 1px solid var(--staff-line); background: transparent; color: var(--staff-ink);
-  font: inherit; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .35rem .65rem; align-items: start;
-  padding: .6rem .7rem;
+  font: inherit; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .65rem; align-items: center;
+  padding: .65rem .75rem; min-width: 0;
 }
 .event:hover, .event[aria-expanded="true"], .eventSelected { background: var(--staff-mint); border-color: var(--lilac-border, #e2cce5); }
-.eventTitle { overflow-wrap: anywhere; display: grid; gap: .08rem; }
+.eventTitle {
+  grid-column: 1 / -1; min-width: 0; overflow-wrap: break-word; word-break: normal;
+  display: grid; gap: .12rem; line-height: 1.3;
+}
 .eventTitle small { color: var(--staff-muted); font-size: .82rem; }
-.event time { font-size: .91rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.event time { font-size: .9rem; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--plum-deep, #3b1143); }
+@container day-card (inline-size >= 440px) {
+  .event {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .eventTitle {
+    grid-column: auto;
+  }
+}
 .pill { border-radius: 9999px; background: var(--staff-mint); color: var(--plum-deep, #3b1143); padding: .18rem .55rem; font-size: .77rem; line-height: 1.4; font-weight: 700; white-space: nowrap; }
 .pill[data-status="CONFIRMED"] { background: #ede9fe; color: #5b21b6; }
 .pill[data-status="CHECKED_IN"] { background: #fef3c7; color: #92400e; }
@@ -148,21 +163,27 @@
 
 .masterDetail {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
 
-@container (min-width: 780px) {
+.masterDetailWeekFull {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@container (min-width: 820px) {
   .masterDetail {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
   }
 }
 
 @supports not (container-type: inline-size) {
   @media (min-width: 56rem) {
     .masterDetail {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
     }
   }
 }
@@ -217,7 +238,7 @@
 
 .filtersBar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   gap: .75rem;
   padding: .85rem;
   background: var(--staff-mint);
@@ -291,7 +312,7 @@
 
 .quickActionGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
   gap: .6rem;
 }
 
@@ -551,12 +572,10 @@
 @media (max-width: 31rem) {
   .wrap { width: calc(100% - 1.25rem); }
   .columns, .detailsGrid, .queueRow { grid-template-columns: minmax(0, 1fr); }
-  .metrics { grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.2rem), 1fr)); }
   .accountMeta { text-align: left; }
   .nav { gap: .2rem; }
   .nav a { padding-inline: .52rem; font-size: .875rem; }
-  .event { grid-template-columns: auto minmax(0, 1fr); }
-  .event .pill { grid-column: 2; justify-self: start; }
   .segBtn, .chipBtn, .miniBtn { min-height: 2.75rem; }
 }
 @media print {

@@ -239,8 +239,8 @@ export default function AgendaPage() {
         {!calendar && <p className={styles.muted} role="status">Cargando la agenda…</p>}
 
         {calendar?.agenda && (
-          <div className={styles.masterDetail}>
-            {/* Columna izquierda: listado dinámico */}
+          <div className={range === 7 && !selection ? styles.masterDetailWeekFull : styles.masterDetail}>
+            {/* Columna izquierda o grilla semanal completa cuando no hay selección abierta */}
             <div className={`${styles.dayList} ${range === 7 ? styles.weekList : ""}`}>
               {days.map((day) => (
                 <AgendaDay
@@ -261,43 +261,45 @@ export default function AgendaPage() {
               ))}
             </div>
 
-            {/* Columna derecha: panel lateral de detalle o creación */}
-            <div className={styles.stickyCanvas}>
-              {selection ? (
-                <AgendaDetail
-                  key={
-                    selection.kind === "appointment" || selection.kind === "block"
-                      ? selection.value.id
-                      : `${selection.kind}-${"defaultTime" in selection ? selection.defaultTime ?? "" : ""}-${"defaultStart" in selection ? selection.defaultStart ?? "" : ""}`
-                  }
-                  selection={selection}
-                  mayManage={mayManage}
-                  staffProfessionalId={staff.professionalId ?? null}
-                  catalog={catalog}
-                  date={date}
-                  professional={professional}
-                  onClose={close}
-                  onSaved={finish}
-                />
-              ) : (
-                <div className={styles.stack}>
-                  <h3>Detalle y acciones rápidas</h3>
-                  <p className={styles.muted}>
-                    Haz clic en cualquier cita o bloqueo de la lista para ver sus detalles, cambiar su estado, reprogramar o abrir la ficha del paciente.
-                  </p>
-                  <div className={styles.actions}>
-                    {mayManage && (
-                      <button type="button" className={styles.primary} onClick={(e) => open({ kind: "create" }, e.currentTarget)}>
-                        Agendar nueva cita
+            {/* Columna derecha: panel lateral de detalle o creación (siempre visible en vista día, o al seleccionar en semana) */}
+            {(range === 1 || selection) && (
+              <div className={styles.stickyCanvas}>
+                {selection ? (
+                  <AgendaDetail
+                    key={
+                      selection.kind === "appointment" || selection.kind === "block"
+                        ? selection.value.id
+                        : `${selection.kind}-${"defaultTime" in selection ? selection.defaultTime ?? "" : ""}-${"defaultStart" in selection ? selection.defaultStart ?? "" : ""}`
+                    }
+                    selection={selection}
+                    mayManage={mayManage}
+                    staffProfessionalId={staff.professionalId ?? null}
+                    catalog={catalog}
+                    date={date}
+                    professional={professional}
+                    onClose={close}
+                    onSaved={finish}
+                  />
+                ) : (
+                  <div className={styles.stack}>
+                    <h3>Detalle y acciones rápidas</h3>
+                    <p className={styles.muted}>
+                      Haz clic en cualquier cita o bloqueo de la lista para ver sus detalles, cambiar su estado, reprogramar o abrir la ficha del paciente.
+                    </p>
+                    <div className={styles.actions}>
+                      {mayManage && (
+                        <button type="button" className={styles.primary} onClick={(e) => open({ kind: "create" }, e.currentTarget)}>
+                          Agendar nueva cita
+                        </button>
+                      )}
+                      <button type="button" className={styles.secondary} onClick={(e) => open({ kind: "new-block" }, e.currentTarget)}>
+                        {mayManage ? "Bloquear horario / día" : "Registrar día u horas libres"}
                       </button>
-                    )}
-                    <button type="button" className={styles.secondary} onClick={(e) => open({ kind: "new-block" }, e.currentTarget)}>
-                      {mayManage ? "Bloquear horario / día" : "Registrar día u horas libres"}
-                    </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>
