@@ -82,12 +82,17 @@
 }
 .eventTitle small { color: var(--staff-muted); font-size: .82rem; }
 .event time { font-size: .9rem; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--plum-deep, #3b1143); }
+.event .pill { grid-row: 1; grid-column: 2; justify-self: end; width: fit-content; }
 @container day-card (inline-size >= 440px) {
   .event {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
   }
   .eventTitle {
+    grid-column: auto;
+  }
+  .event .pill {
+    grid-row: auto;
     grid-column: auto;
   }
 }
