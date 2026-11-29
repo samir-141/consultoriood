@@ -431,10 +431,9 @@
 
 .responsiveTable {
   inline-size: 100%;
-  min-inline-size: 56rem;
+  min-inline-size: 62rem;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
   font-size: .9rem;
   --col-1: "Paciente";
   --col-2: "Fecha y hora";
@@ -483,9 +482,16 @@
 
 .responsiveTable tbody th,
 .responsiveTable tbody td {
-  padding: .7rem .75rem;
+  padding: .75rem .8rem;
   border-bottom: 1px solid var(--staff-line);
   vertical-align: top;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.responsiveTable tbody td .inlineActionBar {
+  margin-top: 0;
 }
 
 .responsiveTable tbody tr:hover th,
@@ -496,36 +502,39 @@
 .singleLine {
   display: block;
   min-inline-size: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .unassignedTag {
   display: inline-flex;
   align-items: center;
-  padding: .18rem .52rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: .2rem .55rem;
   border-radius: 9999px;
   background: #fef3c7;
   color: #92400e;
   font-size: .76rem;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .assignedTag {
   display: inline-flex;
   align-items: center;
-  padding: .18rem .52rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: .2rem .55rem;
   border-radius: 9999px;
   background: #dcfce7;
   color: #166534;
   font-size: .76rem;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.25;
 }
 
-@container (width < 720px) {
+@container (width < 880px) {
   .responsiveTable,
   .responsiveTable thead,
   .responsiveTable tbody,

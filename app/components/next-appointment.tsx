@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { atLima, validDate, validTime } from "@/lib/clinic-time";
 import styles from "../landing.module.css";
@@ -41,9 +42,14 @@ export function NextAppointment() {
         {result.state === "empty" && "No encontramos turnos en los próximos siete días. Puedes probar otra fecha al reservar."}
         {result.state === "error" && "No pudimos consultar los horarios. Inténtalo otra vez."}
       </p>
-      <button type="button" onClick={lookup} disabled={result.state === "loading"} className="button-secondary">
-        {result.state === "idle" ? "Consultar próximo turno" : "Actualizar disponibilidad"}
-      </button>
+      <div className={styles.availabilityActions}>
+        <button type="button" onClick={lookup} disabled={result.state === "loading"} className="button-secondary">
+          {result.state === "idle" ? "Consultar próximo turno" : "Actualizar disponibilidad"}
+        </button>
+        <Link href="/mi-cita" className="button">
+          Buscar mi cita con DNI
+        </Link>
+      </div>
     </div>
   );
 }

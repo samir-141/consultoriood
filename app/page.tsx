@@ -179,7 +179,7 @@ export default function HomePage() {
             <div className={styles.sectionHeading}>
               <span className={styles.sectionEyebrow}>Disponibilidad</span>
               <h2 id="proxima-cita-title">Consulta el próximo turno</h2>
-              <p>Consulta los horarios disponibles en los próximos siete días sin salir de esta página.</p>
+              <p>Consulta los horarios disponibles en los próximos siete días o busca tu cita con tu DNI.</p>
             </div>
             <NextAppointment />
           </div>

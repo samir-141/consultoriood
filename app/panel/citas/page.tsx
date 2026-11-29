@@ -191,7 +191,7 @@ export default function CitasDoctoresPage() {
 
         <form className={styles.filtersBar} onSubmit={onSubmit}>
           <label className={styles.field}>
-            Buscar paciente, DNI, teléfono o doctor
+            Buscar paciente, DNI o tel.
             <input
               type="search"
               value={text}
@@ -287,13 +287,13 @@ export default function CitasDoctoresPage() {
             </caption>
             <thead>
               <tr>
-                <th scope="col" style={{ width: "20%" }}>Paciente</th>
-                <th scope="col" style={{ width: "14%" }}>Fecha y hora</th>
-                <th scope="col" style={{ width: "14%" }}>Tratamiento</th>
-                <th scope="col" style={{ width: "11%" }}>Estado</th>
-                <th scope="col" style={{ width: "14%" }}>Doctor de la cita</th>
-                <th scope="col" style={{ width: "15%" }}>Cargo clínico</th>
-                <th scope="col" style={{ width: "12%" }}>Acciones</th>
+                <th scope="col">Paciente</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Tratamiento</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Doctor</th>
+                <th scope="col">Cargo clínico</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -334,9 +334,9 @@ export default function CitasDoctoresPage() {
                       <td>
                         <div className={styles.stack} style={{ gap: ".35rem" }}>
                           {row.isAssignedToAppointmentDoctor ? (
-                            <span className={styles.assignedTag}>Asignado al doctor de la cita</span>
+                            <span className={styles.assignedTag}>Asignado al doctor</span>
                           ) : (
-                            <span className={styles.unassignedTag}>Sin asignación en ficha</span>
+                            <span className={styles.unassignedTag}>Sin asignar</span>
                           )}
                           {row.assignedDoctors.length > 0 && (
                             <small className={styles.muted}>
