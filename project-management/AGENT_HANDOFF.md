@@ -91,3 +91,13 @@ Las cuatro asignaciones usaron el agente Codex configurado por Orca. Los recibos
 
 ### Siguiente paso recomendado
 - Revisión del propietario/consultorio sobre `project-management/FINAL_REPORT.md` y validaciones de negocio pendientes antes de promover `pleco` a `main`.
+
+## HANDOFF-RUN-UX — 2026-11-29T02:38Z — Codex / OpenCode / Antigravity → pleco (Coordinador)
+
+- Tarea: Ciclo UX-01 / UX-02 / UX-03 (`run_19a3c6ff5c32`): buscador de citas por DNI en `/mi-cita`, ciclo de estados `Programado → Confirmado → Asistió / No asistió`, ocultación de turnos vencidos en colas activas, versionado optimista + depuración segura de pacientes, y simplificación responsive de paneles.
+- Resultado: COMPLETADO
+
+### Distribución heterogénea y contingencias
+- **UX-01 (`codex` / `gpt-6-luna`, `ctx_eeff6bd3ac92`, `c11c7c5` → `9b06870`):** `POST /api/reservas/buscar`, transiciones directas `CONFIRMED → COMPLETED / NO_SHOW`, `patients.version` + `patients.updated_at` + `patient_revisions`, deduplicación en `hold()`, filtros en `GET /api/panel/pacientes`, `cleanup_duplicates`, `reason` y `endsAtIso` en `/api/panel/citas`.
+- **UX-02 (`opencode` `deepseek-v4.1-flash-free`, `ctx_20b82226941f` → cuota gratuita agotada → detenido preservando 13 archivos → relevo probado en `claude` `ctx_9482922a1ac6` `notSignedIn` liberado → completado por `codex` `gpt-6-luna`, `ctx_b020cee1563f`, `e557d22` → `9440ccb`):** `/mi-cita` con `AppointmentLookup.tsx`, etiquetas de estado claras en `staff.ts`, ocultación de citas terminadas en cola activa de `/panel` + sección de cierre (`Asistió`/`No asistió`), simplificación de tarjetas redundantes por rol, filtro activo y deduplicación de `<datalist>` en Clínica, eliminación de tarjeta técnica en `/panel/mensajes`, versión de ficha + botón de limpieza en `/panel/pacientes` y responsividad CSS.
+- **UX-03 (`antigravity` / `gemini-4-hydrogen`, `ctx_fc15862ddfe6`, `212416e`):** Revisión independiente y QA. Detectó y corrigió fallo FK (`23503`) en `cleanupPatients()` (`app/api/panel/pacientes/route.ts`), añadió 3 pruebas de borde en `tests/backend/ux03-edge-cases.test.mjs`, ajustó timeout de `FE-01` en `tests/qa/baseline.spec.ts` y validó `tests/qa/run.mjs` (`36/36`) + Chromium multi-viewport (`320×568`, `768×1024`, `1280×800`).
