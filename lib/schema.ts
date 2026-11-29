@@ -13,8 +13,16 @@ export const baseSchema = `
   CREATE TABLE IF NOT EXISTS patients (
     id text PRIMARY KEY, name text NOT NULL, phone text NOT NULL, email text,
     birth_date date, background text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(),
-    dni text
+    dni text, version integer NOT NULL DEFAULT 1, updated_at timestamptz NOT NULL DEFAULT now()
   );
+  ALTER TABLE patients ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+  ALTER TABLE patients ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+  CREATE TABLE IF NOT EXISTS patient_revisions (
+    id text PRIMARY KEY, patient_id text NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    version integer NOT NULL, name text NOT NULL, phone text NOT NULL, email text, dni text,
+    changed_by text REFERENCES users(id), changed_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS patient_revisions_patient_version_idx ON patient_revisions(patient_id, version DESC);
   CREATE TABLE IF NOT EXISTS patient_assignments (
     patient_id text NOT NULL REFERENCES patients(id),
     professional_id text NOT NULL, PRIMARY KEY (patient_id, professional_id)

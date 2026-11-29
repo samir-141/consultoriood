@@ -49,6 +49,17 @@ export const ReservasCreateSchema = z.object({
   path: ["telefono"],
 });
 
+export const ReservasBuscarSchema = z.object({
+  dni: z.string().regex(/^\d{8}$/, "Ingresa un DNI válido de 8 dígitos."),
+  verification: z.string().regex(/^(?:\d{4}|\d{7,15})$/, "Ingresa el teléfono completo o sus últimos 4 dígitos."),
+});
+
+export function validateReservasBuscar(body: unknown) {
+  const parsed = ReservasBuscarSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues[0].message);
+  return parsed.data;
+}
+
 export type NormalizedBookingInput = {
   date: string;
   time: string;

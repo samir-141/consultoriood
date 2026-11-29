@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { clinic, schedule } from "../config/site";
 import { bookingToken } from "./booking-token";
 import { professionals, services } from "./catalog";
@@ -695,7 +695,7 @@ function email(value: unknown) {
 }
 
 export function patientFields(input: Input) {
-  return { name: field(input.name, "nombre", 120), phone: phone(input.phone), email: email(input.email) };
+  return { name: field(input.name, "nombre", 120).replace(/\s+/g, " ").trim(), phone: phone(input.phone), email: email(input.email) };
 }
 
 async function assign(sql: Sql, appointment: Appointment) {
@@ -756,10 +756,10 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
   const key = idempotencyKey?.toLowerCase();
   const confirmNow = input.confirmNow === true;
   // Keep the request fingerprint independent of later edits to the patient's contact details.
-  const patientId = key
+  const requestedPatientId = key
     ? "hold-" + await bookingToken("idempotency:" + key)
     : randomUUID();
-  const token = await bookingToken(patientId);
+  const token = await bookingToken(requestedPatientId);
   const requestHash = key
     ? await bookingToken("hold-input:" + JSON.stringify([key, service.id, date, time, preference, patient, optIn, confirmNow]))
     : null;
@@ -780,23 +780,34 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
     const expiresAt = confirmNow
       ? undefined
       : new Date(Math.min(now.getTime() + 10 * minutes, timing.start.getTime()));
-    let effectivePatientId = patientId;
+    let patientId: string | undefined;
     if (dni) {
-      const { rows: existingPatients } = await sql.query<{ id: string }>(
-        "SELECT id FROM patients WHERE dni = $1 AND phone = $2 ORDER BY created_at ASC, id ASC LIMIT 1",
+      const { rows } = await sql.query<{ id: string }>(
+        "SELECT id FROM patients WHERE dni = $1 AND phone = $2 ORDER BY created_at, id LIMIT 1",
         [dni, patient.phone],
       );
-      if (existingPatients.length > 0) {
-        effectivePatientId = existingPatients[0].id;
-      }
+      patientId = rows[0]?.id;
     }
-    if (effectivePatientId === patientId) {
+    if (!patientId) {
+      const { rows } = await sql.query<{ id: string }>(`
+        SELECT id FROM patients
+        WHERE lower(trim(name)) = lower($1) AND phone = $2 AND (dni IS NULL OR dni = $3)
+        ORDER BY created_at, id LIMIT 1
+      `, [patient.name, patient.phone, dni]);
+      patientId = rows[0]?.id;
+    }
+    if (!patientId) {
+      patientId = requestedPatientId;
       await sql.query("INSERT INTO patients (id,name,phone,email,dni) VALUES ($1,$2,$3,$4,$5)", [
-        effectivePatientId, patient.name, patient.phone, patient.email, dni,
+        patientId, patient.name, patient.phone, patient.email, dni,
       ]);
+      await sql.query(`
+        INSERT INTO patient_revisions (id, patient_id, version, name, phone, email, dni)
+        VALUES ($1, $2, 1, $3, $4, $5, $6)
+      `, [randomUUID(), patientId, patient.name, patient.phone, patient.email, dni]);
     }
     const appointment = await insertAppointment(sql, {
-      patientId: effectivePatientId,
+      patientId,
       service,
       timing,
       expiresAt,
@@ -834,6 +845,33 @@ export async function patientAppointment(token: string) {
   const current = await getAppointment(await getDb(), "a.manage_hash", hash);
   ensureActiveLink(current, new Date());
   return asPublic(current);
+}
+
+export async function recoverAppointment(input: { dni: string; verification: string }) {
+  return writeSchedule(async (sql, now) => {
+    const { rows } = await sql.query<Appointment & { registeredPhone: string }>(`
+      ${rowColumns.replace("SELECT a.id", "SELECT p.phone AS \"registeredPhone\", a.id")}
+      WHERE COALESCE(a.dni,p.dni)=$1
+        AND a.status NOT IN ('RESCHEDULED','CANCELLED','EXPIRED')
+        AND ((a.status IN ('CONFIRMED','CHECKED_IN','IN_PROGRESS')
+              AND (a.starts_at > $2 OR a.ends_at + ($3 * interval '1 second') > $2))
+          OR (a.status='PENDING' AND a.hold_expires_at > $2 AND a.starts_at > $2)
+          OR (a.ends_at <= $2 AND a.ends_at + ($3 * interval '1 second') > $2))
+      ORDER BY CASE WHEN a.ends_at > $2 THEN 0 ELSE 1 END, a.starts_at, a.id
+      LIMIT 20
+    `, [input.dni, now, manageLinkGraceSeconds]);
+    const digits = (value: string) => value.replace(/\D/g, "");
+    const requested = digits(input.verification);
+    const matched = rows.find((row) => {
+      const registered = digits(row.registeredPhone);
+      return requested.length === 4 ? registered.slice(-4) === requested : registered === requested;
+    });
+    if (!matched) throw new HttpError(404, "No encontramos una cita vigente con ese DNI y verificación. Revisa tus datos o contacta a recepción.");
+    const token = randomBytes(32).toString("hex");
+    await sql.query("UPDATE appointments SET manage_hash=$1 WHERE id=$2", [digest(token), matched.id]);
+    const updated = await getAppointment(sql, "a.id", matched.id);
+    return { appointment: asPublic(updated), token, manageUrl: "/mi-cita/" + token };
+  });
 }
 
 async function cancel(sql: Sql, current: Appointment, user: User | null, reason: string | null) {
@@ -951,7 +989,9 @@ export async function agenda(search: URLSearchParams, user: User) {
 }
 
 const transitions: Record<string, string[]> = {
-  CONFIRMED: ["CHECKED_IN", "NO_SHOW"], CHECKED_IN: ["IN_PROGRESS"], IN_PROGRESS: ["COMPLETED"],
+  CONFIRMED: ["CHECKED_IN", "IN_PROGRESS", "COMPLETED", "NO_SHOW", "CANCELLED", "RESCHEDULED"],
+  CHECKED_IN: ["IN_PROGRESS", "COMPLETED", "NO_SHOW"],
+  IN_PROGRESS: ["COMPLETED"],
 };
 
 async function createBlock(sql: Sql, input: Input, now: Date) {

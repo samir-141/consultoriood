@@ -23,6 +23,7 @@ type AppointmentLinkRow = {
   id: string;
   startsAt: Date;
   endsAt: Date;
+  reason: string | null;
   serviceId: string;
   serviceName: string;
   professionalId: string;
@@ -99,6 +100,7 @@ export function GET(request: Request) {
         a.id,
         a.starts_at AS "startsAt",
         a.ends_at AS "endsAt",
+        a.reason AS "reason",
         a.service_id AS "serviceId",
         a.service_name AS "serviceName",
         a.professional_id AS "professionalId",
@@ -156,6 +158,8 @@ export function GET(request: Request) {
         date: limaDate(row.startsAt),
         time: limaTime(row.startsAt),
         endTime: limaTime(row.endsAt),
+        endsAtIso: row.endsAt.toISOString(),
+        reason: row.reason ?? null,
         serviceId: row.serviceId,
         serviceName: row.serviceName,
         professionalId: row.professionalId,
