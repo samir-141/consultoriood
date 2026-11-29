@@ -84,6 +84,50 @@ const emptyForm: PatientForm = {
   whatsappOptIn: true,
 };
 
+const LOCAL_PATIENT_STORAGE_KEY = "dental.reservar.patients.v1";
+
+type StoredDevicePatient = {
+  dni: string;
+  name: string;
+  phone: string;
+  updatedAt: number;
+};
+
+function readStoredPatientByDni(dni: string): StoredDevicePatient | null {
+  if (typeof window === "undefined" || !/^\d{8}$/.test(dni)) return null;
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PATIENT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, StoredDevicePatient> | null;
+    const entry = parsed?.[dni];
+    if (!entry || typeof entry.name !== "string" || typeof entry.phone !== "string") return null;
+    return entry;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredPatientByDni(entry: { dni: string; name: string; phone: string }) {
+  if (typeof window === "undefined" || !/^\d{8}$/.test(entry.dni)) return;
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PATIENT_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, StoredDevicePatient>) : {};
+    const record: Record<string, StoredDevicePatient> =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed) ? { ...parsed } : {};
+    record[entry.dni] = {
+      dni: entry.dni,
+      name: entry.name.trim(),
+      phone: entry.phone.trim(),
+      updatedAt: Date.now(),
+    };
+    const keys = Object.keys(record).sort((a, b) => (record[b]?.updatedAt ?? 0) - (record[a]?.updatedAt ?? 0));
+    const trimmed = Object.fromEntries(keys.slice(0, 10).map((key) => [key, record[key]]));
+    window.localStorage.setItem(LOCAL_PATIENT_STORAGE_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Ignorar errores de cuota o modo privado en localStorage.
+  }
+}
+
 export default function BookingFlow({
   catalog,
   initialServiceId,
@@ -189,6 +233,24 @@ export default function BookingFlow({
       setReniecNote("Ingresa un DNI de 8 dígitos para autocompletar el nombre.");
       return;
     }
+    const localStored = readStoredPatientByDni(clean);
+    if (localStored) {
+      setPatient((prev) => ({
+        ...prev,
+        dni: clean,
+        name: overwriteName || !prev.name.trim() ? localStored.name : prev.name,
+        phone: overwriteName || !prev.phone.trim() ? localStored.phone : prev.phone,
+      }));
+      setFormErrors((prev) => {
+        if (!prev.name && !prev.phone) return prev;
+        const next = { ...prev };
+        delete next.name;
+        delete next.phone;
+        return next;
+      });
+      setReniecNote("✓ Nombre y teléfono completados automáticamente.");
+      return;
+    }
     // Anula cualquier consulta en vuelo antes de iniciar una nueva.
     if (reniecAbortRef.current) reniecAbortRef.current.abort();
     const controller = new AbortController();
@@ -204,8 +266,20 @@ export default function BookingFlow({
           ...prev,
           dni: clean,
           name: overwriteName || !prev.name.trim() ? res.fullName! : prev.name,
+          phone: res.phone && (overwriteName || !prev.phone.trim()) ? res.phone : prev.phone,
         }));
-        setReniecNote("✓ Nombre completado automáticamente.");
+        if (res.phone) {
+          setFormErrors((prev) => {
+            if (!prev.name && !prev.phone) return prev;
+            const next = { ...prev };
+            delete next.name;
+            delete next.phone;
+            return next;
+          });
+        }
+        setReniecNote(
+          res.phone ? "✓ Nombre y teléfono completados automáticamente." : "✓ Nombre completado automáticamente.",
+        );
       } else {
         setReniecNote(res.message ?? res.error ?? "No se encontró ese DNI; escribe tu nombre manualmente.");
       }
@@ -275,6 +349,9 @@ export default function BookingFlow({
       }
 
       const result = await postBooking<Hold>("/api/reservas", data, reservationAttempt.current.key);
+      if (data.dni && /^\d{8}$/.test(data.dni)) {
+        saveStoredPatientByDni({ dni: data.dni, name: data.name, phone: data.phone });
+      }
       setHold(result);
       setAppointment(result.appointment);
       goToStep(3);
@@ -688,7 +765,7 @@ export default function BookingFlow({
                         const val = e.target.value.replace(/\D/g, "").slice(0, 8);
                         invalidateReniecLookup();
                         setPatient((prev) => ({ ...prev, dni: val }));
-                        if (val.length === 8 && !patient.name.trim()) {
+                        if (val.length === 8 && (!patient.name.trim() || !patient.phone.trim())) {
                           void consultReniec(val, false);
                         }
                       }}

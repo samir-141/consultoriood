@@ -340,7 +340,12 @@ function PatientForm({ patient, onSaved, onClose }: {
       if (controller.signal.aborted || seq !== reniecSeqRef.current) return;
       if (res.ok && res.fullName) {
         if (overwriteName || !name.trim()) setName(res.fullName);
-        setReniecNote("✓ Nombre completado desde RENIEC.");
+        if (res.phone && (overwriteName || !phone.trim())) setPhone(res.phone);
+        setReniecNote(
+          res.source === "database"
+            ? "✓ Paciente encontrado en tu base de datos (nombre y teléfono cargados)."
+            : "✓ Nombre completado desde RENIEC.",
+        );
       } else {
         setReniecNote(res.message ?? res.error ?? "No se encontró el DNI en RENIEC.");
       }
