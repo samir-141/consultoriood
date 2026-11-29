@@ -76,20 +76,29 @@ export function GET(request: Request) {
 async function cleanupPatients() {
   const db = await getDb();
   return db.transaction(async (sql) => {
-    const { rows } = await sql.query<{ id: string; name: string; phone: string; dni: string | null }>(`
-      SELECT p.id, p.name, p.phone, p.dni FROM patients p
-      WHERE NOT EXISTS (
-        SELECT 1 FROM appointments a WHERE a.patient_id = p.id
-          AND a.status NOT IN ('CANCELLED', 'EXPIRED', 'RESCHEDULED', 'NO_SHOW', 'COMPLETED')
-      )
-        AND NOT EXISTS (SELECT 1 FROM clinical_histories h WHERE h.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM clinical_history_revisions h WHERE h.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM clinical_notes n WHERE n.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM clinical_odontogram o WHERE o.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM treatment_plans t WHERE t.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM clinical_consents c WHERE c.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM clinical_attachments c WHERE c.patient_id = p.id)
-        AND NOT EXISTS (SELECT 1 FROM manual_payments m WHERE m.patient_id = p.id)
+    const { rows } = await sql.query<{
+      id: string;
+      name: string;
+      phone: string;
+      dni: string | null;
+      eligible: boolean;
+    }>(`
+      SELECT p.id, p.name, p.phone, p.dni,
+        (
+          NOT EXISTS (
+            SELECT 1 FROM appointments a WHERE a.patient_id = p.id
+              AND a.status NOT IN ('CANCELLED', 'EXPIRED', 'RESCHEDULED', 'NO_SHOW', 'COMPLETED')
+          )
+          AND NOT EXISTS (SELECT 1 FROM clinical_histories h WHERE h.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM clinical_history_revisions h WHERE h.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM clinical_notes n WHERE n.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM clinical_odontogram o WHERE o.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM treatment_plans t WHERE t.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM clinical_consents c WHERE c.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM clinical_attachments c WHERE c.patient_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM manual_payments m WHERE m.patient_id = p.id)
+        ) AS eligible
+      FROM patients p
       ORDER BY p.created_at, p.id FOR UPDATE
     `);
 
@@ -101,16 +110,21 @@ async function cleanupPatients() {
 
     const idsToDelete = new Set<string>();
     for (const group of byIdentity.values()) {
-      const sorted = [...group].sort((a, b) => a.id.localeCompare(b.id));
+      if (group.length < 2) continue;
+      const sorted = [...group].sort((a, b) => {
+        if (a.eligible !== b.eligible) return a.eligible ? 1 : -1;
+        return a.id.localeCompare(b.id);
+      });
       const survivor = sorted[0];
-      for (const duplicate of sorted.slice(1)) {
-        await sql.query("UPDATE appointments SET patient_id = $1 WHERE patient_id = $2", [survivor.id, duplicate.id]);
+      for (const candidate of sorted.slice(1)) {
+        if (!candidate.eligible) continue;
+        await sql.query("UPDATE appointments SET patient_id = $1 WHERE patient_id = $2", [survivor.id, candidate.id]);
         await sql.query(
           "INSERT INTO patient_assignments(patient_id, professional_id) SELECT $1, professional_id FROM patient_assignments WHERE patient_id = $2 ON CONFLICT DO NOTHING",
-          [survivor.id, duplicate.id],
+          [survivor.id, candidate.id],
         );
-        await sql.query("DELETE FROM patient_assignments WHERE patient_id = $1", [duplicate.id]);
-        idsToDelete.add(duplicate.id);
+        await sql.query("DELETE FROM patient_assignments WHERE patient_id = $1", [candidate.id]);
+        idsToDelete.add(candidate.id);
       }
     }
 
@@ -120,7 +134,8 @@ async function cleanupPatients() {
          OR (
            p.id <> ALL($1::text[])
            AND p.name ~* '<(script|img)([[:space:]>])'
-           AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = p.id AND a.status NOT IN ('CANCELLED', 'EXPIRED', 'RESCHEDULED'))
+           AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = p.id)
+           AND NOT EXISTS (SELECT 1 FROM patient_assignments pa WHERE pa.patient_id = p.id)
            AND NOT EXISTS (SELECT 1 FROM clinical_histories h WHERE h.patient_id = p.id)
            AND NOT EXISTS (SELECT 1 FROM clinical_notes n WHERE n.patient_id = p.id)
            AND NOT EXISTS (SELECT 1 FROM clinical_odontogram o WHERE o.patient_id = p.id)

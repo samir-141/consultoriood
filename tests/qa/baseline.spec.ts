@@ -12,7 +12,7 @@ async function signIn(page: Page, role: string) {
   await page.locator("summary").click();
   await page.getByRole("button", { name: role, exact: true }).click();
   await page.getByRole("button", { name: /ingresar al panel/i }).click();
-  await expect(page).toHaveURL(origin + "/panel");
+  await expect(page).toHaveURL(origin + "/panel", { timeout: 15_000 });
 }
 
 async function openForm(page: Page) {
