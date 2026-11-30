@@ -172,7 +172,7 @@ try {
   const before = await request(availability);
   assert.ok(before.data.slots.some(({ time }) => time === "10:00"));
   const competitors = await Promise.all(["Paciente de prueba A", "Paciente de prueba B"].map((name) => fetch(base + "/api/reservas", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", Origin: base },
     body: JSON.stringify({ ...baseBooking, name, whatsappOptIn: true }),
   })));
   assert.deepEqual(competitors.map(({ status }) => status).sort(), [201, 409]);
