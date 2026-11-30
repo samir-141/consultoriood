@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { HttpError, readJson } from "@/lib/http";
 import { privateDownload, privateJson, readClinicalUpload, type PrivateFile } from "@/lib/clinical-files";
 import { mergeClinicalHistory, validateClinicalHistoryPayload, type ClinicalHistoryData } from "@/lib/clinical-history";
+import { assertDniAvailable } from "@/lib/patients";
 import { integerBetween, oneOf, optionalId, optionalText, requiredId, requiredText, toothNumber } from "@/lib/clinical-validation";
 
 type Staff = Awaited<ReturnType<typeof requireUser>>;
@@ -321,6 +322,9 @@ export async function writeClinicalRecord(request: Request, id: string) {
         break;
       case "history": {
         const validated = validateClinicalHistoryPayload(body.history);
+        const dni = (validated.filiation.dni ?? "").trim();
+        // Same BE-01 rule as the patients panel: another patient must not already own this DNI.
+        await assertDniAvailable(tx, dni, patient.id);
         const revisionId = randomUUID();
         resourceId = revisionId;
         await tx.query(`
@@ -344,14 +348,14 @@ export async function writeClinicalRecord(request: Request, id: string) {
           VALUES ($1, $2, $3, $4::jsonb)
         `, [revisionId, patient.id, user.id, JSON.stringify(validated)]);
 
-        if (validated.filiation.dni || validated.background.personalHistory) {
+        if (dni || validated.background.personalHistory) {
           await tx.query(`
             UPDATE patients
             SET
               dni = COALESCE(NULLIF($2, ''), dni),
               background = COALESCE(NULLIF($3, ''), background)
             WHERE id = $1
-          `, [patient.id, validated.filiation.dni, validated.background.personalHistory]);
+          `, [patient.id, dni, validated.background.personalHistory]);
         }
         break;
       }

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createEmptyClinicalHistory, type ClinicalHistoryData } from "@/lib/clinical-history";
 import { useStaff } from "../agenda/staff";
 import {
   apiRequest,
   formatDate,
   patientOption,
+  patientOptions,
   type Patient,
   type PatientRecord,
 } from "./clinica-data";
@@ -49,6 +50,32 @@ export default function ClinicaPanel({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [directoryScope, setDirectoryScope] = useState<"active" | "all">("active");
+  const [directoryQuery, setDirectoryQuery] = useState("");
+
+  const options = useMemo(() => patientOptions(patients), [patients]);
+  const optionById = useMemo(
+    () => new Map(options.map((option) => [option.patient.id, option.value])),
+    [options],
+  );
+  const labelFor = (patient: Patient) => optionById.get(patient.id) ?? patientOption(patient);
+  const filteredOptions = useMemo(() => {
+    const text = directoryQuery.trim().toLowerCase();
+    const digits = text.replace(/\D/g, "");
+    return options.filter(({ patient }) => {
+      if (directoryScope === "active" && patient.hasActiveOrAttendedAppointment === false) {
+        return false;
+      }
+      if (!text) return true;
+      const haystack = `${patient.name} ${patient.dni ?? ""} ${patient.phone ?? ""}`.toLowerCase();
+      return haystack.includes(text) || (digits.length > 0 && haystack.replace(/\D/g, "").includes(digits));
+    });
+  }, [options, directoryScope, directoryQuery]);
+
+  // Ref que identifica al paciente activo durante operaciones de escritura en vuelo.
+  // Evita que un guardado/adjunto tardío sobreescriba a otro paciente seleccionado tras un cambio rápido.
+  const activePatientIdRef = useRef(patientId);
+  const writeAbortRef = useRef<AbortController | null>(null);
 
   const eligibleAppointments = (record?.appointments ?? []).filter((appointment) =>
     ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "COMPLETED"].includes(appointment.status) &&
@@ -57,8 +84,9 @@ export default function ClinicaPanel({
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
+      const filter = directoryScope === "active" ? "relevant" : "all";
       apiRequest<{ patients: Patient[] }>(
-        `/api/panel/pacientes?q=${encodeURIComponent(patientQuery)}`,
+        `/api/panel/pacientes?filter=${filter}&q=${encodeURIComponent(patientQuery)}`,
         { signal: controller.signal },
       )
         .then((data) => {
@@ -72,10 +100,11 @@ export default function ClinicaPanel({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [patientQuery]);
+  }, [patientQuery, directoryScope]);
 
-  async function refreshRecord(id: string, resetDraft = false) {
-    const data = await apiRequest<PatientRecord>(`/api/panel/clinica/${encodeURIComponent(id)}`);
+  async function refreshRecord(id: string, resetDraft = false, signal?: AbortSignal) {
+    const data = await apiRequest<PatientRecord>(`/api/panel/clinica/${encodeURIComponent(id)}`, { signal });
+    if (signal?.aborted) return data;
     setRecord(data);
     if (resetDraft) {
       setDraft(data.history);
@@ -118,6 +147,12 @@ export default function ClinicaPanel({
 
   function openPatientById(nextId: string, label?: string) {
     if (nextId === patientId) return;
+    // Aborta cualquier escritura en vuelo para el paciente previo antes de cambiar.
+    if (writeAbortRef.current) {
+      writeAbortRef.current.abort();
+      writeAbortRef.current = null;
+    }
+    activePatientIdRef.current = nextId;
     if (label !== undefined) setPatientQuery(label);
     setPatientId(nextId);
     setRecord(null);
@@ -130,9 +165,9 @@ export default function ClinicaPanel({
 
   function selectPatientFromInput(value: string) {
     setPatientQuery(value);
-    const match = patients.find((patient) => patientOption(patient) === value);
+    const match = options.find((option) => option.value === value);
     if (match) {
-      openPatientById(match.id, value);
+      openPatientById(match.patient.id, value);
     } else if (!value.trim()) {
       openPatientById("", "");
     }
@@ -140,21 +175,30 @@ export default function ClinicaPanel({
 
   async function postAction(payload: Record<string, unknown>, success: string, resetDraft = false) {
     if (!record || !patientId || saving) return false;
+    const thisPatientId = patientId;
+    activePatientIdRef.current = thisPatientId;
+    const abortController = new AbortController();
+    writeAbortRef.current = abortController;
     setSaving(true);
     setError("");
     setMessage("");
     try {
-      await apiRequest(`/api/panel/clinica/${encodeURIComponent(patientId)}`, {
+      await apiRequest(`/api/panel/clinica/${encodeURIComponent(thisPatientId)}`, {
         method: "POST",
         body: JSON.stringify(payload),
+        signal: abortController.signal,
       });
-      await refreshRecord(patientId, resetDraft);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
+      await refreshRecord(thisPatientId, resetDraft, abortController.signal);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
       setMessage(success);
       return true;
     } catch (reason) {
+      if (abortController.signal.aborted) return false;
       setError(errorMessage(reason));
       return false;
     } finally {
+      if (writeAbortRef.current === abortController) writeAbortRef.current = null;
       setSaving(false);
     }
   }
@@ -173,23 +217,32 @@ export default function ClinicaPanel({
       setError("Selecciona un archivo de hasta 10 MB.");
       return false;
     }
+    const thisPatientId = patientId;
+    activePatientIdRef.current = thisPatientId;
+    const abortController = new AbortController();
+    writeAbortRef.current = abortController;
     setSaving(true);
     setError("");
     setMessage("");
     const body = new FormData();
     body.append("file", file);
     try {
-      await apiRequest(`/api/panel/clinica/${encodeURIComponent(patientId)}/adjuntos`, {
+      await apiRequest(`/api/panel/clinica/${encodeURIComponent(thisPatientId)}/adjuntos`, {
         method: "POST",
         body,
+        signal: abortController.signal,
       });
-      await refreshRecord(patientId, false);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
+      await refreshRecord(thisPatientId, false, abortController.signal);
+      if (abortController.signal.aborted || activePatientIdRef.current !== thisPatientId) return false;
       setMessage("El adjunto quedó guardado.");
       return true;
     } catch (reason) {
+      if (abortController.signal.aborted) return false;
       setError(errorMessage(reason));
       return false;
     } finally {
+      if (writeAbortRef.current === abortController) writeAbortRef.current = null;
       setSaving(false);
     }
   }
@@ -218,6 +271,7 @@ export default function ClinicaPanel({
             <button
               type="button"
               className={styles.buttonQuiet}
+              disabled={saving}
               onClick={() => openPatientById("", "")}
             >
               Cambiar paciente
@@ -236,8 +290,8 @@ export default function ClinicaPanel({
             disabled={saving}
           />
           <datalist id="pacientes-clinica">
-            {patients.map((patient) => (
-              <option key={patient.id} value={patientOption(patient)} />
+            {options.map((option) => (
+              <option key={option.patient.id} value={option.value} />
             ))}
           </datalist>
         </label>
@@ -249,15 +303,16 @@ export default function ClinicaPanel({
             </span>
             {record ? (
               <div className={styles.quickPatientList}>
-                {patients.slice(0, 8).map((patient) => {
+                {options.slice(0, 8).map(({ patient }) => {
                   const selected = patient.id === patientId;
                   return (
                     <button
                       key={patient.id}
                       type="button"
                       aria-pressed={selected}
+                      disabled={saving}
                       className={`${styles.patientPill} ${selected ? styles.patientPillActive : ""}`}
-                      onClick={() => openPatientById(patient.id, patientOption(patient))}
+                      onClick={() => openPatientById(patient.id, labelFor(patient))}
                     >
                       {patient.name}
                       {patient.phone ? ` · ${patient.phone}` : ""}
@@ -266,40 +321,79 @@ export default function ClinicaPanel({
                 })}
               </div>
             ) : (
-              <div className={styles.patientDirGrid}>
-                {patients.map((patient) => (
-                  <article key={patient.id} className={styles.patientDirCard}>
-                    <div>
-                      <strong>{patient.name}</strong>
-                      <span className={styles.meta}>
-                        {[patient.phone, patient.dni ? `DNI ${patient.dni}` : null].filter(Boolean).join(" · ") || "Sin teléfono"}
-                      </span>
-                    </div>
-                    <div className={styles.actionsRow}>
-                      <button
-                        type="button"
-                        className={styles.button}
-                        onClick={() => {
-                          setMode("edit");
-                          openPatientById(patient.id, patientOption(patient));
-                        }}
-                      >
-                        1. Llenar historia
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.buttonSecondary}
-                        onClick={() => {
-                          setMode("view");
-                          openPatientById(patient.id, patientOption(patient));
-                        }}
-                      >
-                        2. Visualizar
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <>
+                <div className={styles.directoryFilters}>
+                  <div className={styles.segmentedGroup} role="group" aria-label="Filtrar pacientes">
+                    <button
+                      type="button"
+                      aria-pressed={directoryScope === "active"}
+                      className={`${styles.segBtn} ${directoryScope === "active" ? styles.segBtnActive : ""}`}
+                      onClick={() => setDirectoryScope("active")}
+                    >
+                      Con atención / activos
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={directoryScope === "all"}
+                      className={`${styles.segBtn} ${directoryScope === "all" ? styles.segBtnActive : ""}`}
+                      onClick={() => setDirectoryScope("all")}
+                    >
+                      Todos
+                    </button>
+                  </div>
+                  <label className={styles.field}>
+                    <span>Buscar por nombre, DNI o teléfono</span>
+                    <input
+                      className={styles.input}
+                      type="search"
+                      value={directoryQuery}
+                      onChange={(event) => setDirectoryQuery(event.target.value)}
+                      placeholder="Ej. María, 72345678 o 987654321"
+                      maxLength={120}
+                    />
+                  </label>
+                </div>
+                {filteredOptions.length > 0 ? (
+                  <div className={styles.patientDirGrid}>
+                    {filteredOptions.map(({ patient }) => (
+                      <article key={patient.id} className={styles.patientDirCard}>
+                        <div>
+                          <strong>{patient.name}</strong>
+                          <span className={styles.meta}>
+                            {[patient.phone, patient.dni ? `DNI ${patient.dni}` : null].filter(Boolean).join(" · ") || "Sin teléfono"}
+                          </span>
+                        </div>
+                        <div className={styles.actionsRow}>
+                          <button
+                            type="button"
+                            className={styles.button}
+                            onClick={() => {
+                              setMode("edit");
+                              openPatientById(patient.id, labelFor(patient));
+                            }}
+                          >
+                            1. Llenar historia
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.buttonSecondary}
+                            onClick={() => {
+                              setMode("view");
+                              openPatientById(patient.id, labelFor(patient));
+                            }}
+                          >
+                            2. Visualizar
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.empty}>
+                    No hay pacientes que coincidan con el filtro. Prueba con «Todos» o limpia la búsqueda.
+                  </p>
+                )}
+              </>
             )}
           </div>
         ) : null}

@@ -1,0 +1,12 @@
+{
+    "phase":  "after",
+    "timestamp":  "2026-11-28T20:47:47.3743351Z",
+    "source":  "project-management/evidence/traces/public-after.zip",
+    "tokensRedacted":  1,
+    "textFilesEdited":  77,
+    "screencastFramesDropped":  1873,
+    "verification":  {
+
+                     },
+    "result":  "clean"
+}

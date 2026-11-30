@@ -47,7 +47,15 @@
   font-size: 1.2rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.navButton:focus-visible,
+.dayButton:focus-visible,
+.nativeInput:focus-visible,
+.nativeInput:focus-within {
+  outline: 2.5px solid var(--blue-primary);
+  outline-offset: 2px;
 }
 
 .navButton:hover {
@@ -85,7 +93,6 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  aspect-ratio: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -94,12 +101,18 @@
   border: 1px solid transparent;
   background: #ffffff;
   color: var(--ink);
-  font-size: clamp(0.85rem, 2.6vw, 0.95rem);
+  font-size: clamp(0.82rem, 2.5vw, 0.95rem);
   font-weight: 600;
   cursor: pointer;
   position: relative;
   padding: 0.15rem;
   transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+@media (min-width: 400px) {
+  .dayButton {
+    aspect-ratio: 1;
+  }
 }
 
 .dayButton:hover:not(:disabled) {
@@ -121,10 +134,10 @@
 }
 
 .dayButton:disabled {
-  background: #f8fafc;
-  color: #94a3b8;
+  background: #f1f5f9;
+  color: #554a59;
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.85;
   text-decoration: line-through;
 }
 
@@ -193,6 +206,8 @@
 }
 
 .nativeInput {
+  width: 100%;
+  min-height: 44px;
   font-size: 0.95rem;
   border: 1px solid var(--control-line);
   border-radius: 0.5rem;

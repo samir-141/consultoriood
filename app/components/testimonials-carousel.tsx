@@ -104,14 +104,14 @@ export function TestimonialsCarousel() {
         aria-label="Reseñas de pacientes"
       >
         {patientTestimonials.map((item, idx) => (
-          <article
+          <div
             key={item.id}
             className={styles.testimonialCard}
             role="group"
             aria-roledescription="slide"
             aria-label={`${idx + 1} de ${patientTestimonials.length}`}
           >
-            <div className={styles.starsRow} aria-label="Calificación de 5 estrellas">
+            <div className={styles.starsRow} role="img" aria-label="Calificación de 5 estrellas">
               {[0, 1, 2, 3, 4].map((star) => (
                 <PublicIcon key={star} name="star" />
               ))}
@@ -121,7 +121,7 @@ export function TestimonialsCarousel() {
               <strong>{item.author}</strong>
               <span>— {item.treatment}</span>
             </footer>
-          </article>
+          </div>
         ))}
       </div>
 

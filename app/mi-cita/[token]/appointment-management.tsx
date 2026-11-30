@@ -55,6 +55,7 @@ export default function AppointmentManagement({ token }: { token: string }) {
   const [selection, setSelection] = useState("");
   const [notice, setNotice] = useState("");
   const dateInput = useRef<HTMLInputElement>(null);
+  const submitLockRef = useRef(false);
   const url = reservationPath(token);
   const availability = useSlots(date, appointment?.serviceId ?? "", professionalId, rescheduling);
   const selectedSlot = availability.slots.find((item) => slotKey(item) === selection);
@@ -78,7 +79,9 @@ export default function AppointmentManagement({ token }: { token: string }) {
   }, [rescheduling]);
 
   async function update(action: Action) {
-    if (!appointment || busy || (action === "reschedule" && !selectedSlot)) return;
+    if (!appointment || busy || submitLockRef.current || (action === "reschedule" && !selectedSlot)) return;
+    // Candado síncrono contra doble acción en el mismo frame (FE-05).
+    submitLockRef.current = true;
     setBusy(true);
     setError("");
     setNotice("");
@@ -114,6 +117,7 @@ export default function AppointmentManagement({ token }: { token: string }) {
       setError(bookingMessage(failure));
     } finally {
       setBusy(false);
+      submitLockRef.current = false;
     }
   }
 
@@ -140,12 +144,18 @@ export default function AppointmentManagement({ token }: { token: string }) {
 
   return (
     <main className={styles.page}>
-      <ClinicBrand />
-      <header className={`${styles.intro} ${styles.appointmentIntro}`}>
-        <h1>Mi cita</h1>
-        <Gomita pose={gomitaPose} compact />
-      </header>
-      <section className={`${styles.card} ${styles.single}`} aria-label="Gestión de la cita">
+      <div className={styles.manageShell}>
+        <header className={styles.flowHeader}>
+          <ClinicBrand />
+          <Link href="/" className={styles.backHomeLink}>
+            Volver a la portada
+          </Link>
+        </header>
+        <header className={`${styles.intro} ${styles.appointmentIntro}`}>
+          <h1>Mi cita</h1>
+          <Gomita pose={gomitaPose} compact />
+        </header>
+        <section className={`${styles.card} ${styles.single}`} aria-label="Gestión de la cita">
         <div className={styles.stage}>
           {!appointment && !error && <p role="status">Consultando tu cita…</p>}
           {!appointment && error && (
@@ -273,6 +283,7 @@ export default function AppointmentManagement({ token }: { token: string }) {
           )}
         </div>
       </section>
+      </div>
     </main>
   );
 }

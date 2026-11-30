@@ -126,3 +126,19 @@ Actualizado el 2026-11-23. Las dependencias se refieren a los identificadores de
 | Revisar e integrar | P0 | Coordinación y revisor Orca | Comparativa con `b212eaa`, corrección de los hallazgos y verificación integrada antes de avanzar `main`. | [Traspasos](AGENT_HANDOFF.md) · [QA](QA_REPORT.md) |
 
 Los prerrequisitos para el siguiente ciclo figuran en la [hoja de ruta](IMPLEMENTATION_PLAN.md).
+
+## Auditoría del 28 de noviembre de 2026
+
+| Tarea | Responsable | Estado | Aceptación |
+|---|---|---|---|
+| Basal y Vault | A00 | Completada | Build, lint, tipos, integración y Vault Obsidian ampliado con Mermaid y cobertura en `AUDIT_REPORT.md` y `architecture-vault/` |
+| SEC-01 | A03 + A01 | Verificada / Cerrada | Cero llamadas externas sin config; máximo 1 proveedor validado sin redirecciones ni credenciales en URL (`reniec.test.mjs` 5/5, `SEC-01-off/config`) |
+| SEC-02 | A03 + A02 + A01 | Verificada / Cerrada | Producción sin opt-in carece de accesos demo activos (`401` en `QA-SEC02`); `DENTAL_DEMO_MODE=true` operativo en `verify-local.mjs` y QA |
+| BE-01 / BE-01-CLI | A03 + A01 | Verificada / Cerrada | Alta, edición (`pacientes/route.ts`) e historia clínica (`lib/clinical.ts`) rechazan DNI ajeno con `409` (`QA-BE01-PAC/HIS`, `patients/clinical-dni.test.mjs`) |
+| BE-02 | A03 + A01 | Verificada / Cerrada | `lib/request-limit.ts` ignora cabeceras proxy sin `TRUSTED_PROXY_HEADERS=true`/`VERCEL=1`; `/api/panel/citas` filtra por estado efectivo (`QA-BE02-RL/CITAS`) |
+| FE-01 | A02 + A01 | Verificada / Cerrada | Guardado clínico tardío no reemplaza el paciente seleccionado (`FE-01`, `QA-FE01-R`) |
+| FE-02 | A02 + A01 | Verificada / Cerrada | Consultas RENIEC tardías canceladas/descartadas en reserva, directorio e historia (`FE-02-reserva/directorio/historia`) |
+| FE-03 / FE-04 / FE-05 | A02 + A01 | Verificada / Cerrada | Copia de enlace verídica (`FE-03`), copy sin falsa promesa en Paso 1 (`QA-C01`) y candado `useRef` en doble clic (`QA-R01`) |
+| QA-N02-GAP y ARIA | A02 + A00 + A01 | Verificada / Cerrada | `<NextAppointment />` restaurado en `/` (`QA-N02`) y `0` violaciones `axe-core` en `/` y `/panel/agenda` (`QA-AXE-01`) |
+| Matriz visual y CSS | A04 + A01 | Completada (revisión humana PNG pendiente) | `0` desbordamientos/táctiles/contraste en Chromium (`139` checks) y WebKit (`27` checks) en `VISUAL_AUDIT.md`; `next build --webpack` limpio |
+| OPS-01 e integración final | A00 + A01 | Verificada / Cerrada | `FE-01` `<5 s` (`4387 ms`), `audit-security-links.spec.ts:274` portable (`legacy-auth-L240` `974 ms`), `36/36` Playwright y cierre en [FINAL_REPORT.md](FINAL_REPORT.md) |

@@ -141,12 +141,12 @@
 
 .input:focus-visible,
 .select:focus-visible,
-summary:focus-visible,
+.disclosure > summary:focus-visible,
 .button:focus-visible,
 .buttonSecondary:focus-visible,
 .buttonQuiet:focus-visible,
 .navLink:focus-visible {
-  outline: 2px solid var(--ring, #236e61);
+  outline: 2.5px solid var(--ring, #7b247f);
   outline-offset: 2px;
 }
 
@@ -185,8 +185,8 @@ summary:focus-visible,
 }
 
 .buttonQuiet {
-  min-height: 2.2rem;
-  padding: 0.3rem 0.2rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.5rem;
   color: var(--action, #235e50);
   background: transparent;
   border: 0;
@@ -217,7 +217,9 @@ summary:focus-visible,
 }
 
 .disclosure > summary {
-  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   cursor: pointer;
   font-weight: 650;
   color: var(--action, #235e50);

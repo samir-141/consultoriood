@@ -45,3 +45,12 @@
 - El trabajo con expedientes, políticas de acceso, relaciones críticas, servicios con costos y producción se rige por los límites de autorización del usuario.
 
 El [registro de decisiones](DECISIONS.md) conserva las referencias y límites de los hallazgos revisados.
+
+## Auditoría del 28 de noviembre de 2026
+
+En la aplicación integrada en `pleco` (convergiendo `pleco-backend`, `pleco-frontend`, `pleco-visual`, `pleco-qa` y ajustes ARIA), aprobaron `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` (30 rutas), `npm.cmd run test:backend` (`13/13`), `npm.cmd run verify` (`8/8` grupos) y la validación independiente de QA (`36/36` Playwright, `0` violaciones `axe-core` en `/` y `/panel/agenda`, y `12/12` incidencias de `BUG_TRACKER.md` marcadas como `Verificada / Cerrada`). La auditoría visual registró `0` desbordamientos, `0` objetivos táctiles pequeños y `0` problemas de contraste calculado en Chromium (`139` checks) y WebKit (`27` checks). El cierre consolidado se documenta en [FINAL_REPORT.md](FINAL_REPORT.md), junto con los documentos especializados [AUDIT_REPORT.md](AUDIT_REPORT.md), [BUG_TRACKER.md](BUG_TRACKER.md), [TEST_REPORT.md](TEST_REPORT.md), [SECURITY_AUDIT.md](SECURITY_AUDIT.md), [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md), [VISUAL_AUDIT.md](VISUAL_AUDIT.md) y el [Vault de arquitectura](architecture-vault/Index.md).
+
+## Ciclo UX-01 / UX-02 / UX-03 (`run_19a3c6ff5c32`, 2026-11-29 UTC)
+
+- Se integró en `pleco` (`9b06870`, `9440ccb`, `212416e`) el buscador de citas por DNI + verificación telefónica (`POST /api/reservas/buscar` + `/mi-cita`), el ciclo de estados (`Programado`, `Confirmado`, `Asistió`, `No asistió`), la ocultación de citas vencidas en las colas activas de `/panel` con bloque separado de cierre de asistencia, simplificación de paneles por rol, filtros y deduplicación en `/panel/clinica`, control de versión optimista (`patients.version`, `patient_revisions`) y depuración segura (`cleanup_duplicates`).
+- En la verificación posterior del coordinador en `pleco` se ejecutan `lint`, `typecheck`, `test:backend`, `build` y `verify` completos. Ver [AGENT_HANDOFF.md](AGENT_HANDOFF.md).

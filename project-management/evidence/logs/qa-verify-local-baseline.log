@@ -1,0 +1,14 @@
+﻿=== QA VERIFY LOCAL (npm.cmd run verify) ===
+
+> consultorio-dental@1.0.1 verify
+> node scripts/verify-local.mjs
+
+✓ Portada, fotografía WebP, tratamientos, privacidad e indexación de la demo
+✓ Sesiones, roles, pacientes y asignación clínica
+✓ Próxima disponibilidad e idempotencia de reserva
+✓ Retención, concurrencia, confirmación repetida, reprogramación, cancelación y bloqueos
+✓ Cola de WhatsApp de demostración, consentimiento y enlace vigente
+✓ Ficha clínica, odontograma, adjuntos privados y auditoría
+✓ Abono, comprobante privado, saldo y devolución por rol
+✓ Vencimiento efectivo y persistencia después de reiniciar
+VERIFY_EXIT=0

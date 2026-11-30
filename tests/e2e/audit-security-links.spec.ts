@@ -271,7 +271,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     await page.context().addCookies([{
       name: "dental_session",
       value: "0".repeat(64),
-      url: "http://127.0.0.1:3000",
+      url: new URL(page.url()).origin,
     }]);
     await page.goto("/panel");
     await expect(page).toHaveURL(/\/ingresar$/);

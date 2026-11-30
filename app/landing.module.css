@@ -60,7 +60,7 @@
   justify-content: space-between;
   min-height: 4rem;
   padding-block: 0.45rem;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
 @media (min-width: 768px) {
@@ -71,25 +71,24 @@
   }
 }
 
-.headerInner > * {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .brandSlot {
   display: flex;
   align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .siteNav {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .headerActions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
+  flex-shrink: 0;
 }
 
 .menuButton {
@@ -223,13 +222,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   min-height: 44px;
-  padding: 0.4rem 0.68rem;
+  padding: 0.35rem 0.55rem;
   background: var(--plum-primary);
   color: #ffffff;
   border-radius: 9999px;
-  font-size: clamp(0.7rem, 2vw, 0.88rem);
+  font-size: clamp(0.68rem, 2vw, 0.88rem);
   font-weight: 700;
   letter-spacing: 0.01em;
   text-decoration: none;
@@ -446,7 +445,7 @@
 
 .heroOrganicGlow {
   position: absolute;
-  inset: -1.5rem;
+  inset: 0;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(185, 131, 190, 0.28) 0%, rgba(185, 131, 190, 0) 68%);
   pointer-events: none;
@@ -659,6 +658,39 @@
   color: var(--muted);
   font-size: 1rem;
   margin: 0;
+}
+
+.availabilityResult {
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: clamp(1.2rem, 3vw, 1.75rem);
+  border-radius: 1.15rem;
+  background: var(--lilac-tint);
+  border: 1px solid var(--lilac-border);
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.resultText {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--plum-deep);
+  line-height: 1.5;
+}
+
+.resultText:empty {
+  display: none;
+}
+
+.availabilityActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
 }
 
 /* 04. ESPECIALIDADES Y SERVICIOS */
@@ -1238,12 +1270,15 @@ a.contactDetailValue:hover {
   margin: 0 0 1rem;
   padding: 0;
   display: grid;
-  gap: 0.45rem;
+  gap: 0.15rem;
   font-size: 0.92rem;
   color: #f3e9f5;
 }
 
 .footerContactList a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: #f3e9f5;
   text-decoration: none;
 }
@@ -1290,6 +1325,9 @@ a.contactDetailValue:hover {
 }
 
 .footerBottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: #e9d5ec;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1359,6 +1397,9 @@ a.contactDetailValue:hover {
 }
 
 .textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--plum-primary);
   font-weight: 600;
   text-decoration: none;

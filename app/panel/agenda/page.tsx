@@ -36,6 +36,7 @@ export default function AgendaPage() {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
   const [inlineBusyId, setInlineBusyId] = useState<string | null>(null);
+  const [clock, setClock] = useState(0);
   const lastTrigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const mayManage = staff.role !== "ODONTOLOGO";
@@ -43,6 +44,15 @@ export default function AgendaPage() {
   const query = new URLSearchParams({ date, days: String(range), professionalId: professional });
   const calendarKey = query.toString() + "#" + revision;
   const calendar = result?.key === calendarKey ? result : undefined;
+
+  useEffect(() => {
+    const initial = setTimeout(() => setClock(Date.now()), 0);
+    const timer = setInterval(() => setClock(Date.now()), 30_000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,7 +186,7 @@ export default function AgendaPage() {
         </div>
 
         {/* Filtros siempre visibles cuando hay espacio */}
-        <div className={styles.filtersBar} aria-label="Filtros de agenda">
+        <div className={styles.filtersBar} role="group" aria-label="Filtros de agenda">
           <label className={styles.field}>Periodo
             <select value={range} onChange={(event) => { setSelection(null); setRange(Number(event.target.value)); }}>
               <option value={1}>Por día</option>
@@ -207,7 +217,7 @@ export default function AgendaPage() {
               <option value="BLOCKS">Bloqueos / Días libres</option>
             </select>
           </label>
-          <div className={styles.actions} aria-label="Navegación por fechas">
+          <div className={styles.actions} role="group" aria-label="Navegación por fechas">
             <button className={styles.secondary} type="button" aria-label={range === 1 ? "Día anterior" : "Semana anterior"}
               disabled={!validDate(previous)} onClick={() => { setSelection(null); setDate(previous); }}>← Anterior</button>
             <button className={styles.secondary} type="button"
@@ -229,8 +239,8 @@ export default function AgendaPage() {
         {!calendar && <p className={styles.muted} role="status">Cargando la agenda…</p>}
 
         {calendar?.agenda && (
-          <div className={styles.masterDetail}>
-            {/* Columna izquierda: listado dinámico */}
+          <div className={range === 7 && !selection ? styles.masterDetailWeekFull : styles.masterDetail}>
+            {/* Columna izquierda o grilla semanal completa cuando no hay selección abierta */}
             <div className={`${styles.dayList} ${range === 7 ? styles.weekList : ""}`}>
               {days.map((day) => (
                 <AgendaDay
@@ -241,6 +251,7 @@ export default function AgendaPage() {
                   selected={selection && "value" in selection ? selection.value.id : null}
                   mayManage={mayManage}
                   busyId={inlineBusyId}
+                  clock={clock}
                   onOpen={open}
                   onQuickStatus={quickStatus}
                   onQuickSlot={(hour) => open(
@@ -250,43 +261,45 @@ export default function AgendaPage() {
               ))}
             </div>
 
-            {/* Columna derecha: panel lateral de detalle o creación */}
-            <div className={styles.stickyCanvas}>
-              {selection ? (
-                <AgendaDetail
-                  key={
-                    selection.kind === "appointment" || selection.kind === "block"
-                      ? selection.value.id
-                      : `${selection.kind}-${"defaultTime" in selection ? selection.defaultTime ?? "" : ""}-${"defaultStart" in selection ? selection.defaultStart ?? "" : ""}`
-                  }
-                  selection={selection}
-                  mayManage={mayManage}
-                  staffProfessionalId={staff.professionalId ?? null}
-                  catalog={catalog}
-                  date={date}
-                  professional={professional}
-                  onClose={close}
-                  onSaved={finish}
-                />
-              ) : (
-                <div className={styles.stack}>
-                  <h3>Detalle y acciones rápidas</h3>
-                  <p className={styles.muted}>
-                    Haz clic en cualquier cita o bloqueo de la lista para ver sus detalles, cambiar su estado, reprogramar o abrir la ficha del paciente.
-                  </p>
-                  <div className={styles.actions}>
-                    {mayManage && (
-                      <button type="button" className={styles.primary} onClick={(e) => open({ kind: "create" }, e.currentTarget)}>
-                        Agendar nueva cita
+            {/* Columna derecha: panel lateral de detalle o creación (siempre visible en vista día, o al seleccionar en semana) */}
+            {(range === 1 || selection) && (
+              <div className={styles.stickyCanvas}>
+                {selection ? (
+                  <AgendaDetail
+                    key={
+                      selection.kind === "appointment" || selection.kind === "block"
+                        ? selection.value.id
+                        : `${selection.kind}-${"defaultTime" in selection ? selection.defaultTime ?? "" : ""}-${"defaultStart" in selection ? selection.defaultStart ?? "" : ""}`
+                    }
+                    selection={selection}
+                    mayManage={mayManage}
+                    staffProfessionalId={staff.professionalId ?? null}
+                    catalog={catalog}
+                    date={date}
+                    professional={professional}
+                    onClose={close}
+                    onSaved={finish}
+                  />
+                ) : (
+                  <div className={styles.stack}>
+                    <h3>Detalle y acciones rápidas</h3>
+                    <p className={styles.muted}>
+                      Haz clic en cualquier cita o bloqueo de la lista para ver sus detalles, cambiar su estado, reprogramar o abrir la ficha del paciente.
+                    </p>
+                    <div className={styles.actions}>
+                      {mayManage && (
+                        <button type="button" className={styles.primary} onClick={(e) => open({ kind: "create" }, e.currentTarget)}>
+                          Agendar nueva cita
+                        </button>
+                      )}
+                      <button type="button" className={styles.secondary} onClick={(e) => open({ kind: "new-block" }, e.currentTarget)}>
+                        {mayManage ? "Bloquear horario / día" : "Registrar día u horas libres"}
                       </button>
-                    )}
-                    <button type="button" className={styles.secondary} onClick={(e) => open({ kind: "new-block" }, e.currentTarget)}>
-                      {mayManage ? "Bloquear horario / día" : "Registrar día u horas libres"}
-                    </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -294,13 +307,14 @@ export default function AgendaPage() {
   );
 }
 
-function AgendaDay({ day, week, entries, selected, mayManage, busyId, onOpen, onQuickStatus, onQuickSlot }: {
+function AgendaDay({ day, week, entries, selected, mayManage, busyId, clock, onOpen, onQuickStatus, onQuickSlot }: {
   day: string;
   week: boolean;
   entries: Entry[];
   selected: string | null;
   mayManage: boolean;
   busyId: string | null;
+  clock: number;
   onOpen: (entry: Entry, trigger: HTMLElement) => void;
   onQuickStatus: (appointmentId: string, status: Status, message: string) => void;
   onQuickSlot: (hour: string) => void;
@@ -314,6 +328,102 @@ function AgendaDay({ day, week, entries, selected, mayManage, busyId, onOpen, on
       )
       .map((entry, idx) => [entry.value.id, idx + 1]),
   );
+  const hasEnded = (entry: Entry) =>
+    entry.kind === "appointment" &&
+    clock > 0 &&
+    atLima(entry.value.date, entry.value.endTime).getTime() <= clock;
+  const upcoming = entries.filter((entry) => !hasEnded(entry));
+  const past = entries.filter(hasEnded);
+
+  function renderEntry(entry: Entry, ended: boolean) {
+    const { value } = entry;
+    const orderNum = entry.kind === "appointment" ? orderMap.get(value.id) : undefined;
+    const orderTag = orderNum ? `#${orderNum}` : null;
+    const isAppointment = entry.kind === "appointment";
+    const appt = isAppointment ? entry.value : null;
+    const startMs = appt ? atLima(appt.date, appt.time).getTime() : 0;
+    const openStatus = appt
+      ? ["PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(appt.status)
+      : false;
+
+    return (
+      <li key={value.id}>
+        <button
+          type="button"
+          className={`${styles.event} ${selected === value.id ? styles.eventSelected : ""} ${ended ? styles.eventPast : ""}`}
+          aria-expanded={selected === value.id}
+          onClick={(event) => onOpen(entry, event.currentTarget)}
+        >
+          <time>{orderTag ? `${orderTag} · ` : ""}{value.time}</time>
+          <span className={styles.eventTitle}>
+            <strong>{isAppointment ? entry.value.patientName : entry.value.reason}</strong>
+            <small>
+              {isAppointment
+                ? `${entry.value.serviceName}${entry.value.patientPhone ? ` · ${entry.value.patientPhone}` : ""} · `
+                : "Bloqueo · "}
+              {value.professionalName}
+              {ended ? " · Hora finalizada" : ""}
+            </small>
+          </span>
+          <span className={styles.pill} data-status={isAppointment ? entry.value.status : undefined}>
+            {isAppointment ? statusLabels[entry.value.status] : "Bloqueado"}
+          </span>
+        </button>
+        {appt && openStatus && (
+          <div className={styles.inlineActionBar}>
+            {appt.status === "PENDING" && (
+              <span className={styles.muted}>Provisional: el paciente debe confirmar desde su enlace.</span>
+            )}
+            {appt.status === "CONFIRMED" && (
+              <button
+                type="button"
+                className={styles.miniBtn}
+                disabled={busyId === appt.id}
+                onClick={() => onQuickStatus(appt.id, "CHECKED_IN", "Paciente marcado en sede.")}
+              >
+                Asistió
+              </button>
+            )}
+            {appt.status === "CHECKED_IN" && (
+              <button
+                type="button"
+                className={styles.miniBtn}
+                disabled={busyId === appt.id}
+                onClick={() => onQuickStatus(appt.id, "IN_PROGRESS", "Atención iniciada.")}
+              >
+                En atención
+              </button>
+            )}
+            {appt.status === "IN_PROGRESS" && (
+              <button
+                type="button"
+                className={styles.miniBtn}
+                disabled={busyId === appt.id}
+                onClick={() => onQuickStatus(appt.id, "COMPLETED", "Cita completada.")}
+              >
+                Asistió
+              </button>
+            )}
+            {appt.status === "CONFIRMED" && startMs <= clock && (
+              <button
+                type="button"
+                className={styles.miniBtnDanger}
+                disabled={busyId === appt.id}
+                onClick={() => onQuickStatus(appt.id, "NO_SHOW", "Cita marcada como no asistida.")}
+              >
+                No asistió
+              </button>
+            )}
+            {!mayManage && (
+              <Link className={styles.miniBtn} href={`/panel/clinica?paciente=${encodeURIComponent(appt.patientId)}`}>
+                Abrir ficha
+              </Link>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  }
 
   return (
     <section className={styles.dayCard} aria-labelledby={`day-${day}`}>
@@ -322,79 +432,17 @@ function AgendaDay({ day, week, entries, selected, mayManage, busyId, onOpen, on
         <span className={styles.meta}>{entries.length} {entries.length === 1 ? "registro" : "registros"}</span>
       </div>
       {entries.length ? (
-        <ul className={styles.eventList}>
-          {entries.map((entry) => {
-            const { value } = entry;
-            const orderNum = entry.kind === "appointment" ? orderMap.get(value.id) : undefined;
-            const orderTag = orderNum ? `#${orderNum}` : null;
-            const isAppointment = entry.kind === "appointment";
-            const appt = isAppointment ? entry.value : null;
-
-            return (
-              <li key={value.id}>
-                <button
-                  type="button"
-                  className={`${styles.event} ${selected === value.id ? styles.eventSelected : ""}`}
-                  aria-expanded={selected === value.id}
-                  onClick={(event) => onOpen(entry, event.currentTarget)}
-                >
-                  <time>{orderTag ? `${orderTag} · ` : ""}{value.time}</time>
-                  <span className={styles.eventTitle}>
-                    <strong>{isAppointment ? entry.value.patientName : entry.value.reason}</strong>
-                    <small>
-                      {isAppointment
-                        ? `${entry.value.serviceName}${entry.value.patientPhone ? ` · ${entry.value.patientPhone}` : ""} · `
-                        : "Bloqueo · "}
-                      {value.professionalName}
-                    </small>
-                  </span>
-                  <span className={styles.pill} data-status={isAppointment ? entry.value.status : undefined}>
-                    {isAppointment ? statusLabels[entry.value.status] : "Bloqueado"}
-                  </span>
-                </button>
-                {appt && ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(appt.status) && (
-                  <div className={styles.inlineActionBar}>
-                    {appt.status === "CONFIRMED" && (
-                      <button
-                        type="button"
-                        className={styles.miniBtn}
-                        disabled={busyId === appt.id}
-                        onClick={() => onQuickStatus(appt.id, "CHECKED_IN", "Paciente marcado en sede.")}
-                      >
-                        Marcar en sede
-                      </button>
-                    )}
-                    {appt.status === "CHECKED_IN" && (
-                      <button
-                        type="button"
-                        className={styles.miniBtn}
-                        disabled={busyId === appt.id}
-                        onClick={() => onQuickStatus(appt.id, "IN_PROGRESS", "Atención iniciada.")}
-                      >
-                        Iniciar atención
-                      </button>
-                    )}
-                    {appt.status === "IN_PROGRESS" && (
-                      <button
-                        type="button"
-                        className={styles.miniBtn}
-                        disabled={busyId === appt.id}
-                        onClick={() => onQuickStatus(appt.id, "COMPLETED", "Cita completada.")}
-                      >
-                        Completar
-                      </button>
-                    )}
-                    {!mayManage && (
-                      <Link className={styles.miniBtn} href={`/panel/clinica?paciente=${encodeURIComponent(appt.patientId)}`}>
-                        Abrir ficha
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className={styles.stack} style={{ gap: "0.5rem" }}>
+          {upcoming.length > 0 && (
+            <ul className={styles.eventList}>{upcoming.map((entry) => renderEntry(entry, false))}</ul>
+          )}
+          {past.length > 0 && (
+            <>
+              <h4 className={styles.subheading}>Hora finalizada ({past.length})</h4>
+              <ul className={styles.eventList}>{past.map((entry) => renderEntry(entry, true))}</ul>
+            </>
+          )}
+        </div>
       ) : (
         <div className={styles.stack} style={{ gap: "0.55rem" }}>
           <p className={styles.muted}>
@@ -556,7 +604,6 @@ function AgendaDetail({ selection, mayManage, staffProfessionalId, catalog, date
 function AppointmentStatusForm({ appointment, busy, onSave }: {
   appointment: Appointment; busy: boolean; onSave: (status: Status) => void;
 }) {
-  const [nextStatus, setNextStatus] = useState("");
   const [clock, setClock] = useState(Date.now);
   const untilStart = atLima(appointment.date, appointment.time).getTime() - clock;
   const statuses = (transitions[appointment.status] ?? []).filter((status) => status !== "NO_SHOW" || untilStart <= 0);
@@ -568,18 +615,25 @@ function AppointmentStatusForm({ appointment, busy, onSave }: {
   }, [appointment.status, untilStart]);
 
   return (
-    <form className={styles.search} onSubmit={(event) => {
-      event.preventDefault();
-      if (nextStatus) onSave(nextStatus as Status);
-    }}>
-      <label className={styles.field}>Nuevo estado
-        <select value={nextStatus} onChange={(event) => setNextStatus(event.target.value)} required>
-          <option value="">Selecciona un estado</option>
-          {statuses.map((status) => <option value={status} key={status}>{statusLabels[status]}</option>)}
-        </select>
-      </label>
-      <button className={styles.secondary} type="submit" disabled={busy || !nextStatus}>Guardar estado</button>
-    </form>
+    <div className={styles.stack}>
+      <h4 className={styles.subheading}>Marcar estado</h4>
+      <div className={styles.inlineActionBar}>
+        {statuses.length > 0 ? statuses.map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={status === "NO_SHOW" ? styles.miniBtnDanger : styles.miniBtn}
+            disabled={busy}
+            onClick={() => onSave(status)}
+          >
+            {statusLabels[status]}
+          </button>
+        )) : (
+          <p className={styles.muted}>Sin acciones disponibles para este estado.</p>
+        )}
+      </div>
+      <p className={styles.muted}>Flujo recomendado: Programado → Confirmado → Asistió / No asistió.</p>
+    </div>
   );
 }
 

@@ -56,3 +56,13 @@
 
 24 de noviembre de 2026. La retención vence al inicio de la cita o al llegar a diez minutos, lo que ocurra primero. La gestión pública de cambios termina al iniciar la cita y el enlace vence 24 horas después de su fin. La versión demo guarda la huella inicial para que editar el contacto no cambie el resultado de un reintento. La columna añadida mantiene compatibilidad con las reservas anteriores. El plazo definitivo del enlace requiere validación del consultorio. [Auditoría defensiva](../docs/security/SECURITY_AUDIT.md)
 - **Evidencia.** [Acceso clínico](../docs/requirements/clinical-access-proposal.md) · [Confirmación y pagos](../docs/database/appointment-payments-proposal.md)
+
+## Auditoría del 28 de noviembre de 2026
+
+- Mantener separado el directorio de datos de cada proceso y restringir los recorridos a fixtures locales. RENIEC se evalúa con transporte simulado.
+- Para SEC-01 se acordó un único proveedor configurado por consulta, sin redirecciones ni credenciales en URL. Para SEC-02 se acordó un modo demo explícito en producción (`DENTAL_DEMO_MODE=true`), habilitado por defecto únicamente en desarrollo y pruebas; `scripts/verify-local.mjs` y `tests/qa/run.mjs` activan ese opt-in explícito, mientras `QA-SEC02` verifica el arranque en producción sin opt-in (`401`).
+- Para `BE-01` / `BE-01-CLI` se validó unicidad de DNI transaccionalmente en `lib/patients.ts` y `lib/clinical.ts` sin agregar índices `UNIQUE` destructivos sobre datos previos.
+- Para `BE-02` se restringió la lectura de `x-forwarded-for`/`x-real-ip` en `lib/request-limit.ts` a `TRUSTED_PROXY_HEADERS=true` o `VERCEL=1`, y se alineó `GET /api/panel/citas` mediante `EFFECTIVE_STATUS_SQL`.
+- Para `QA-N02-GAP` se reintegró `<NextAppointment />` en `app/page.tsx` y se resolvieron los 3 hallazgos ARIA (`aria-allowed-role`, `aria-prohibited-attr`, `region`) junto a `role="group"` en `app/panel/agenda/page.tsx`.
+- Contingencias multiagente: ante límites de sesión/cuota en Codex, `opencode/nemotron-3.5-super-vl-free` y Google Antigravity, se conservaron todos los avances previos en sus worktrees y se completaron las tareas de forma heterogénea con Google Antigravity (`pleco-qa`, `pleco-visual` inicial) y OpenCode `opencode/big-pickle` (`pleco-backend`, `pleco-frontend`, cierre de `pleco-visual`).
+- Mantener el workflow de despliegue bajo revisión estática. La integración se limita a la rama local `pleco`, con verificación independiente final de QA cerrando `12/12` incidencias.

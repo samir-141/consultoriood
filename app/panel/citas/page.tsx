@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { professionals } from "@/config/site";
+import { atLima } from "@/lib/clinic-time";
 import {
   dateLabel,
   errorMessage,
@@ -32,6 +33,7 @@ type CitaLinkRow = {
   patientName: string;
   patientPhone: string;
   patientDni: string | null;
+  reason?: string | null;
   isAssignedToAppointmentDoctor: boolean;
   assignedDoctors: DoctorLink[];
 };
@@ -56,6 +58,8 @@ export default function CitasDoctoresPage() {
   const [assignment, setAssignment] = useState<"all" | "assigned" | "unassigned">("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [scope, setScope] = useState<"active" | "all">("active");
+  const [clock, setClock] = useState(0);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<CitasResult>();
   const [notice, setNotice] = useState("");
@@ -93,6 +97,42 @@ export default function CitasDoctoresPage() {
 
     return () => controller.abort();
   }, [staff.role, queryString, requestKey]);
+
+  useEffect(() => {
+    const initial = setTimeout(() => setClock(Date.now()), 0);
+    const timer = setInterval(() => setClock(Date.now()), 30_000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, []);
+
+  const hasEnded = (row: CitaLinkRow) =>
+    clock > 0 && atLima(row.date, row.endTime).getTime() <= clock;
+  const isRelevant = (row: CitaLinkRow) => {
+    if (["CANCELLED", "EXPIRED", "RESCHEDULED"].includes(row.status)) return false;
+    if (hasEnded(row) && ["COMPLETED", "NO_SHOW"].includes(row.status)) return false;
+    return true;
+  };
+  const visibleRows = data
+    ? data.appointments.filter((row) => scope === "all" || isRelevant(row))
+    : [];
+
+  async function markStatus(row: CitaLinkRow, status: Status, message: string) {
+    const key = `status:${row.id}`;
+    setBusyKey(key);
+    setNotice("");
+    setActionError("");
+    try {
+      await postJson("/api/panel/agenda", { action: "status", appointmentId: row.id, status });
+      setNotice(message);
+      setRevision((v) => v + 1);
+    } catch (problem) {
+      setActionError(errorMessage(problem));
+    } finally {
+      setBusyKey(null);
+    }
+  }
 
   async function toggleAssignment(action: "assign" | "unassign", patientId: string, profId: string, label: string) {
     const key = `${action}:${patientId}:${profId}`;
@@ -132,22 +172,26 @@ export default function CitasDoctoresPage() {
         <h2 id="citas-resumen-titulo">Resumen de vinculación</h2>
         <dl className={styles.metrics}>
           <div>
-            <dt>Citas listadas</dt>
-            <dd>{data?.summary.total ?? 0}</dd>
+            <dt>Citas visibles</dt>
+            <dd>{visibleRows.length}</dd>
           </div>
           <div>
             <dt>Con doctor asignado</dt>
-            <dd>{data?.summary.assigned ?? 0}</dd>
+            <dd>{visibleRows.filter((row) => row.isAssignedToAppointmentDoctor).length}</dd>
           </div>
           <div>
             <dt>Sin asignación clínica</dt>
-            <dd>{data?.summary.unassigned ?? 0}</dd>
+            <dd>{visibleRows.filter((row) => !row.isAssignedToAppointmentDoctor).length}</dd>
           </div>
         </dl>
+        <p className={styles.meta}>
+          Mostrando {visibleRows.length} de {data?.appointments.length ?? 0} citas
+          {scope === "active" ? " · solo vigentes y por cerrar" : " · incluye pasadas"}.
+        </p>
 
         <form className={styles.filtersBar} onSubmit={onSubmit}>
           <label className={styles.field}>
-            Buscar paciente, DNI, teléfono o doctor
+            Buscar paciente, DNI o tel.
             <input
               type="search"
               value={text}
@@ -176,6 +220,13 @@ export default function CitasDoctoresPage() {
               {(Object.keys(statusLabels) as Status[]).map((s) => (
                 <option key={s} value={s}>{statusLabels[s]}</option>
               ))}
+            </select>
+          </label>
+          <label className={styles.field}>
+            Vigencia
+            <select value={scope} onChange={(e) => setScope(e.target.value as "active" | "all")}>
+              <option value="active">Solo vigentes / por cerrar</option>
+              <option value="all">Todas incluyendo pasadas</option>
             </select>
           </label>
           <label className={styles.field}>
@@ -209,6 +260,7 @@ export default function CitasDoctoresPage() {
               setProfessionalId("any");
               setStatus("ALL");
               setAssignment("all");
+              setScope("active");
               setFrom("");
               setTo("");
             }}
@@ -230,24 +282,27 @@ export default function CitasDoctoresPage() {
         >
           <table className={styles.responsiveTable}>
             <caption id="citas-doctores-table-title">
-              Relación de citas, pacientes y doctores correspondientes ({data?.appointments.length ?? 0})
+              Relación de citas, pacientes y doctores correspondientes ({visibleRows.length}
+              {data && visibleRows.length !== data.appointments.length ? ` de ${data.appointments.length}` : ""})
             </caption>
             <thead>
               <tr>
-                <th scope="col" style={{ width: "20%" }}>Paciente</th>
-                <th scope="col" style={{ width: "14%" }}>Fecha y hora</th>
-                <th scope="col" style={{ width: "14%" }}>Tratamiento</th>
-                <th scope="col" style={{ width: "11%" }}>Estado</th>
-                <th scope="col" style={{ width: "14%" }}>Doctor de la cita</th>
-                <th scope="col" style={{ width: "15%" }}>Cargo clínico</th>
-                <th scope="col" style={{ width: "12%" }}>Acciones</th>
+                <th scope="col">Paciente</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Tratamiento</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Doctor</th>
+                <th scope="col">Cargo clínico</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {data?.appointments.length ? (
-                data.appointments.map((row) => {
+              {visibleRows.length ? (
+                visibleRows.map((row) => {
                   const canAssignDoctor = professionals.some((p) => p.id === row.professionalId);
                   const isBusy = busyKey?.includes(row.patientId) ?? false;
+                  const statusBusy = busyKey === `status:${row.id}`;
+                  const started = clock > 0 && atLima(row.date, row.time).getTime() <= clock;
                   return (
                     <tr key={row.id}>
                       <th scope="row">
@@ -266,6 +321,9 @@ export default function CitasDoctoresPage() {
                       </td>
                       <td>
                         <span className={styles.singleLine} title={row.serviceName}>{row.serviceName}</span>
+                        {row.reason ? (
+                          <small className={styles.muted}>Motivo: {row.reason}</small>
+                        ) : null}
                       </td>
                       <td>
                         <span className={styles.pill} data-status={row.status}>{statusLabels[row.status]}</span>
@@ -276,9 +334,9 @@ export default function CitasDoctoresPage() {
                       <td>
                         <div className={styles.stack} style={{ gap: ".35rem" }}>
                           {row.isAssignedToAppointmentDoctor ? (
-                            <span className={styles.assignedTag}>Asignado al doctor de la cita</span>
+                            <span className={styles.assignedTag}>Asignado al doctor</span>
                           ) : (
-                            <span className={styles.unassignedTag}>Sin asignación en ficha</span>
+                            <span className={styles.unassignedTag}>Sin asignar</span>
                           )}
                           {row.assignedDoctors.length > 0 && (
                             <small className={styles.muted}>
@@ -306,6 +364,46 @@ export default function CitasDoctoresPage() {
                       </td>
                       <td>
                         <div className={styles.inlineActionBar}>
+                          {row.status === "CONFIRMED" && (
+                            <button
+                              type="button"
+                              className={styles.miniBtn}
+                              disabled={statusBusy}
+                              onClick={() => void markStatus(row, "CHECKED_IN", "Paciente marcado en sede.")}
+                            >
+                              Asistió
+                            </button>
+                          )}
+                          {row.status === "CHECKED_IN" && (
+                            <button
+                              type="button"
+                              className={styles.miniBtn}
+                              disabled={statusBusy}
+                              onClick={() => void markStatus(row, "IN_PROGRESS", "Atención iniciada.")}
+                            >
+                              En atención
+                            </button>
+                          )}
+                          {row.status === "IN_PROGRESS" && (
+                            <button
+                              type="button"
+                              className={styles.miniBtn}
+                              disabled={statusBusy}
+                              onClick={() => void markStatus(row, "COMPLETED", "Cita marcada como atendida.")}
+                            >
+                              Asistió
+                            </button>
+                          )}
+                          {started && row.status === "CONFIRMED" && (
+                            <button
+                              type="button"
+                              className={styles.miniBtnDanger}
+                              disabled={statusBusy}
+                              onClick={() => void markStatus(row, "NO_SHOW", "Cita marcada como no asistida.")}
+                            >
+                              No asistió
+                            </button>
+                          )}
                           <Link
                             className={styles.miniBtn}
                             href={`/panel/pacientes?paciente=${encodeURIComponent(row.patientId)}`}
@@ -335,7 +433,11 @@ export default function CitasDoctoresPage() {
                 <tr>
                   <td colSpan={7}>
                     <span className={styles.muted}>
-                      {loading ? "Consultando registros…" : "No hay citas que coincidan con los filtros actuales."}
+                      {loading
+                        ? "Consultando registros…"
+                        : scope === "active"
+                          ? "No hay citas vigentes o por cerrar con estos filtros. Prueba con «Todas incluyendo pasadas»."
+                          : "No hay citas que coincidan con los filtros actuales."}
                     </span>
                   </td>
                 </tr>

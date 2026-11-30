@@ -2,7 +2,10 @@ import { requireUser } from "@/lib/auth";
 import { professionals } from "@/lib/catalog";
 import { limaDate, limaTime, validDate } from "@/lib/clinic-time";
 import { getDb } from "@/lib/db";
+import { isDemoEnabled } from "@/lib/demo-mode";
 import { api, HttpError } from "@/lib/http";
+
+const EFFECTIVE_STATUS_SQL = `CASE WHEN a.status = 'PENDING' AND LEAST(a.hold_expires_at, a.starts_at) <= now() THEN 'EXPIRED' ELSE a.status END`;
 
 const VALID_STATUSES = new Set([
   "PENDING",
@@ -20,12 +23,12 @@ type AppointmentLinkRow = {
   id: string;
   startsAt: Date;
   endsAt: Date;
+  reason: string | null;
   serviceId: string;
   serviceName: string;
   professionalId: string;
   professionalName: string;
   status: string;
-  expiresAt: Date | null;
   priceCents: number;
   reminder30mSentAt: Date | null;
   patientId: string;
@@ -39,6 +42,7 @@ type AppointmentLinkRow = {
 export function GET(request: Request) {
   return api(async () => {
     await requireUser(request, ["ADMIN", "RECEPCION"]);
+    const demoEnabled = isDemoEnabled();
     const params = new URL(request.url).searchParams;
     const rawQ = params.get("q") ?? "";
     if (rawQ.includes("\0")) {
@@ -51,7 +55,7 @@ export function GET(request: Request) {
       professionalIdParam &&
       professionalIdParam !== "any" &&
       !professionals.some((p) => p.id === professionalIdParam) &&
-      professionalIdParam !== "odonto-b"
+      !(demoEnabled && professionalIdParam === "odonto-b")
     ) {
       throw new HttpError(400, "Profesional inválido.");
     }
@@ -96,12 +100,12 @@ export function GET(request: Request) {
         a.id,
         a.starts_at AS "startsAt",
         a.ends_at AS "endsAt",
+        a.reason AS "reason",
         a.service_id AS "serviceId",
         a.service_name AS "serviceName",
         a.professional_id AS "professionalId",
         a.professional_name AS "professionalName",
-        a.status,
-        a.hold_expires_at AS "expiresAt",
+        ${EFFECTIVE_STATUS_SQL} AS "status",
         a.price_cents AS "priceCents",
         a.reminder_30m_sent_at AS "reminder30mSentAt",
         p.id AS "patientId",
@@ -125,7 +129,7 @@ export function GET(request: Request) {
              OR strpos(COALESCE(p.dni, a.dni, ''), $1) > 0
              OR strpos(lower(a.professional_name), lower($1)) > 0)
         AND ($2::text IS NULL OR a.professional_id = $2)
-        AND ($3::text IS NULL OR a.status = $3)
+        AND ($3::text IS NULL OR ${EFFECTIVE_STATUS_SQL} = $3)
         AND ($4::text IS NULL OR a.starts_at >= ($4 || 'T00:00:00-05:00')::timestamptz)
         AND ($5::text IS NULL OR a.starts_at < (($5::date + 1)::text || 'T00:00:00-05:00')::timestamptz)
         AND ($6 = 'all'
@@ -141,15 +145,10 @@ export function GET(request: Request) {
       LIMIT $7
     `, [q, professionalFilter, statusFilter, fromParam, toParam, assignmentParam, limit]);
 
-    const now = new Date();
     const profMap = new Map(professionals.map((pr) => [pr.id, pr.name]));
-    profMap.set("odonto-b", "Odontólogo B");
+    if (demoEnabled) profMap.set("odonto-b", "Odontólogo B");
 
     const appointments = rows.map((row) => {
-      const deadline = row.expiresAt
-        ? new Date(Math.min(row.expiresAt.getTime(), row.startsAt.getTime()))
-        : null;
-      const effectiveStatus = row.status === "PENDING" && deadline && deadline <= now ? "EXPIRED" : row.status;
       const assignedDoctors = (row.assignedProfessionalIds ?? []).map((id) => ({
         id,
         name: profMap.get(id) ?? id,
@@ -159,11 +158,13 @@ export function GET(request: Request) {
         date: limaDate(row.startsAt),
         time: limaTime(row.startsAt),
         endTime: limaTime(row.endsAt),
+        endsAtIso: row.endsAt.toISOString(),
+        reason: row.reason ?? null,
         serviceId: row.serviceId,
         serviceName: row.serviceName,
         professionalId: row.professionalId,
         professionalName: row.professionalName,
-        status: effectiveStatus,
+        status: row.status,
         priceCents: row.priceCents,
         reminder30mSentAt: row.reminder30mSentAt,
         patientId: row.patientId,

@@ -124,12 +124,16 @@
 .inputCompact:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible,
-summary:focus-visible,
+.frame summary:focus-visible,
 .button:focus-visible,
 .buttonSecondary:focus-visible,
+.buttonQuiet:focus-visible,
 .navLink:focus-visible,
 .modeTab:focus-visible,
-.stepTabBtn:focus-visible {
+.stepTabBtn:focus-visible,
+.patientPill:focus-visible,
+.odonToolBtn:focus-visible,
+.odonCodeBox:focus-visible {
   outline: 2.5px solid var(--plum-primary, #7b247f);
   outline-offset: 2px;
 }
@@ -142,13 +146,15 @@ summary:focus-visible,
   justify-content: center;
   gap: 0.45rem;
   min-height: 2.75rem;
+  max-width: 100%;
   padding: 0.55rem 1.05rem;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
   border-radius: 9999px;
   cursor: pointer;
-  white-space: nowrap;
+  text-align: center;
+  white-space: normal;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
@@ -174,8 +180,8 @@ summary:focus-visible,
 }
 
 .buttonQuiet {
-  min-height: 2.2rem;
-  padding: 0.3rem 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
   color: var(--plum-primary, #7b247f);
   background: transparent;
   border: 0;
@@ -240,6 +246,47 @@ summary:focus-visible,
   gap: 0.75rem;
 }
 
+.directoryFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.1rem;
+  min-width: 0;
+}
+
+.directoryFilters .field {
+  flex: 1 1 16rem;
+}
+
+.segmentedGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.65rem;
+  background: #ffffff;
+  border: 1px solid var(--lilac-border, #e2cce5);
+}
+
+.segBtn {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--muted, #554a59);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.segBtnActive {
+  background: var(--plum-primary, #7b247f);
+  color: #ffffff;
+}
+
 .patientDirCard {
   display: grid;
   gap: 0.65rem;
@@ -247,11 +294,14 @@ summary:focus-visible,
   border-radius: 0.85rem;
   border: 1px solid var(--lilac-border, #e2cce5);
   background: var(--lilac-tint, #f8f4f9);
+  min-width: 0;
 }
 
 .patientDirCard strong {
+  display: block;
   color: var(--plum-deep, #3b1143);
   font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 
 /* Banner del paciente y selector de los 2 modos */
@@ -305,26 +355,29 @@ summary:focus-visible,
 
 .modeTabList {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: #ffffff;
   padding: 0.25rem;
-  border-radius: 9999px;
+  border-radius: 1.25rem;
   border: 1px solid var(--lilac-border, #e2cce5);
   gap: 0.25rem;
 }
 
 .modeTab {
   position: relative;
-  min-height: 2.65rem;
-  padding: 0.45rem 1.05rem;
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
   border: 0;
   border-radius: 9999px;
   background: transparent;
   color: var(--muted, #554a59);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
-  white-space: nowrap;
+  text-align: center;
 }
 
 .modeTab[aria-selected="true"] {
@@ -497,8 +550,8 @@ summary:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.3rem;
-  padding: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 9999px;
   background: #ffffff;
   border: 1px solid var(--control-line, #d4c2d7);
@@ -510,7 +563,7 @@ summary:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.4rem;
+  min-height: 2.75rem;
   font-size: 0.9rem;
   cursor: pointer;
 }
@@ -591,8 +644,8 @@ summary:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
   border: 1px solid var(--lilac-border, #e2cce5);
   border-radius: 9999px;
   background: #ffffff;
@@ -998,7 +1051,9 @@ summary:focus-visible,
 }
 
 .disclosure > summary {
-  min-height: 2.2rem;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   cursor: pointer;
   font-weight: 700;
   color: var(--plum-primary, #7b247f);

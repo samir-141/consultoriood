@@ -8,6 +8,9 @@ export type Patient = {
   email?: string;
   dni?: string | null;
   birthDate?: string;
+  version?: number;
+  updatedAt?: string;
+  hasActiveOrAttendedAppointment?: boolean;
 };
 
 export type Consent = {
@@ -125,6 +128,47 @@ export function appointmentLabel(appointment: Appointment): string {
 
 export function patientOption(patient: Patient): string {
   return patient.phone ? `${patient.name} · ${patient.phone}` : patient.name;
+}
+
+export type PatientOption = {
+  patient: Patient;
+  value: string;
+};
+
+/**
+ * Devuelve opciones únicas por `id` y por texto visible. Si dos pacientes
+ * comparten nombre y teléfono, se diferencia con DNI o un sufijo del ID para
+ * evitar colisiones en `<datalist>` y warnings de React.
+ */
+export function patientOptions(patients: Patient[]): PatientOption[] {
+  const byId = new Map<string, Patient>();
+  for (const patient of patients) {
+    if (!byId.has(patient.id)) byId.set(patient.id, patient);
+  }
+
+  const unique = [...byId.values()];
+  const base = (patient: Patient) =>
+    patient.phone ? `${patient.name} · ${patient.phone}` : patient.name;
+  const counts = new Map<string, number>();
+  for (const patient of unique) {
+    const label = base(patient);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+
+  const used = new Set<string>();
+  return unique.map((patient) => {
+    const label = base(patient);
+    let value = label;
+    if ((counts.get(label) ?? 0) > 1) {
+      const suffix = patient.dni ? `DNI ${patient.dni}` : `ID ${patient.id.slice(0, 6)}`;
+      value = `${label} · ${suffix}`;
+    }
+    if (used.has(value)) {
+      value = `${value} · ID ${patient.id.slice(0, 6)}`;
+    }
+    used.add(value);
+    return { patient, value };
+  });
 }
 
 export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {

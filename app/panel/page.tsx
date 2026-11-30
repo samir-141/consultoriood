@@ -20,7 +20,7 @@ import {
 } from "./agenda/staff";
 import styles from "./agenda/staff.module.css";
 
-const activeQueueStatuses = new Set(["CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "COMPLETED"]);
+const activeQueueStatuses = new Set<Status>(["PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"]);
 
 function whatsappConfirmHref(appointment: Appointment) {
   const digits = (appointment.patientPhone ?? "").replace(/\D/g, "");
@@ -43,11 +43,11 @@ function minus30Label(time: string) {
 
 const quickStatusOptions: { value: "ALL" | Status; label: string }[] = [
   { value: "ALL", label: "Todos" },
-  { value: "CONFIRMED", label: "Programado / Confirmado" },
-  { value: "CHECKED_IN", label: "En sala / sede" },
+  { value: "PENDING", label: "Programado" },
+  { value: "CONFIRMED", label: "Confirmado" },
+  { value: "CHECKED_IN", label: "Asistió (en sede)" },
   { value: "IN_PROGRESS", label: "En atención" },
-  { value: "COMPLETED", label: "Completado" },
-  { value: "PENDING", label: "Retenido" },
+  { value: "COMPLETED", label: "Asistió" },
 ];
 
 export default function StaffDashboard() {
@@ -75,17 +75,18 @@ export default function StaffDashboard() {
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ date, days: "1", professionalId: staff.professionalId ?? "any" });
-    Promise.all([
+    Promise.allSettled([
       staffFetch<Agenda>("/api/panel/agenda?" + query, { signal: controller.signal }),
       staffFetch<{ patients: Patient[] }>("/api/panel/pacientes", { signal: controller.signal }),
     ])
       .then(([agendaRes, patientsRes]) => {
         if (controller.signal.aborted) return;
-        setAgenda(agendaRes);
-        setPatients(patientsRes.patients ?? []);
-      })
-      .catch((problem) => {
-        if (!controller.signal.aborted) setError(errorMessage(problem));
+        if (agendaRes.status === "fulfilled") setAgenda(agendaRes.value);
+        if (patientsRes.status === "fulfilled") setPatients(patientsRes.value.patients ?? []);
+        const problems = [agendaRes, patientsRes]
+          .filter((result): result is PromiseRejectedResult => result.status === "rejected")
+          .map((result) => errorMessage(result.reason));
+        if (problems.length > 0) setError(problems.join(" "));
       });
     return () => controller.abort();
   }, [date, staff.professionalId, attempt]);
@@ -141,10 +142,15 @@ export default function StaffDashboard() {
   }
 
   const appointments = agenda?.appointments ?? [];
+  const ended = (appointment: Appointment) =>
+    atLima(appointment.date, appointment.endTime).getTime() <= clock;
   const orderedQueue = appointments
-    .filter((appointment) => activeQueueStatuses.has(appointment.status))
+    .filter((appointment) => activeQueueStatuses.has(appointment.status) && !ended(appointment))
     .sort((first, second) => first.time.localeCompare(second.time));
-  const pending = orderedQueue.filter((appointment) => appointment.status !== "COMPLETED");
+  const overdueQueue = appointments
+    .filter((appointment) => activeQueueStatuses.has(appointment.status) && ended(appointment))
+    .sort((first, second) => first.time.localeCompare(second.time));
+  const pending = orderedQueue;
 
   const filteredAppointments = statusFilter === "ALL"
     ? appointments
@@ -184,7 +190,7 @@ export default function StaffDashboard() {
                 Recordatorio del sistema para el asistente encargado: llama o escribe al paciente 30 minutos antes para recordarle su cita y confirmar si podrá asistir.
               </p>
             </div>
-            <Link className={styles.secondary} href="/panel/mensajes">Ver cola / Bot WhatsApp</Link>
+            <Link className={styles.secondary} href="/panel/mensajes">Ver cola de mensajes</Link>
           </div>
 
           {!agenda ? (
@@ -315,14 +321,48 @@ export default function StaffDashboard() {
                     </div>
                     <div className={styles.actions}>
                       <span className={styles.pill} data-status={appointment.status}>{statusLabels[appointment.status]}</span>
+                      {appointment.status === "PENDING" && (
+                        <span className={styles.muted}>Provisional · confirma el paciente</span>
+                      )}
                       {appointment.status === "CONFIRMED" && (
                         <button
                           type="button"
                           className={styles.secondary}
                           disabled={busyId === appointment.id}
-                          onClick={() => void updateStatus(appointment.id, "CHECKED_IN", "Paciente marcado en sala.")}
+                          onClick={() => void updateStatus(appointment.id, "CHECKED_IN", "Paciente marcado en sede.")}
                         >
-                          En sede
+                          Asistió
+                        </button>
+                      )}
+                      {appointment.status === "CHECKED_IN" && (
+                        <button
+                          type="button"
+                          className={styles.miniBtn}
+                          disabled={busyId === appointment.id}
+                          onClick={() => void updateStatus(appointment.id, "IN_PROGRESS", "Atención iniciada.")}
+                        >
+                          En atención
+                        </button>
+                      )}
+                      {appointment.status === "IN_PROGRESS" && (
+                        <button
+                          type="button"
+                          className={styles.secondary}
+                          disabled={busyId === appointment.id}
+                          onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
+                        >
+                          Asistió
+                        </button>
+                      )}
+                      {appointment.status === "CONFIRMED" &&
+                        atLima(appointment.date, appointment.time).getTime() <= clock && (
+                        <button
+                          type="button"
+                          className={styles.miniBtnDanger}
+                          disabled={busyId === appointment.id}
+                          onClick={() => void updateStatus(appointment.id, "NO_SHOW", "Cita marcada como no asistida.")}
+                        >
+                          No asistió
                         </button>
                       )}
                       {staff.role !== "RECEPCION" && (staff.role === "ADMIN" || appointment.patientAssigned !== false) && (
@@ -336,6 +376,77 @@ export default function StaffDashboard() {
               </ol>
             ) : (
               <p className={styles.muted}>Todavía no hay pacientes agendados para hoy.</p>
+            )}
+
+            {overdueQueue.length > 0 && (
+              <div className={styles.overdueBlock} aria-labelledby="overdue-title">
+                <div className={styles.row}>
+                  <h3 id="overdue-title">Citas anteriores de hoy por cerrar asistencia</h3>
+                  <span className={styles.meta}>{overdueQueue.length} por cerrar</span>
+                </div>
+                <p className={styles.muted}>
+                  Su hora de atención ya terminó. Marca cómo terminó cada cita para ordenar el día.
+                </p>
+                <ul className={styles.recordList}>
+                  {overdueQueue.map((appointment) => (
+                    <li className={styles.queueRow} key={appointment.id}>
+                      <span className={styles.orderBadge}>{appointment.time}</span>
+                      <div className={styles.eventTitle}>
+                        <strong>{appointment.patientName}</strong>
+                        <small>
+                          {appointment.serviceName} · {appointment.time}–{appointment.endTime} ·{" "}
+                          {statusLabels[appointment.status]}
+                        </small>
+                      </div>
+                      <div className={styles.actions}>
+                        {appointment.status === "PENDING" && (
+                          <span className={styles.muted}>Provisional sin confirmar</span>
+                        )}
+                        {appointment.status === "CONFIRMED" && (
+                          <>
+                            <button
+                              type="button"
+                              className={styles.miniBtn}
+                              disabled={busyId === appointment.id}
+                              onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
+                            >
+                              Asistió
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.miniBtnDanger}
+                              disabled={busyId === appointment.id}
+                              onClick={() => void updateStatus(appointment.id, "NO_SHOW", "Cita marcada como no asistida.")}
+                            >
+                              No asistió
+                            </button>
+                          </>
+                        )}
+                        {appointment.status === "CHECKED_IN" && (
+                          <button
+                            type="button"
+                            className={styles.miniBtn}
+                            disabled={busyId === appointment.id}
+                            onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
+                          >
+                            Asistió
+                          </button>
+                        )}
+                        {appointment.status === "IN_PROGRESS" && (
+                          <button
+                            type="button"
+                            className={styles.miniBtn}
+                            disabled={busyId === appointment.id}
+                            onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
+                          >
+                            Asistió
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {blocks.length > 0 && (
@@ -362,7 +473,8 @@ export default function StaffDashboard() {
       </section>
 
       <div className={styles.shortcuts}>
-        {/* LISTADO DE VISTA RÁPIDA DE PACIENTES CON ESTADOS */}
+        {/* LISTADO DE VISTA RÁPIDA DE PACIENTES CON ESTADOS (solo Admin/Recepción) */}
+        {staff.role !== "ODONTOLOGO" && (
         <section className={`${styles.card} ${styles.stack}`} aria-labelledby="quick-patients-title">
           <div className={styles.row}>
             <div>
@@ -453,6 +565,7 @@ export default function StaffDashboard() {
             </>
           )}
         </section>
+        )}
 
         {/* CLÍNICA CON BOTONES RÁPIDOS */}
         {staff.role !== "RECEPCION" ? (
@@ -496,28 +609,6 @@ export default function StaffDashboard() {
             </div>
           </section>
         ) : null}
-
-        {staff.role !== "ODONTOLOGO" && (
-          <section className={`${styles.card} ${styles.stack}`}>
-            <h2>Citas y doctores</h2>
-            <p className={styles.muted}>Tabla unificada de citas, pacientes y odontólogos asignados.</p>
-            <Link className={styles.shortcutLink} href="/panel/citas">Abrir tabla de citas</Link>
-          </section>
-        )}
-        {staff.role !== "ODONTOLOGO" && (
-          <section className={`${styles.card} ${styles.stack}`}>
-            <h2>Pagos</h2>
-            <p className={styles.muted}>Registra abonos y revisa comprobantes pendientes.</p>
-            <Link className={styles.shortcutLink} href="/panel/pagos">Abrir pagos</Link>
-          </section>
-        )}
-        {staff.role !== "ODONTOLOGO" && (
-          <section className={`${styles.card} ${styles.stack}`}>
-            <h2>Mensajes</h2>
-            <p className={styles.muted}>Recordatorios y plan futuro de Bot WhatsApp con IA local.</p>
-            <Link className={styles.shortcutLink} href="/panel/mensajes">Abrir mensajes</Link>
-          </section>
-        )}
       </div>
     </div>
   );

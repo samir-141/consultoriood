@@ -50,3 +50,54 @@ GPT coordinó el run `run_eb6555b3c912`. Antigravity entregó la landing y sus i
 | Supervisión independiente | Codex `gpt-6.2-sol`, selección predeterminada de Orca para una revisión acotada de solo lectura | Run `run_eb6555b3c912`, tarea `task_9dadfa953e27`, despacho `ctx_6acc78cc1d1d`. Reportó un bloqueante de reintentos y cuatro observaciones. Se corrigieron y volvieron a comprobar al integrar. |
 
 Se reutilizaron los agentes disponibles para trabajar por módulos independientes. La coordinación conservó la integración y las pruebas como una sola responsabilidad. ImageGen integrado generó la fotografía de la portada. La ejecución no expone telemetría comparable de costo y tokens de los agentes. [Evidencia de QA](QA_REPORT.md)
+
+## Auditoría del 28 de noviembre de 2026
+
+Run Orca `run_861943961f8d`. La base común `789b52b` incorpora el [mapa](architecture-vault/Index.md) y el [diagnóstico](AUDIT_REPORT.md) sobre la aplicación de `4efafc2`.
+
+| Agente | Rama | Dispatch | Entregable |
+|---|---|---|---|
+| A00 Coordinación | pleco | Coordinador del run | Priorización, mapa, integración y dictamen |
+| A01 QA | pleco-qa | ctx_141d6ea4e4a2 | Tracker, pruebas independientes y regresión |
+| A02 Frontend | pleco-frontend | ctx_58d8696af80d | Correcciones de interacción y medición de rendimiento |
+| A03 Backend | pleco-backend | ctx_8dd8f22fe8c0 | Controles de servidor, privacidad y pruebas |
+| A04 Visual | pleco-visual | ctx_fa4c82e1c8bd | Recorrido Playwright visible, evidencia responsive y correcciones visuales |
+
+Las cuatro asignaciones usaron el agente Codex configurado por Orca. Los recibos registraron `gpt-6.2-astra` y esfuerzo `high` en las cuatro. La selección efectiva fue uniforme. La división por archivos, los datos sintéticos y los puertos independientes mantienen separados los resultados. A01 valida por separado antes de integrar.
+
+## HANDOFF-FINAL — 2026-11-28 — A00 → Equipo / Revisión de integración
+
+- Tarea: Auditoría integral, corrección multiagente y validación QA independiente (`run_861943961f8d`)
+- Resultado: COMPLETADO
+
+### Contingencias y asignación heterogénea ejecutada
+- Los despachos iniciales de Codex (`ctx_141d6ea4e4a2`, `ctx_58d8696af80d`, `ctx_8dd8f22fe8c0`, `ctx_fa4c82e1c8bd`) alcanzaron el límite de sesión y se detuvieron conservando sus avances parciales.
+- **A01 QA (`pleco-qa`):** Google Antigravity (`gemini-4-hydrogen`) en `ctx_b42ce4688c45` → `ctx_1549ca4310a0` (`4b4e5e3`) → `ctx_4630005e9d1a` (`b111453`) → `ctx_65b44a296e52` (`a52dc8c`).
+- **A03 Backend (`pleco-backend`):** OpenCode (`opencode/big-pickle`) en `ctx_02a2c77a88f5` (`18b4f62`) y `ctx_ecfacab8d6f0` (`9cbedf3`).
+- **A02 Frontend (`pleco-frontend`):** OpenCode `opencode/nemotron-3.5-super-vl-free` (`ctx_2bd9bfddf92f`) hasta agotar cuota gratuita tras diagnóstico y avances parciales; relevado por `opencode/big-pickle` (`ctx_d7e7b90926f6`, `5d1ae12`) conservando y depurando lo avanzado.
+- **A04 UI/UX (`pleco-visual`):** Google Antigravity (`ctx_32bce854775c`) capturó `before/` y `after/`, corrigió los 8 archivos CSS y ejecutó `axe-core`; al alcanzar cuota individual fue relevado por OpenCode (`opencode/big-pickle`, `ctx_f85b97cb0bef`, `11f709e`) para cerrar el overflow residual de WebKit en `/reservar` a `320×568` y redactar `VISUAL_AUDIT.md`.
+
+### Archivos integrados en `pleco`
+- Ver resumen completo en `project-management/FINAL_REPORT.md`. Se integraron sin conflictos `pleco-backend` (`9cbedf3`), `pleco-frontend` (`5d1ae12`), `pleco-visual` (`11f709e`) y `pleco-qa` (`a52dc8c`), más ajustes ARIA en `app/page.tsx`, `app/components/testimonials-carousel.tsx`, `app/panel/agenda/page.tsx`, portabilidad de `tests/e2e/audit-security-links.spec.ts:274`, consolidación de logs en `project-management/evidence/logs/` y actualización del Vault en `project-management/architecture-vault/`.
+
+### Pruebas ejecutadas (post-integración)
+- `node tests/qa/run.mjs` (en `pleco-qa` con build webpack integrado `3195d35`): **36/36 Playwright aprobadas** (`15/15` `QA`, `13/13` `qa-audit`, `5/5` `legacy-api`, `2/2` `legacy-ui`, `1/1` `legacy-auth`), `0` fallos, `0` timeouts, `0` violaciones `axe-core` en `QA-AXE-01`.
+- `npm.cmd run test:backend`: **13/13 pruebas aprobadas**.
+- `npm.cmd run verify`: **8/8 grupos aprobados**.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`: salida `0`.
+
+### Problemas pendientes / deuda documentada
+- Revisión visual humana de capturas PNG (`before/` vs `after/`), navegador Firefox en entorno con versión compatible (`firefox-1572`), repetición WebKit sobre build de producción, y decisiones de negocio/producción abiertas del consultorio (ADE-006/007/008, `DENTAL_PUBLIC_URL`, `TRUSTED_PROXY_HEADERS` / rate limit distribuido, índice único DNI tras saneamiento histórico y SHA fijo en `.github/workflows/deploy.yml`).
+
+### Siguiente paso recomendado
+- Revisión del propietario/consultorio sobre `project-management/FINAL_REPORT.md` y validaciones de negocio pendientes antes de promover `pleco` a `main`.
+
+## HANDOFF-RUN-UX — 2026-11-29T02:38Z — Codex / OpenCode / Antigravity → pleco (Coordinador)
+
+- Tarea: Ciclo UX-01 / UX-02 / UX-03 (`run_19a3c6ff5c32`): buscador de citas por DNI en `/mi-cita`, ciclo de estados `Programado → Confirmado → Asistió / No asistió`, ocultación de turnos vencidos en colas activas, versionado optimista + depuración segura de pacientes, y simplificación responsive de paneles.
+- Resultado: COMPLETADO
+
+### Distribución heterogénea y contingencias
+- **UX-01 (`codex` / `gpt-6-luna`, `ctx_eeff6bd3ac92`, `c11c7c5` → `9b06870`):** `POST /api/reservas/buscar`, transiciones directas `CONFIRMED → COMPLETED / NO_SHOW`, `patients.version` + `patients.updated_at` + `patient_revisions`, deduplicación en `hold()`, filtros en `GET /api/panel/pacientes`, `cleanup_duplicates`, `reason` y `endsAtIso` en `/api/panel/citas`.
+- **UX-02 (`opencode` `deepseek-v4.1-flash-free`, `ctx_20b82226941f` → cuota gratuita agotada → detenido preservando 13 archivos → relevo probado en `claude` `ctx_9482922a1ac6` `notSignedIn` liberado → completado por `codex` `gpt-6-luna`, `ctx_b020cee1563f`, `e557d22` → `9440ccb`):** `/mi-cita` con `AppointmentLookup.tsx`, etiquetas de estado claras en `staff.ts`, ocultación de citas terminadas en cola activa de `/panel` + sección de cierre (`Asistió`/`No asistió`), simplificación de tarjetas redundantes por rol, filtro activo y deduplicación de `<datalist>` en Clínica, eliminación de tarjeta técnica en `/panel/mensajes`, versión de ficha + botón de limpieza en `/panel/pacientes` y responsividad CSS.
+- **UX-03 (`antigravity` / `gemini-4-hydrogen`, `ctx_fc15862ddfe6`, `212416e`):** Revisión independiente y QA. Detectó y corrigió fallo FK (`23503`) en `cleanupPatients()` (`app/api/panel/pacientes/route.ts`), añadió 3 pruebas de borde en `tests/backend/ux03-edge-cases.test.mjs`, ajustó timeout de `FE-01` en `tests/qa/baseline.spec.ts` y validó `tests/qa/run.mjs` (`36/36`) + Chromium multi-viewport (`320×568`, `768×1024`, `1280×800`).
