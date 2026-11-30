@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { demoAccounts, getDb } from "./db";
 import { isDemoEnabled } from "./demo-mode";
-import { HttpError, verifyOrigin } from "./http";
+import { HttpError, secureCookieRequired, verifyOrigin } from "./http";
 import { digest, verifyPassword } from "./password";
 import { enforceLocalRequestLimit } from "./request-limit";
 
@@ -33,7 +33,7 @@ function tokenFrom(request: Request) {
 }
 
 function cookie(request: Request, token: string, maxAge: number) {
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  const secure = secureCookieRequired(request) ? "; Secure" : "";
   return cookieName + "=" + token + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" + maxAge + secure;
 }
 

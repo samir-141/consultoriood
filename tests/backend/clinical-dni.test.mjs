@@ -38,7 +38,7 @@ test("BE-01: historia clínica no asigna un DNI ya usado por otro paciente", asy
     origin + "/api/panel/clinica/paciente-demo-1/history",
     {
       method: "POST",
-      headers: { cookie, "content-type": "application/json" },
+      headers: { cookie, origin, "content-type": "application/json" },
       body: JSON.stringify({ action: "history", history: { filiation: { dni } } }),
     },
   ), "paciente-demo-1");

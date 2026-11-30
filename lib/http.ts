@@ -37,12 +37,43 @@ export async function api(handler: () => Promise<Response>) {
   }
 }
 
+export function trustedProxyHeaders() {
+  return process.env.TRUSTED_PROXY_HEADERS === "true" || process.env.VERCEL === "1";
+}
+
+// La cabecera Secure solo puede omitirse en desarrollo local servido por HTTP.
+// En producción la cookie siempre viaja con Secure, aunque TLS termine en un
+// proxy y la petición interna llegue como http:// (SEC-04).
+export function secureCookieRequired(request: Request) {
+  if (process.env.NODE_ENV === "production") return true;
+  const url = new URL(request.url);
+  const forwarded = trustedProxyHeaders()
+    ? request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase()
+    : null;
+  const protocol = forwarded === "https" || forwarded === "http" ? forwarded : url.protocol.replace(":", "");
+  if (protocol === "https") return true;
+  const hostname = url.hostname.toLowerCase();
+  return !(hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]");
+}
+
+// En métodos mutantes exige Origin del mismo origen o, en su defecto,
+// Sec-Fetch-Site: same-origin (SEC-10).
 export function verifyOrigin(request: Request) {
   const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
   const url = new URL(request.url);
   const host = request.headers.get("host");
-  if (request.headers.get("sec-fetch-site") === "cross-site" ||
-      (origin && origin !== url.origin && (!host || origin !== url.protocol + "//" + host.toLowerCase()))) {
+  if (site === "cross-site") {
+    throw new HttpError(403, "Origen de la solicitud no permitido.");
+  }
+  if (origin) {
+    if (origin !== url.origin && (!host || origin !== url.protocol + "//" + host.toLowerCase())) {
+      throw new HttpError(403, "Origen de la solicitud no permitido.");
+    }
+    return;
+  }
+  if (request.method === "GET" || request.method === "HEAD") return;
+  if (site !== "same-origin") {
     throw new HttpError(403, "Origen de la solicitud no permitido.");
   }
 }
