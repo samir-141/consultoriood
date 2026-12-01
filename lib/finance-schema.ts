@@ -56,11 +56,14 @@ const defaults: Record<string, readonly FinancePermission[]> = {
 };
 
 export async function seedFinance(sql: Sql) {
+  const defaultLocation=await sql.query(`SELECT 1 FROM clinic_locations WHERE is_default=true LIMIT 1`);
+  let hasDefault=defaultLocation.rows.length>0;
   for (const [index, location] of clinics.entries()) {
     await sql.query(
-      `INSERT INTO clinic_locations(id,name,address,phone,is_default,sort_order) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`,
-      [location.id, location.name, location.address, clinic.phone, index === 0, (index + 1) * 10],
+      `INSERT INTO clinic_locations(id,name,address,phone,is_default,sort_order) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+      [location.id, location.name, location.address, clinic.phone, index === 0 && !hasDefault, (index + 1) * 10],
     );
+    if(index===0)hasDefault=true;
   }
   const categories: Array<[string, string, string, number]> = [
     ["ingreso-consulta-tratamiento", "INGRESO", "Consulta y tratamiento", 10],

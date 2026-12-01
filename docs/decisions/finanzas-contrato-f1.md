@@ -9,7 +9,7 @@ F1 agrega configuración financiera sin cambiar `manual_payments` ni `manual_pay
 - `financial_categories`: `id`, `type` (`INGRESO | EGRESO`), `name`, `active`, `isSystem`, `sortOrder` y metadatos. Hay nueve categorías de sistema iniciales; sus nombres y estado se pueden editar. Nunca se borran físicamente.
 - `role_permissions`: permiso habilitado por `ADMIN | RECEPCION | ODONTOLOGO`. Claves: `finance.read`, `finance.manage`, `expense.manage`, `payroll.read`, `commission.read`, `locations.manage`, `accounts.manage`. ADMIN siempre tiene todos, aunque filas se alteren; su configuración es ineditable. Semillas no pisan cambios. Por defecto RECEPCION solo tiene `finance.read`; ODONTOLOGO tiene `finance.read` y `commission.read`, sin acceso de nómina.
 - `user_locations`: asignación de sedes por usuario. ADMIN ve todas; otros usuarios solo ven las asignadas. Una lista vacía significa ninguna sede.
-- `finance_audit_log`: alta, edición y desactivación guardan actor, fecha, entidad, acción y campos cambiados. Las bajas son lógicas (`active=false`).
+- `finance_audit_log`: alta, edición y desactivación guardan actor, fecha, entidad, acción y campos cambiados; las claves de `changes` usan camelCase. Las bajas son lógicas (`active=false`).
 
 ## API del panel
 

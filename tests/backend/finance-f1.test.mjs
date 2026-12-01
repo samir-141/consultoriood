@@ -24,6 +24,10 @@ test("F1: semillas financieras idempotentes, editables y con una sola sede por d
   const locations = await db.query("SELECT count(*)::int AS count FROM clinic_locations"); assert.equal(locations.rows[0].count, 1);
   const categories = await db.query("SELECT count(*)::int AS count FROM financial_categories"); assert.equal(categories.rows[0].count, 9);
   const changed = await db.query("SELECT name FROM financial_categories WHERE id='ingreso-producto'"); assert.equal(changed.rows[0].name, "Ingreso personalizado");
+  const {clinics}=await import("../../config/site.ts"); const originalId=clinics[0].id; clinics[0].id="huamanga-renombrada";
+  try { await seedFinance(db); } finally { clinics[0].id=originalId; }
+  const defaults=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.deepEqual(defaults.rows.map(row=>row.id),["huamanga"]);
+  const renamed=await db.query("SELECT is_default FROM clinic_locations WHERE id='huamanga-renombrada'"); assert.equal(renamed.rows[0].is_default,false);
 });
 
 test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN", async t => {
@@ -87,7 +91,15 @@ test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asigna
   assert.equal((await locationRoute.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-b",receptionist),{params:Promise.resolve({id:"sede-b"})})).status,403);
   assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/no-existe",admin),{params:Promise.resolve({id:"no-existe"})})).status,404);
   assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/cuenta-b",receptionist),{params:Promise.resolve({id:"cuenta-b"})})).status,403);
-  assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK"}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
+  assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK",sortOrder:30}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
+  const accountHistory=await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/cuenta-b",admin),{params:Promise.resolve({id:"cuenta-b"})});
+  const changes=(await accountHistory.json()).history.find(row=>row.action==="updated").changes;
+  assert.equal(changes.sortOrder,30); assert.equal(Object.hasOwn(changes,"sort_order"),false);
+  const {DELETE:deleteCategory}=await import("../../app/api/panel/finanzas/categorias/[id]/route.ts");
+  const categoryResponse=await deleteCategory(req("DELETE","/api/panel/finanzas/categorias/egreso-sueldos",admin),{params:Promise.resolve({id:"egreso-sueldos"})});
+  assert.equal(categoryResponse.status,200); const category=(await categoryResponse.json()).category;
+  assert.equal(category.isSystem,true); assert.equal(category.active,false);
+  const persisted=await db.query("SELECT active,is_system FROM financial_categories WHERE id='egreso-sueldos'"); assert.deepEqual(persisted.rows[0],{active:false,is_system:true});
   const assignments=await import("../../app/api/panel/finanzas/permisos/usuarios/[id]/sedes/route.ts");
   assert.equal((await assignments.GET(req("GET","/api/panel/finanzas/permisos/usuarios/unknown/sedes",admin),{params:Promise.resolve({id:"unknown"})})).status,404);
   const adminLocations=await assignments.GET(req("GET","/api/panel/finanzas/permisos/usuarios/demo-admin/sedes",admin),{params:Promise.resolve({id:"demo-admin"})});
@@ -106,7 +118,7 @@ test("F1 revisión: sede por defecto solo se desactiva transfiriendo el default"
   assert.equal(moved.status,200);
   const defaults=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.deepEqual(defaults.rows.map(row=>row.id),["sede-reemplazo"]);
   const oldAudit=await db.query("SELECT changes FROM finance_audit_log WHERE entity_type='location' AND entity_id='huamanga' ORDER BY changed_at DESC LIMIT 1");
-  assert.equal(oldAudit.rows[0].changes.is_default,false);
+  assert.equal(oldAudit.rows[0].changes.isDefault,false);
 });
 
 test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", async t => {
