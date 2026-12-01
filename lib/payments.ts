@@ -10,7 +10,7 @@ import { oneOf, optionalId, optionalText, requiredId, requiredText } from "@/lib
 type Staff = Awaited<ReturnType<typeof requireUser>>;
 type PaymentStatus = "PENDING" | "CONFIRMED" | "REJECTED" | "REFUNDED";
 type Payment = {
-  id: string; patientId: string; patientName: string; appointmentId: string | null; planId: string | null;
+  id: string; patientId: string; patientName: string; enteredBy?:string; appointmentId: string | null; planId: string | null;
   amountCents: number; method: string; reference: string; status: PaymentStatus;
   proofName: string | null; createdAt: Date; reason: string; conceptType?:string; conceptLabel?:string; locationId?:string|null; accountId?:string|null;
 };
@@ -21,7 +21,7 @@ type BalanceRow = Amounts & {
 
 const reviewActions = ["register", "approve", "reject", "refund"] as const;
 const paymentProjection = `
-  m.id, m.patient_id AS "patientId", p.name AS "patientName", m.appointment_id AS "appointmentId",
+  m.id, m.patient_id AS "patientId", p.name AS "patientName",m.entered_by AS "enteredBy", m.appointment_id AS "appointmentId",
   m.plan_id AS "planId", m.amount_cents AS "amountCents", m.method, m.reference, m.status,
   m.proof_name AS "proofName", m.created_at AS "createdAt", m.reason
 `;
@@ -161,6 +161,7 @@ async function reviewPayment(
   if (!payment) throw new HttpError(404, "No se encontró el pago.");
 
   if(visible!==null&&payment.locationId!=null&&!visible.includes(payment.locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
+  if(action==="approve"&&user.role!=="ADMIN"&&payment.enteredBy===user.id)throw new HttpError(403,"Quien registra un cobro no puede aprobarlo.");
   const { rows: existing } = await tx.query<{ reason: string }>(`
     SELECT reason FROM manual_payment_events WHERE payment_id = $1 AND status = $2
   `, [id, destination]);
