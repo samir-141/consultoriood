@@ -13,6 +13,7 @@ type Payment = {
   id: string; patientId: string; patientName: string; enteredBy?:string; appointmentId: string | null; planId: string | null;
   amountCents: number; method: string; reference: string; status: PaymentStatus;
   proofName: string | null; createdAt: Date; reason: string; conceptType?:string; conceptLabel?:string; locationId?:string|null; accountId?:string|null;
+  reviewedAt?:Date|null; reviewerName?:string|null;
 };
 type Amounts = { totalCents: string; paidCents: string };
 type BalanceRow = Amounts & {
@@ -34,21 +35,23 @@ export async function readPayments(request: Request) {
   const db = await getDb();
   return db.transaction(async (tx) => {
     const oldPayments = visible===null?await tx.query<Payment>(`
-      SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId",
+      SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId",ev.created_at AS "reviewedAt",u.name AS "reviewerName",
         CASE WHEN m.appointment_id IS NOT NULL THEN 'APPOINTMENT' WHEN m.plan_id IS NOT NULL THEN 'PLAN' ELSE 'OTHER' END AS "conceptType",
         '' AS "conceptLabel"
       FROM manual_payments m JOIN patients p ON p.id = m.patient_id
       LEFT JOIN LATERAL(SELECT location_id,account_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
+      LEFT JOIN LATERAL(SELECT actor_id,created_at FROM manual_payment_events WHERE payment_id=m.id AND status='CONFIRMED' ORDER BY created_at DESC LIMIT 1)ev ON true LEFT JOIN users u ON u.id=ev.actor_id
       WHERE ($1::text IS NULL OR m.patient_id = $1) ORDER BY m.created_at DESC, m.id LIMIT 300
     `,[patientId]):await tx.query<Payment>(`
-      SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId",
+      SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId",ev.created_at AS "reviewedAt",u.name AS "reviewerName",
         CASE WHEN m.appointment_id IS NOT NULL THEN 'APPOINTMENT' WHEN m.plan_id IS NOT NULL THEN 'PLAN' ELSE 'OTHER' END AS "conceptType",
         '' AS "conceptLabel"
       FROM manual_payments m JOIN patients p ON p.id = m.patient_id
       LEFT JOIN LATERAL(SELECT location_id,account_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
+      LEFT JOIN LATERAL(SELECT actor_id,created_at FROM manual_payment_events WHERE payment_id=m.id AND status='CONFIRMED' ORDER BY created_at DESC LIMIT 1)ev ON true LEFT JOIN users u ON u.id=ev.actor_id
       WHERE ($1::text IS NULL OR m.patient_id = $1) AND a.location_id=ANY($2::text[]) ORDER BY m.created_at DESC,m.id LIMIT 300
     `,[patientId,visible]);
-    const newPayments=visible===null?await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) AND c.location_id=ANY($2::text[]) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId,visible]);
+    const newPayments=visible===null?await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId",ev.created_at AS "reviewedAt",u.name AS "reviewerName" FROM collection_payments c JOIN patients p ON p.id=c.patient_id LEFT JOIN LATERAL(SELECT actor_id,created_at FROM collection_payment_events WHERE payment_id=c.id AND status='CONFIRMED' ORDER BY created_at DESC LIMIT 1)ev ON true LEFT JOIN users u ON u.id=ev.actor_id WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId",ev.created_at AS "reviewedAt",u.name AS "reviewerName" FROM collection_payments c JOIN patients p ON p.id=c.patient_id LEFT JOIN LATERAL(SELECT actor_id,created_at FROM collection_payment_events WHERE payment_id=c.id AND status='CONFIRMED' ORDER BY created_at DESC LIMIT 1)ev ON true LEFT JOIN users u ON u.id=ev.actor_id WHERE($1::text IS NULL OR c.patient_id=$1) AND c.location_id=ANY($2::text[]) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId,visible]);
     const payments=[...oldPayments.rows,...newPayments.rows].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()).slice(0,300);
     const { rows: amounts } = await tx.query<BalanceRow>(`
       WITH charged_items AS (
@@ -87,10 +90,8 @@ export async function readPayments(request: Request) {
       LEFT JOIN posted_totals pay ON pay.target = c.id AND pay.kind = c.kind
       WHERE ($1::text IS NULL OR c.patient_id = $1) AND ($2::text IS NULL OR (c.kind='APPOINTMENT' AND c.id=$2))
         AND ($3::text IS NULL OR (c.kind='PLAN' AND c.id=$3))
-        AND ($4::text[] IS NULL OR EXISTS(SELECT 1 FROM collection_payments cp WHERE cp.location_id=ANY($4::text[]) AND ((c.kind='APPOINTMENT' AND cp.appointment_id=c.id) OR (c.kind='PLAN' AND cp.plan_id=c.id)))
-          OR EXISTS(SELECT 1 FROM manual_payments mp JOIN legacy_payment_assignments la ON la.payment_id=mp.id WHERE la.location_id=ANY($4::text[]) AND ((c.kind='APPOINTMENT' AND mp.appointment_id=c.id) OR (c.kind='PLAN' AND mp.plan_id=c.id))))
         ORDER BY c.sort_date DESC, c.id LIMIT 300
-    `, [patientId,appointmentId,planId,visible]);
+    `, [patientId,appointmentId,planId]);
     const balances = amounts.map((row) => {
       const totalCents = Number(row.totalCents);
       const paidCents = Number(row.paidCents);
@@ -160,7 +161,7 @@ async function reviewPayment(
   const payment = rows[0];
   if (!payment) throw new HttpError(404, "No se encontró el pago.");
 
-  if(visible!==null&&payment.locationId!=null&&!visible.includes(payment.locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
+  if(visible!==null&&(payment.locationId==null||!visible.includes(payment.locationId)))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
   if(action==="approve"&&user.role!=="ADMIN"&&payment.enteredBy===user.id)throw new HttpError(403,"Quien registra un cobro no puede aprobarlo.");
   const { rows: existing } = await tx.query<{ reason: string }>(`
     SELECT reason FROM manual_payment_events WHERE payment_id = $1 AND status = $2

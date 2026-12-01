@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Transaction } from "@electric-sql/pglite";
 import { getDb } from "@/lib/db";
-import { HttpError, readJson } from "@/lib/http";
+import { HttpError, readJson, verifyOrigin } from "@/lib/http";
 import { privateJson } from "@/lib/clinical-files";
 import { integerBetween, optionalId, optionalText, requiredId, requiredText } from "@/lib/clinical-validation";
 import { requirePermission, requireUser } from "@/lib/auth";
@@ -9,12 +9,13 @@ import { getUserLocations } from "@/lib/finance-store";
 import { readPaymentBody, readPaymentProof, type PrivateFile } from "@/lib/clinical-files";
 
 type Staff = Awaited<ReturnType<typeof requireUser>>;
-type Collection = { id:string;patientId:string;patientName:string;enteredBy:string;appointmentId:string|null;planId:string|null;conceptType:string;conceptLabel:string;locationId:string;accountId:string;methodId:string;amountCents:number;reference:string;status:"PENDING"|"CONFIRMED"|"REJECTED"|"REFUNDED";reason:string;createdAt:Date;proofName:string|null };
-const projection = `c.id,c.patient_id AS "patientId",p.name AS "patientName",c.entered_by AS "enteredBy",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId",c.method_id AS "methodId",c.amount_cents AS "amountCents",c.reference,c.status,c.reason,c.created_at AS "createdAt",c.proof_name AS "proofName"`;
+type Collection = { id:string;patientId:string;patientName:string;enteredBy:string;appointmentId:string|null;planId:string|null;conceptType:string;conceptLabel:string;locationId:string;accountId:string;methodId:string;amountCents:number;reference:string;status:"PENDING"|"CONFIRMED"|"REJECTED"|"REFUNDED";reason:string;createdAt:Date;reviewedAt:Date|null;reviewerName:string|null;proofName:string|null };
+const projection = `c.id,c.patient_id AS "patientId",p.name AS "patientName",c.entered_by AS "enteredBy",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId",c.method_id AS "methodId",c.amount_cents AS "amountCents",c.reference,c.status,c.reason,c.created_at AS "createdAt",ev.created_at AS "reviewedAt",u.name AS "reviewerName",c.proof_name AS "proofName"`;
+const eventJoin = `LEFT JOIN LATERAL(SELECT actor_id,created_at FROM collection_payment_events WHERE payment_id=c.id AND status='CONFIRMED' ORDER BY created_at DESC LIMIT 1) ev ON true LEFT JOIN users u ON u.id=ev.actor_id`;
 const methodSelect = `id,name,kind,reference_required AS "referenceRequired",proof_required AS "proofRequired",default_account_id AS "defaultAccountId",active,sort_order AS "sortOrder"`;
 
 export async function listCollectionOptions(request:Request) {
-  const user=await requirePermission(request,"finance.read"), visible=user.role==="ADMIN"?null:await getUserLocations(user.id), db=await getDb();
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id), db=await getDb();
   const [methods,accounts,locations]=await Promise.all([
     db.query<Record<string,unknown>>(`SELECT ${methodSelect} FROM payment_methods WHERE active=true ORDER BY sort_order,id`),
     visible===null?db.query<{id:string;locationId:string;name:string;type:string;currency:string}>(`SELECT id,location_id AS "locationId",name,type,currency FROM financial_accounts WHERE active=true ORDER BY sort_order,id`):db.query<{id:string;locationId:string;name:string;type:string;currency:string}>(`SELECT id,location_id AS "locationId",name,type,currency FROM financial_accounts WHERE active=true AND location_id=ANY($1::text[]) ORDER BY sort_order,id`,[visible]),
@@ -66,10 +67,10 @@ async function register(tx:Transaction,user:Staff,body:Record<string,unknown>,pr
   if(visible!==null&&!visible.includes(locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
   const otherLabel=String(conceptType)==="OTHER"?requiredText(body.conceptLabel,"el detalle del concepto",160):null;
   const reference=optionalText(body.reference,"la referencia",120),referenceKey=reference.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
-  const replay=await tx.query<Collection&{proofHash:string|null}>(`SELECT ${projection},c.proof_hash AS "proofHash" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.idempotency_key=$1`,[idempotencyKey]);
+  const replay=await tx.query<Collection&{proofHash:string|null}>(`SELECT ${projection},c.proof_hash AS "proofHash" FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE c.idempotency_key=$1`,[idempotencyKey]);
   if(replay.rows[0]){
     const {proofHash:storedProofHash,...payment}=replay.rows[0];
-    if(payment.patientId!==patientId||payment.locationId!==locationId||payment.accountId!==accountId||payment.methodId!==methodId||payment.amountCents!==amountCents||payment.conceptType!==conceptType||(otherLabel!==null&&payment.conceptLabel!==otherLabel)||payment.appointmentId!==appointmentId||payment.planId!==planId||payment.reference!==reference||storedProofHash!==proofHash)throw new HttpError(409,"La clave ya se usÃ³ con datos distintos.");
+    if(payment.patientId!==patientId||payment.locationId!==locationId||payment.accountId!==accountId||payment.methodId!==methodId||payment.amountCents!==amountCents||payment.conceptType!==conceptType||(otherLabel!==null&&payment.conceptLabel!==otherLabel)||payment.appointmentId!==appointmentId||payment.planId!==planId||payment.reference!==reference||storedProofHash!==proofHash)throw new HttpError(409,"La clave ya se usó con datos distintos.");
     return privateJson({payment});
   }
   const loc=await tx.query(`SELECT 1 FROM clinic_locations WHERE id=$1 AND active=true`,[locationId]); if(!loc.rows.length)throw new HttpError(404,"La sede no existe o está inactiva.");
@@ -78,26 +79,21 @@ async function register(tx:Transaction,user:Staff,body:Record<string,unknown>,pr
   const method=await tx.query<{referenceRequired:boolean;proofRequired:boolean;name:string;kind:string}>(`SELECT name,kind,reference_required AS "referenceRequired",proof_required AS "proofRequired" FROM payment_methods WHERE id=$1 AND active=true`,[methodId]);if(!method.rows[0])throw new HttpError(400,"El medio de pago no está disponible.");
   if((method.rows[0].referenceRequired||method.rows[0].kind==="DIGITAL")&&!reference)throw new HttpError(400,"Este medio de pago requiere referencia."); if(method.rows[0].proofRequired&&!proof)throw new HttpError(400,"Este medio requiere comprobante.");
   if(referenceKey&&["YAPE","PLIN","TRANSFERENCIA"].includes(methodId.toUpperCase())){
-    const duplicate=await tx.query(`SELECT 1 FROM manual_payments WHERE method=$1 AND reference_key=$2`,[methodId.toUpperCase(),referenceKey]);if(duplicate.rows.length)throw new HttpError(409,"La referencia ya fue registrada en el historial de pagos.");
+    const duplicate=await tx.query(`SELECT 1 FROM manual_payments WHERE method=$1 AND reference_key=$2 UNION ALL SELECT 1 FROM collection_payments WHERE upper(method_id)=$1 AND reference_key=$2 AND status<>'REJECTED' LIMIT 1`,[methodId.toUpperCase(),referenceKey]);if(duplicate.rows.length)throw new HttpError(409,"La referencia ya fue registrada en otro cobro.");
   }
   const target=await validateTarget(tx,patientId,String(conceptType),appointmentId,planId);
   const label=String(conceptType)==="OTHER"?otherLabel!:target!.label;
-  const existing=await tx.query<Collection&{proofHash:string|null}>(`SELECT ${projection},c.proof_hash AS "proofHash" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.idempotency_key=$1`,[idempotencyKey]);
-  if(existing.rows[0]){
-    const {proofHash:storedProofHash,...r}=existing.rows[0];if(r.patientId!==patientId||r.locationId!==locationId||r.accountId!==accountId||r.methodId!==methodId||r.amountCents!==amountCents||r.conceptType!==conceptType||r.conceptLabel!==label||r.appointmentId!==appointmentId||r.planId!==planId||r.reference!==reference||storedProofHash!==proofHash)throw new HttpError(409,"La clave ya se usó con datos distintos.");
-    return privateJson({payment:r});
-  }
   const id=randomUUID();
   const inserted=await tx.query<{id:string}>(`INSERT INTO collection_payments(id,patient_id,entered_by,appointment_id,plan_id,concept_type,concept_label,location_id,account_id,method_id,amount_cents,reference,reference_key,idempotency_key,proof_name,proof_mime,proof_content,proof_hash)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,[id,patientId,user.id,appointmentId,planId,conceptType,label,locationId,accountId,methodId,amountCents,reference,referenceKey,idempotencyKey,proof?.name??null,proof?.mime??null,proof?.content??null,proofHash]);
   await addEvent(tx,id,user,"PENDING",""); await audit(tx,"collection_payment",id,"created",user.id,{patientId,conceptType,conceptLabel:label,locationId,accountId,methodId,amountCents});
-  return privateJson({payment:(await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.id=$1`,[inserted.rows[0].id])).rows[0]},201);
+  return privateJson({payment:(await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE c.id=$1`,[inserted.rows[0].id])).rows[0]},201);
 }
 
 async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visible:string[]|null) {
   const id=requiredId(body.id,"el cobro"),action=body.action;if(!["approve","reject","refund"].includes(String(action)))throw new HttpError(400,"Revisa la acción.");if(action==="refund"&&user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede reembolsar.");
   const reason=action==="approve"?optionalText(body.reason,"el motivo",500):requiredText(body.reason,"el motivo",500),destination=({approve:"CONFIRMED",reject:"REJECTED",refund:"REFUNDED"} as const)[action as "approve"|"reject"|"refund"];
-  const {rows}=await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.id=$1 FOR UPDATE OF c`,[id]);const payment=rows[0];if(!payment)throw new HttpError(404,"No se encontró el cobro.");if(visible!==null&&!visible.includes(payment.locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
+  const {rows}=await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE c.id=$1 FOR UPDATE OF c`,[id]);const payment=rows[0];if(!payment)throw new HttpError(404,"No se encontró el cobro.");if(visible!==null&&!visible.includes(payment.locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
   if(action==="approve"&&user.role!=="ADMIN"&&payment.enteredBy===user.id)throw new HttpError(403,"Quien registra un cobro no puede aprobarlo.");
   if(action==="approve"&&payment.status==="REFUNDED")throw new HttpError(409,"Un cobro reembolsado no se puede volver a aprobar.");
   const prior=await tx.query<{reason:string}>(`SELECT reason FROM collection_payment_events WHERE payment_id=$1 AND status=$2`,[id,destination]);if(prior.rows[0]){if(prior.rows[0].reason!==reason)throw new HttpError(409,"La operación ya se registró con otro motivo.");return privateJson({payment:{...payment,status:destination,reason}});}
@@ -116,26 +112,32 @@ async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visi
   if(action==="refund")await appendMovement(tx,"COLLECTION_PAYMENT",id,"refund","OUT",payment.amountCents,payment.locationId,payment.accountId,user.id,`Reembolso: ${reason}`);
   await tx.query(`UPDATE collection_payments SET status=$2,reason=$3,updated_at=now() WHERE id=$1`,[id,destination,reason]);
   await audit(tx,"collection_payment",id,destination.toLowerCase(),user.id,{reason,amountCents:payment.amountCents});
-  return privateJson({payment:{...payment,status:destination,reason}});
+  const updated=(await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE c.id=$1`,[id])).rows[0];
+  return privateJson({payment:updated});
 }
 
 export async function listCollections(request:Request) {
-  const user=await requirePermission(request,"finance.read"),visible=user.role==="ADMIN"?null:await getUserLocations(user.id),patientId=optionalId(new URL(request.url).searchParams.get("patientId"),"el paciente"),db=await getDb();
-  const rows=visible===null?await db.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await db.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.location_id=ANY($1::text[]) AND($2::text IS NULL OR c.patient_id=$2) ORDER BY c.created_at DESC,c.id LIMIT 300`,[visible,patientId]);
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id),patientId=optionalId(new URL(request.url).searchParams.get("patientId"),"el paciente"),db=await getDb();
+  const rows=visible===null?await db.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await db.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE c.location_id=ANY($1::text[]) AND($2::text IS NULL OR c.patient_id=$2) ORDER BY c.created_at DESC,c.id LIMIT 300`,[visible,patientId]);
   return privateJson({payments:rows.rows});
 }
 export async function writeCollection(request:Request) {
-  await requireUser(request);
+  await requireUser(request,["ADMIN","RECEPCION"]);
+  const actionHeader=request.headers.get("x-payment-action");
+  verifyOrigin(request);
+  if(actionHeader==="register")await requirePermission(request,"payments.collect");else if(["approve","reject","refund"].includes(actionHeader??""))await requirePermission(request,"payments.review");else throw new HttpError(400,"Indica la acción del cobro antes de enviar los datos.");
   const body=await readPaymentBody(request),action=body.action;
+  if(actionHeader&&actionHeader!==action)throw new HttpError(400,"La acción no coincide con la solicitud.");
   if(action==="register"){
     const user=await requirePermission(request,"payments.collect"),proof=readPaymentProof(body),proofHash=proof?createHash("sha256").update(proof.content).digest("hex"):null,visible=user.role==="ADMIN"?null:await getUserLocations(user.id),db=await getDb();
     return db.transaction(tx=>register(tx,user,body,proof,proofHash,visible));
   }
+  if(!["approve","reject","refund"].includes(String(action)))throw new HttpError(400,"Revisa la acción del cobro.");
   const reviewer=await requirePermission(request,"payments.review"),visible=reviewer.role==="ADMIN"?null:await getUserLocations(reviewer.id),db=await getDb();return db.transaction(tx=>review(tx,reviewer,body,visible));
 }
 
 export async function configurePaymentMethod(request:Request,methodId?:string) {
-  const user=await requirePermission(request,"finance.manage"),body=await readJson(request),db=await getDb();
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.manage");const body=await readJson(request),db=await getDb();
   const allowed=["id","name","kind","referenceRequired","proofRequired","defaultAccountId","active","sortOrder"];
   if(Object.keys(body).some(k=>!allowed.includes(k)))throw new HttpError(400,"Hay campos no admitidos.");
   if(methodId){
@@ -150,7 +152,7 @@ export async function configurePaymentMethod(request:Request,methodId?:string) {
 }
 
 export async function reconcileLegacyPayments(request:Request) {
-  const user=await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");
   const db=await getDb();
   const rows=await db.query(`SELECT m.id,m.patient_id AS "patientId",p.name AS "patientName",m.amount_cents AS "amountCents",m.method,m.reference,m.status,m.created_at AS "createdAt",a.location_id AS "locationId",a.account_id AS "accountId",a.assigned_at AS "assignedAt"
     FROM manual_payments m JOIN patients p ON p.id=m.patient_id LEFT JOIN LATERAL(SELECT id,location_id,account_id,assigned_at FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
@@ -158,7 +160,7 @@ export async function reconcileLegacyPayments(request:Request) {
   return privateJson({payments:rows.rows});
 }
 export async function assignLegacyPayment(request:Request) {
-  const user=await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");const body=await readJson(request),paymentId=requiredId(body.paymentId,"el cobro"),locationId=requiredId(body.locationId,"la sede"),accountId=requiredId(body.accountId,"la cuenta"),idempotencyKey=requiredText(body.idempotencyKey,"la clave de idempotencia",120),db=await getDb();
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");const body=await readJson(request),paymentId=requiredId(body.paymentId,"el cobro"),locationId=requiredId(body.locationId,"la sede"),accountId=requiredId(body.accountId,"la cuenta"),idempotencyKey=requiredText(body.idempotencyKey,"la clave de idempotencia",120),db=await getDb();
   return db.transaction(async tx=>{
     const payment=await tx.query<{status:string}>(`SELECT status FROM manual_payments WHERE id=$1 FOR UPDATE`,[paymentId]);if(!payment.rows[0])throw new HttpError(404,"No se encontró el cobro histórico.");
     const prior=await tx.query<{id:string;paymentId:string;locationId:string;accountId:string}>(`SELECT id,payment_id AS "paymentId",location_id AS "locationId",account_id AS "accountId" FROM legacy_payment_assignments WHERE idempotency_key=$1`,[idempotencyKey]);

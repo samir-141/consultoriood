@@ -83,6 +83,17 @@ export const collectionSchema = `
   DROP TRIGGER IF EXISTS collection_payments_guard_update ON collection_payments;
   CREATE TRIGGER collection_payments_guard_update BEFORE UPDATE ON collection_payments
     FOR EACH ROW EXECUTE FUNCTION protect_collection_payment_update();
+  CREATE OR REPLACE FUNCTION protect_collection_payment_insert() RETURNS trigger AS $$
+  BEGIN
+    IF NEW.status <> 'PENDING' THEN
+      RAISE EXCEPTION 'Collection payment must be inserted pending' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+  END;
+  $$ LANGUAGE plpgsql;
+  DROP TRIGGER IF EXISTS collection_payments_guard_insert ON collection_payments;
+  CREATE TRIGGER collection_payments_guard_insert BEFORE INSERT ON collection_payments
+    FOR EACH ROW EXECUTE FUNCTION protect_collection_payment_insert();
   CREATE OR REPLACE TRIGGER collection_payments_no_delete BEFORE DELETE ON collection_payments
     FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
   CREATE OR REPLACE TRIGGER finance_movement_links_append_only BEFORE UPDATE OR DELETE ON finance_movement_links
@@ -125,11 +136,11 @@ export async function seedCollectionFinance(sql: Sql) {
 }
 
 export async function seedLegacyConfirmedMovements(sql:Sql) {
-  const {rows}=await sql.query<{id:string;amountCents:number;enteredBy:string;status:string}>(`SELECT id,amount_cents AS "amountCents",entered_by AS "enteredBy",status FROM manual_payments WHERE status IN ('CONFIRMED','REFUNDED') ORDER BY id`);
+  const {rows}=await sql.query<{id:string;amountCents:number;enteredBy:string;status:string;confirmedBy:string;confirmedAt:Date}>(`SELECT m.id,m.amount_cents AS "amountCents",m.entered_by AS "enteredBy",m.status,e.actor_id AS "confirmedBy",e.created_at AS "confirmedAt" FROM manual_payments m JOIN LATERAL(SELECT actor_id,created_at FROM manual_payment_events WHERE payment_id=m.id AND status='CONFIRMED' ORDER BY created_at LIMIT 1)e ON true WHERE m.status IN ('CONFIRMED','REFUNDED') ORDER BY m.id`);
   for(const payment of rows){
     const inboundKey=`manual_payment:${payment.id}:confirm`;
-    const inbound=await sql.query<{id:string}>(`INSERT INTO financial_movements(id,direction,amount_cents,location_id,account_id,source_type,source_id,event_key,status,actor_id,idempotency_key,memo)
-      VALUES($1,'IN',$2,NULL,NULL,'MANUAL_PAYMENT',$3,'confirm','CONFIRMED',$4,$5,'Cobro histórico sin sede/cuenta asignada') ON CONFLICT(idempotency_key) DO NOTHING RETURNING id`,[randomUUID(),payment.amountCents,payment.id,payment.enteredBy,inboundKey]);
+    const inbound=await sql.query<{id:string}>(`INSERT INTO financial_movements(id,direction,amount_cents,location_id,account_id,source_type,source_id,event_key,status,actor_id,idempotency_key,memo,occurred_at)
+      VALUES($1,'IN',$2,NULL,NULL,'MANUAL_PAYMENT',$3,'confirm','CONFIRMED',$4,$5,'Cobro histórico sin sede/cuenta asignada',$6) ON CONFLICT(idempotency_key) DO NOTHING RETURNING id`,[randomUUID(),payment.amountCents,payment.id,payment.confirmedBy,inboundKey,payment.confirmedAt]);
     const inboundId=inbound.rows[0]?.id??(await sql.query<{id:string}>(`SELECT id FROM financial_movements WHERE idempotency_key=$1`,[inboundKey])).rows[0].id;
     await sql.query(`INSERT INTO finance_movement_links(source_type,source_id,event_key,movement_id) VALUES('MANUAL_PAYMENT',$1,'confirm',$2) ON CONFLICT DO NOTHING`,[payment.id,inboundId]);
     if(payment.status==="REFUNDED"){
