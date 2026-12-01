@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { FinancePermission } from "@/lib/finance-schema";
 import { CategoriasSection } from "./CategoriasSection";
 import { CuentasSection } from "./CuentasSection";
@@ -67,6 +67,32 @@ export default function FinanzasPanel({
   const [error, setError] = useState("");
   const [preselectedLocationId, setPreselectedLocationId] = useState<string | null>(null);
   const [openAccountCreateNonce, setOpenAccountCreateNonce] = useState(0);
+
+  useEffect(() => {
+    const handleUnauthorized = () => router.push("/ingresar");
+    window.addEventListener("finance:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("finance:unauthorized", handleUnauthorized);
+  }, [router]);
+
+  function selectTab(tabId: FinanzasTab) {
+    if (tabId === "cuentas") setPreselectedLocationId(null);
+    setActiveTab(tabId);
+    setError("");
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % availableTabs.length;
+    if (event.key === "ArrowLeft") nextIndex = (index - 1 + availableTabs.length) % availableTabs.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = availableTabs.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextTab = availableTabs[nextIndex];
+    selectTab(nextTab.id);
+    document.getElementById(`tab-${nextTab.id}`)?.focus();
+  }
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -152,7 +178,7 @@ export default function FinanzasPanel({
       )}
 
       <div className={styles.tabs} role="tablist" aria-label="Secciones de configuración financiera">
-        {availableTabs.map((tab) => (
+        {availableTabs.map((tab, index) => (
           <button
             key={tab.id}
             id={`tab-${tab.id}`}
@@ -160,14 +186,10 @@ export default function FinanzasPanel({
             role="tab"
             aria-selected={activeTab === tab.id}
             aria-controls={`panel-${tab.id}`}
+            tabIndex={activeTab === tab.id ? 0 : -1}
             className={styles.tabBtn}
-            onClick={() => {
-              if (tab.id === "cuentas") {
-                setPreselectedLocationId(null);
-              }
-              setActiveTab(tab.id);
-              setError("");
-            }}
+            onClick={() => selectTab(tab.id)}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
           >
             {tab.label}
           </button>

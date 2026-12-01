@@ -42,11 +42,19 @@ export async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("finance:unauthorized"));
+      throw new Error("Tu sesión venció. Inicia sesión nuevamente.");
+    }
     const serverError =
       payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
         ? payload.error
         : `No se pudo completar la solicitud (${response.status}).`;
     throw new Error(serverError);
+  }
+
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("El servidor devolvió una respuesta vacía o no válida.");
   }
 
   return payload as T;
