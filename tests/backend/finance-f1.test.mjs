@@ -88,6 +88,13 @@ test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asigna
   assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/no-existe",admin),{params:Promise.resolve({id:"no-existe"})})).status,404);
   assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/cuenta-b",receptionist),{params:Promise.resolve({id:"cuenta-b"})})).status,403);
   assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK"}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
+  const assignments=await import("../../app/api/panel/finanzas/permisos/usuarios/[id]/sedes/route.ts");
+  assert.equal((await assignments.GET(req("GET","/api/panel/finanzas/permisos/usuarios/unknown/sedes",admin),{params:Promise.resolve({id:"unknown"})})).status,404);
+  const adminLocations=await assignments.GET(req("GET","/api/panel/finanzas/permisos/usuarios/demo-admin/sedes",admin),{params:Promise.resolve({id:"demo-admin"})});
+  assert.deepEqual(new Set((await adminLocations.json()).locationIds),new Set(["huamanga","sede-b"]));
+  assert.equal((await assignments.PUT(req("PUT","/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes",admin,{locationIds:["huamanga"],extra:true}),{params:Promise.resolve({id:"demo-frontdesk"})})).status,400);
+  const roleRoute=await import("../../app/api/panel/finanzas/permisos/[role]/route.ts");
+  assert.equal((await roleRoute.PUT(req("PUT","/api/panel/finanzas/permisos/RECEPCION",admin,{permissions:["finance.read"],extra:true}),{params:Promise.resolve({role:"RECEPCION"})})).status,400);
 });
 
 test("F1 revisión: sede por defecto solo se desactiva transfiriendo el default", async t => {
