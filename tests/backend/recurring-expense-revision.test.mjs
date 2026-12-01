@@ -33,4 +33,18 @@ test("recurring annual edits persist month/day, inactive accounts can be paused,
   const visible = await POST(req(admin, { ...salary, categoryId: "egreso-insumos", concept: "Servicio visible sintetico" }, { "Idempotency-Key": "visible-template-draft" })); assert.equal(visible.status, 201);
   const generated = await POST(req(reception, { through: today }, { "x-recurring-action": "generate-due" })); assert.equal(generated.status, 200);
   const result = await generated.json(); assert.equal(result.templatesSeen, 1); assert.equal(result.generated, 1);
+  const monthly = await POST(req(admin, { ...annual, concept: "Seguro mensual sintetico", periodicity: "MONTHLY", day: Number(today.slice(-2)), month: undefined, validFrom: today }, { "Idempotency-Key": "monthly-to-annual-draft" })); assert.equal(monthly.status, 201);
+  const monthlyId = (await monthly.json()).template.id;
+  assert.equal((await POST(req(admin, { through: today }, { "x-recurring-action": "generate-due" }))).status, 200);
+  const annualRoute = await import("../../app/api/panel/finanzas/recurrentes/[id]/route.ts");
+  const patch = (body) => annualRoute.PATCH(new Request(`${origin}/api/panel/finanzas/recurrentes/${monthlyId}`, { method: "PATCH", headers: { cookie: admin, origin, "content-type": "application/json" }, body: JSON.stringify(body) }), { params: Promise.resolve({ id: monthlyId }) });
+  assert.equal((await patch({ periodicity: "YEARLY", day: Number(today.slice(-2)) })).status, 400);
+  const month = Number(today.slice(5, 7)), day = Number(today.slice(-2));
+  assert.equal((await patch({ periodicity: "YEARLY", month, day })).status, 200);
+  assert.equal((await POST(req(admin, { through: today }, { "x-recurring-action": "generate-due" }))).status, 200);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM expense_occurrences WHERE template_id=$1 AND due_on=$2::date`, [monthlyId, today])).rows[0].n, 1);
+  const { buildOccurrences } = await import("../../lib/recurring-expenses.ts");
+  assert.deepEqual(buildOccurrences({ id: "leap", periodicity: "YEARLY", month: 2, day: 29, validFrom: "2027-01-01", validUntil: null, amountCents: 1 }, "2027-12-31", "2027-01-01").map(row => row.date), ["2027-02-28"]);
+  const yesterday = new Date(`${today}T12:00:00Z`); yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  assert.equal(buildOccurrences({ id: "not-created-yet", periodicity: "MONTHLY", day: 1, validFrom: "2026-01-01", createdOn: today, validUntil: null, amountCents: 1 }, yesterday.toISOString().slice(0, 10), "2026-01-01").length, 0);
 });
