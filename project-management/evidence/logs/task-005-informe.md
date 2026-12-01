@@ -196,3 +196,17 @@ No se ejecutó `npm run test:e2e` (prohibido por la tarea).
    confirmar que el `<title>` de React se iza a `<head>`.
 2. Valorar un `app/panel/error.tsx` para que un fallo en el panel no expulse al personal al sitio
    público (fuera del alcance de TASK-005).
+
+## 10. Revisión posterior (Director Técnico)
+
+- **`global-error.tsx` probado en ejecución** (build de producción, `next start` en :3431, `DENTAL_DATA_DIR`
+  desechable, layout raíz roto temporalmente sin commitear y restaurado con `git restore`), a 390 y 1440 px:
+  se ve «La web no está disponible» (HTTP 500), «Reintentar» recupera la web al quitar el fallo y
+  «Ir al inicio» navega con el layout roto. Capturas: `screenshots/task-005/global-error-*.png`.
+- **`Link` sustituido por `<a href="/">`**: con `Link`, el clic solo cambiaba la URL (0 peticiones de
+  documento) y la página no se recuperaba ni con el layout ya arreglado. Con `<a>` hay navegación completa y
+  se recupera. Se desactiva `@next/next/no-html-link-for-pages` solo en esa línea, con comentario.
+- **Promesa retirada**: «Tu cita no se ha modificado» se sustituye en `error.tsx` y `global-error.tsx` por
+  «Si estabas reservando o gestionando una cita, comprueba su estado antes de volver a intentarlo».
+- Pendiente (no tocado): el `<title>` de `global-error.tsx` queda vacío en ejecución (`page.title()` = "")
+  y axe marca `document-title`.
