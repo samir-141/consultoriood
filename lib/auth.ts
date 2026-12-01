@@ -4,6 +4,7 @@ import { isDemoEnabled } from "./demo-mode";
 import { HttpError, secureCookieRequired, verifyOrigin } from "./http";
 import { digest, hashPasswordAsync, needsRehash, UNMATCHABLE_HASH, verifyPassword } from "./password";
 import { enforceLocalRequestLimit } from "./request-limit";
+import { FINANCE_PERMISSIONS, type FinancePermission } from "./finance-schema";
 
 export type Role = "ADMIN" | "RECEPCION" | "ODONTOLOGO";
 export type User = { id: string; name: string; role: Role; professionalId: string | null };
@@ -81,6 +82,19 @@ export async function requireUser(request: Request, roles?: Role[]) {
     throw new HttpError(403, "Tu cuenta no tiene una agenda profesional asignada.");
   }
   if (roles && !roles.includes(user.role)) throw new HttpError(403, "Tu rol no tiene acceso a esta acción.");
+  return user;
+}
+
+/** Autoriza en servidor y hereda de requireUser la comprobación de Origin en mutaciones. */
+export async function requirePermission(request: Request, permission: FinancePermission) {
+  const user = await requireUser(request);
+  if (user.role === "ADMIN") return user;
+  if (!FINANCE_PERMISSIONS.includes(permission)) throw new HttpError(403, "Tu rol no tiene acceso a esta acción.");
+  const db = await getDb();
+  const result = await db.query<{ enabled: boolean }>(
+    "SELECT enabled FROM role_permissions WHERE role = $1 AND permission = $2", [user.role, permission],
+  );
+  if (result.rows[0]?.enabled !== true) throw new HttpError(403, "Tu rol no tiene acceso a esta acción.");
   return user;
 }
 

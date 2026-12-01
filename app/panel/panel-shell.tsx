@@ -5,11 +5,25 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import { professionals } from "@/config/site";
+import type { FinancePermission } from "@/lib/finance-schema";
 import { errorMessage, roleLabels, StaffContext, type Role, type Staff } from "./agenda/staff";
 import styles from "./agenda/staff.module.css";
 
 const everyone: Role[] = ["ADMIN", "RECEPCION", "ODONTOLOGO"];
-const destinations: { href: string; label: string; roles: Role[] }[] = [
+const financeManagePermissions: readonly FinancePermission[] = [
+  "locations.manage",
+  "accounts.manage",
+  "finance.manage",
+];
+
+type Destination = {
+  href: string;
+  label: string;
+  roles: Role[];
+  requiresFinanceConfig?: boolean;
+};
+
+const destinations: Destination[] = [
   { href: "/panel", label: "Resumen", roles: everyone },
   { href: "/panel/agenda", label: "Agenda", roles: everyone },
   { href: "/panel/citas", label: "Citas y doctores", roles: ["ADMIN", "RECEPCION"] },
@@ -17,10 +31,30 @@ const destinations: { href: string; label: string; roles: Role[] }[] = [
   { href: "/panel/clinica", label: "Clínica", roles: ["ADMIN", "ODONTOLOGO"] },
   { href: "/panel/servicios", label: "Servicios", roles: ["ADMIN", "ODONTOLOGO"] },
   { href: "/panel/pagos", label: "Pagos", roles: ["ADMIN", "RECEPCION"] },
+  { href: "/panel/finanzas", label: "Finanzas", roles: everyone, requiresFinanceConfig: true },
   { href: "/panel/mensajes", label: "Mensajes", roles: ["ADMIN", "RECEPCION"] },
 ];
 
-export function StaffShell({ initialStaff, children }: { initialStaff: Staff; children: ReactNode }) {
+function canViewDestination(
+  destination: Destination,
+  role: Role,
+  permissions: readonly FinancePermission[],
+) {
+  if (!destination.roles.includes(role)) return false;
+  if (!destination.requiresFinanceConfig) return true;
+  if (role === "ADMIN") return true;
+  return financeManagePermissions.some((permission) => permissions.includes(permission));
+}
+
+export function StaffShell({
+  initialStaff,
+  initialPermissions = [],
+  children,
+}: {
+  initialStaff: Staff;
+  initialPermissions?: readonly FinancePermission[];
+  children: ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [staff] = useState<Staff>(initialStaff);
@@ -47,7 +81,7 @@ export function StaffShell({ initialStaff, children }: { initialStaff: Staff; ch
   const current = destinations.findLast((destination) => (
     pathname === destination.href || pathname.startsWith(destination.href + "/")
   ));
-  const allowed = !current || current.roles.includes(staff.role);
+  const allowed = !current || canViewDestination(current, staff.role, initialPermissions);
 
   return (
     <StaffContext.Provider value={staff}>
@@ -76,11 +110,13 @@ export function StaffShell({ initialStaff, children }: { initialStaff: Staff; ch
               </div>
             </div>
             <nav aria-label="Panel del equipo" className={styles.nav}>
-              {destinations.filter((destination) => destination.roles.includes(staff.role)).map((destination) => (
-                <Link key={destination.href} href={destination.href} aria-current={current?.href === destination.href ? "page" : undefined}>
-                  {destination.label}
-                </Link>
-              ))}
+              {destinations
+                .filter((destination) => canViewDestination(destination, staff.role, initialPermissions))
+                .map((destination) => (
+                  <Link key={destination.href} href={destination.href} aria-current={current?.href === destination.href ? "page" : undefined}>
+                    {destination.label}
+                  </Link>
+                ))}
             </nav>
           </div>
         </header>
