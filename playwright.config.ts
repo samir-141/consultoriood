@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30000,
@@ -9,7 +11,7 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["json", { outputFile: "test-results/results.json" }]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000",
+    baseURL: externalBaseURL || "http://127.0.0.1:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -19,10 +21,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "npm.cmd run dev -- -p 3000",
-    url: "http://127.0.0.1:3000/api/catalogo",
-    reuseExistingServer: true,
-    timeout: 60000,
-  },
+  webServer: externalBaseURL
+    ? undefined
+    : {
+        command: "npm.cmd run dev -- -p 3000",
+        url: "http://127.0.0.1:3000/api/catalogo",
+        reuseExistingServer: true,
+        timeout: 60000,
+      },
 });
