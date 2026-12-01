@@ -34,6 +34,7 @@ export async function updateLocation(locationId: string, input: unknown, actor: 
   return updateEntity("location",locationId,set,actor,locationCols);
 }
 export async function listAccounts(visibleIds: string[] | null = null): Promise<Account[]> { const db=await getDb(); return visibleIds === null ? (await db.query<Account>(`SELECT ${accountCols} FROM financial_accounts ORDER BY sort_order,id`)).rows : (await db.query<Account>(`SELECT ${accountCols} FROM financial_accounts WHERE location_id=ANY($1::text[]) ORDER BY sort_order,id`,[visibleIds])).rows; }
+export async function findAccount(accountId:string):Promise<Account>{const db=await getDb();const {rows}=await db.query<Account>(`SELECT ${accountCols} FROM financial_accounts WHERE id=$1`,[accountId]);if(!rows.length)throw new HttpError(404,"El registro no existe.");return rows[0];}
 export async function createAccount(input: unknown, actor: string): Promise<Account> {
   const x=changesOf(input,["id","locationId","name","type","titular","detail","currency","active","sortOrder"]), accountId=x.id===undefined?randomUUID():id(x.id,"el id de cuenta");
   const locationId=id(x.locationId,"la sede"), name=requiredText(x.name,"el nombre de cuenta",120), type=enumValue(x.type,types,"el tipo de cuenta"), titular=optionalText(x.titular,"el titular",120)||null, detail=visibleDetail(x.detail), currency=x.currency===undefined?"PEN":requiredText(x.currency,"la moneda",3);

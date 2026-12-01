@@ -59,3 +59,24 @@ test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN"
   const { setRolePermissions } = await import("../../lib/finance-store.ts");
   await assert.rejects(() => setRolePermissions("ADMIN", [], "demo-admin"), e => e.status === 400);
 });
+
+test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asignado", async t => {
+  await setup(t); const admin=await cookie("admin@demo.test"), receptionist=await cookie("recepcion@demo.test");
+  const {createLocation,createAccount,setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts");
+  await createLocation({id:"sede-b",name:"Sede B"},"demo-admin");
+  await createAccount({id:"cuenta-a",locationId:"huamanga",name:"Caja A",type:"efectivo"},"demo-admin");
+  await createAccount({id:"cuenta-b",locationId:"sede-b",name:"Caja B",type:"efectivo"},"demo-admin");
+  await setUserLocations("demo-frontdesk",["huamanga"]);
+  await setRolePermissions("RECEPCION",["finance.read","accounts.manage","locations.manage"],"demo-admin");
+  const {POST}=await import("../../app/api/panel/finanzas/cuentas/route.ts");
+  assert.equal((await POST(req("POST","/api/panel/finanzas/cuentas",receptionist,{locationId:"huamanga",name:"Nueva A",type:"efectivo"}))).status,201);
+  assert.equal((await POST(req("POST","/api/panel/finanzas/cuentas",receptionist,{locationId:"sede-b",name:"Nueva B",type:"efectivo"}))).status,403);
+  const accountRoute=await import("../../app/api/panel/finanzas/cuentas/[id]/route.ts");
+  assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-a",receptionist,{locationId:"sede-b"}),{params:Promise.resolve({id:"cuenta-a"})})).status,403);
+  assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",receptionist,{name:"Intrusa"}),{params:Promise.resolve({id:"cuenta-b"})})).status,403);
+  assert.equal((await accountRoute.DELETE(req("DELETE","/api/panel/finanzas/cuentas/cuenta-b",receptionist),{params:Promise.resolve({id:"cuenta-b"})})).status,403);
+  const locationRoute=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
+  assert.equal((await locationRoute.PATCH(req("PATCH","/api/panel/finanzas/sedes/sede-b",receptionist,{name:"Intrusa"}),{params:Promise.resolve({id:"sede-b"})})).status,403);
+  assert.equal((await locationRoute.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-b",receptionist),{params:Promise.resolve({id:"sede-b"})})).status,403);
+  assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK"}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
+});
