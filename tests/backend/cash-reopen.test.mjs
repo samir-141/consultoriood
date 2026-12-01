@@ -38,6 +38,10 @@ test("cash reopen preserves opening facts, requires permission and reason, and r
   const db = await setup(t);
   const admin = await cookie("admin@demo.test");
   const receptionist = await cookie("recepcion@demo.test");
+  const dentist = await cookie("odontologia@demo.test");
+  const { setRolePermissions, setUserLocations } = await import("../../lib/finance-store.ts");
+  await setRolePermissions("RECEPCION", ["cash.close"], "demo-admin");
+  await setUserLocations("demo-frontdesk", ["huamanga"], "demo-admin");
   const day = (await import("../../lib/clinic-time.ts")).limaDate();
   await db.query(`INSERT INTO financial_accounts(id,location_id,name,type) VALUES('cash-reopen-test','huamanga','Caja reapertura test','efectivo')`);
   const cash = await import("../../app/api/panel/finanzas/caja/route.ts");
@@ -47,19 +51,20 @@ test("cash reopen preserves opening facts, requires permission and reason, and r
   assert.equal(close.status, 200);
   const before = (await db.query(`SELECT opened_at,opened_by FROM cash_registers WHERE account_id='cash-reopen-test'`)).rows[0];
 
-  const denied = await cash.POST(req("POST", receptionist, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: "Prueba" }));
+  const denied = await cash.POST(req("POST", dentist, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: "Prueba" }));
   assert.equal(denied.status, 403);
   const missingReason = await cash.POST(req("POST", admin, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: " " }));
   assert.equal(missingReason.status, 400);
 
-  const reopened = await cash.POST(req("POST", admin, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: "RevisiÃ³n de cierre" }));
+  const reopened = await cash.POST(req("POST", receptionist, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: "Revisión de cierre" }));
   assert.equal(reopened.status, 200, JSON.stringify(await reopened.clone().json()));
   const after = (await db.query(`SELECT opened_at,opened_by,status FROM cash_registers WHERE account_id='cash-reopen-test'`)).rows[0];
   assert.equal(after.opened_at.getTime(), before.opened_at.getTime());
   assert.equal(after.opened_by, "demo-admin");
   assert.equal(after.status, "OPEN");
-  const event = (await db.query(`SELECT reason FROM cash_register_events WHERE register_id=(SELECT id FROM cash_registers WHERE account_id='cash-reopen-test') AND action='REOPENED'`)).rows[0];
-  assert.equal(event.reason, "RevisiÃ³n de cierre");
-  const alreadyOpen = await cash.POST(req("POST", admin, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: "Intento repetido" }));
+  const event = (await db.query(`SELECT reason,actor_id AS "actorId" FROM cash_register_events WHERE register_id=(SELECT id FROM cash_registers WHERE account_id='cash-reopen-test') AND action='REOPENED'`)).rows[0];
+  assert.equal(event.reason, "Revisión de cierre");
+  assert.equal(event.actorId, "demo-frontdesk");
+  const alreadyOpen = await cash.POST(req("POST", receptionist, { action: "reopen", locationId: "huamanga", accountId: "cash-reopen-test", businessDay: day, reason: "Intento repetido" }));
   assert.equal(alreadyOpen.status, 409);
 });
