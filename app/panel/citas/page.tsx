@@ -210,7 +210,6 @@ export default function CitasDoctoresPage() {
               {professionals.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
-              <option value="odonto-b">Odontólogo B (demo)</option>
             </select>
           </label>
           <label className={styles.field}>

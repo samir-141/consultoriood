@@ -101,3 +101,17 @@ Las cuatro asignaciones usaron el agente Codex configurado por Orca. Los recibos
 - **UX-01 (`codex` / `gpt-6-luna`, `ctx_eeff6bd3ac92`, `c11c7c5` → `9b06870`):** `POST /api/reservas/buscar`, transiciones directas `CONFIRMED → COMPLETED / NO_SHOW`, `patients.version` + `patients.updated_at` + `patient_revisions`, deduplicación en `hold()`, filtros en `GET /api/panel/pacientes`, `cleanup_duplicates`, `reason` y `endsAtIso` en `/api/panel/citas`.
 - **UX-02 (`opencode` `deepseek-v4.1-flash-free`, `ctx_20b82226941f` → cuota gratuita agotada → detenido preservando 13 archivos → relevo probado en `claude` `ctx_9482922a1ac6` `notSignedIn` liberado → completado por `codex` `gpt-6-luna`, `ctx_b020cee1563f`, `e557d22` → `9440ccb`):** `/mi-cita` con `AppointmentLookup.tsx`, etiquetas de estado claras en `staff.ts`, ocultación de citas terminadas en cola activa de `/panel` + sección de cierre (`Asistió`/`No asistió`), simplificación de tarjetas redundantes por rol, filtro activo y deduplicación de `<datalist>` en Clínica, eliminación de tarjeta técnica en `/panel/mensajes`, versión de ficha + botón de limpieza en `/panel/pacientes` y responsividad CSS.
 - **UX-03 (`antigravity` / `gemini-4-hydrogen`, `ctx_fc15862ddfe6`, `212416e`):** Revisión independiente y QA. Detectó y corrigió fallo FK (`23503`) en `cleanupPatients()` (`app/api/panel/pacientes/route.ts`), añadió 3 pruebas de borde en `tests/backend/ux03-edge-cases.test.mjs`, ajustó timeout de `FE-01` en `tests/qa/baseline.spec.ts` y validó `tests/qa/run.mjs` (`36/36`) + Chromium multi-viewport (`320×568`, `768×1024`, `1280×800`).
+
+## HANDOFF-FE-ODONTO-B — 2026-12-01 — Codex / UI de citas
+
+- Tarea: retirar la opción fija de `Odontólogo B (demo)` del filtro de doctores en `/panel/citas` y registrar resultados.
+- Archivos modificados: `app/panel/citas/page.tsx` (eliminada la opción fija; el filtro conserva `Todos los doctores` y las opciones derivadas de `professionals`) y este archivo (entrada append-only).
+- Decisión: no modificar `app/api/panel/citas/route.ts` ni `lib/db.ts`; la cobertura BE-02B debe conservar el comportamiento de la API en ambos modos de `DENTAL_DEMO_MODE`.
+
+### Verificaciones ejecutadas
+
+- `npm.cmd run typecheck`: **exit 0**; `next typegen` generó tipos correctamente y `tsc --noEmit` finalizó sin errores.
+- `npm.cmd run lint`: **exit 0**; `eslint .` finalizó sin salida de errores.
+- `npm.cmd run test:backend`: **exit 1**; **80/86 aprobadas, 6 fallidas**. Las seis fallas están en `tests/backend/catalog-integracion.test.mjs` y reportan respuestas 404 donde se esperaba el estado del catálogo (200/401/403/400) o una URL presente en sitemap. BE-02B pasó: hold `PENDING` vencido y rechazo de referencia heredada `odonto-b` fuera de modo demo.
+- `npm.cmd run build`: **exit 0**; compilación Turbopack, TypeScript y generación de 41 páginas estáticas completadas.
+
