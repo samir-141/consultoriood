@@ -1,0 +1,15 @@
+# Configuración de Orca para consultorioDENTAL.
+# El script de preparación instala dependencias de forma reproducible desde
+# package-lock.json en cada workspace nuevo (no hace falta enlazar node_modules).
+scripts:
+  setup: node scripts/orca-setup.mjs
+
+# Variables de entorno (todas opcionales; NO son necesarias para instalar):
+# Copia .env.example a .env.local en tu máquina y ajusta lo que necesites;
+# nunca versiones .env ni tokens.
+#   DENTAL_DATA_DIR       Directorio local de PGlite (por defecto .dental-local/postgres)
+#   DENTAL_PUBLIC_URL     Origen HTTPS público para sitemap/canonical/OpenGraph
+#   DENTAL_DEMO_MODE      Cuentas de demostración en producción (solo dev/test)
+#   RENIEC_API_URL        Endpoint opcional de consulta RENIEC
+#   RENIEC_API_TOKEN      Token de RENIEC (secreto; solo en tu entorno local)
+#   TRUSTED_PROXY_HEADERS Confiar en x-forwarded-*/x-real-ip tras reverse proxy
