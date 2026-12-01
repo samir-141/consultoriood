@@ -27,7 +27,7 @@ const paymentProjection = `
 `;
 
 export async function readPayments(request: Request) {
-  const user=await requirePermission(request,"finance.read"),visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
   const patientId = optionalId(new URL(request.url).searchParams.get("patientId"), "el paciente");
   const appointmentId=optionalId(new URL(request.url).searchParams.get("appointmentId"),"la cita");
   const planId=optionalId(new URL(request.url).searchParams.get("planId"),"el plan");
@@ -46,7 +46,7 @@ export async function readPayments(request: Request) {
         COALESCE(m.concept_label,'') AS "conceptLabel"
       FROM manual_payments m JOIN patients p ON p.id = m.patient_id
       LEFT JOIN LATERAL(SELECT location_id,account_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
-      WHERE ($1::text IS NULL OR m.patient_id = $1) AND (COALESCE(a.location_id,m.location_id)=ANY($2::text[]) OR (a.location_id IS NULL AND m.location_id IS NULL)) ORDER BY m.created_at DESC,m.id LIMIT 300
+      WHERE ($1::text IS NULL OR m.patient_id = $1) AND COALESCE(a.location_id,m.location_id)=ANY($2::text[]) ORDER BY m.created_at DESC,m.id LIMIT 300
     `,[patientId,visible]);
     const newPayments=visible===null?await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) AND c.location_id=ANY($2::text[]) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId,visible]);
     const payments=[...oldPayments.rows,...newPayments.rows].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()).slice(0,300);
@@ -86,8 +86,11 @@ export async function readPayments(request: Request) {
       FROM charged_items c JOIN patients p ON p.id = c.patient_id
       LEFT JOIN posted_totals pay ON pay.target = c.id AND pay.kind = c.kind
       WHERE ($1::text IS NULL OR c.patient_id = $1) AND ($2::text IS NULL OR (c.kind='APPOINTMENT' AND c.id=$2))
-        AND ($3::text IS NULL OR (c.kind='PLAN' AND c.id=$3)) ORDER BY c.sort_date DESC, c.id LIMIT 300
-    `, [patientId,appointmentId,planId]);
+        AND ($3::text IS NULL OR (c.kind='PLAN' AND c.id=$3))
+        AND ($4::text[] IS NULL OR EXISTS(SELECT 1 FROM collection_payments cp WHERE cp.location_id=ANY($4::text[]) AND ((c.kind='APPOINTMENT' AND cp.appointment_id=c.id) OR (c.kind='PLAN' AND cp.plan_id=c.id)))
+          OR EXISTS(SELECT 1 FROM manual_payments mp JOIN legacy_payment_assignments la ON la.payment_id=mp.id WHERE la.location_id=ANY($4::text[]) AND ((c.kind='APPOINTMENT' AND mp.appointment_id=c.id) OR (c.kind='PLAN' AND mp.plan_id=c.id))))
+        ORDER BY c.sort_date DESC, c.id LIMIT 300
+    `, [patientId,appointmentId,planId,visible]);
     const balances = amounts.map((row) => {
       const totalCents = Number(row.totalCents);
       const paidCents = Number(row.paidCents);
@@ -194,7 +197,7 @@ export async function writePayment(request: Request) {
 }
 
 export async function downloadPaymentProof(request: Request, value: string) {
-  const user=await requirePermission(request,"finance.read"),visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
+  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
   const id = requiredId(value, "el pago");
   const db = await getDb();
   const { rows } = await db.query<PrivateFile & {locationId:string|null}>(`
@@ -202,7 +205,7 @@ export async function downloadPaymentProof(request: Request, value: string) {
     FROM manual_payments m LEFT JOIN LATERAL(SELECT location_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
     WHERE m.id = $1 AND m.proof_content IS NOT NULL
   `, [id]);
-  if(rows[0]){if(visible!==null&&rows[0].locationId!==null&&!visible.includes(rows[0].locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");return privateDownload(rows[0]);}
+  if(rows[0]){if(visible!==null&&(rows[0].locationId===null||!visible.includes(rows[0].locationId)))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");return privateDownload(rows[0]);}
   const newer=await db.query<PrivateFile & {locationId:string}>(`SELECT proof_name AS name,proof_mime AS mime,proof_content AS content,location_id AS "locationId" FROM collection_payments WHERE id=$1 AND proof_content IS NOT NULL`,[id]);
   if(!newer.rows[0])throw new HttpError(404,"El pago no tiene comprobante.");if(visible!==null&&!visible.includes(newer.rows[0].locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");return privateDownload(newer.rows[0]);
 }

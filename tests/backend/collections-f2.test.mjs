@@ -66,3 +66,14 @@ test("F2a plan collections register, approve, reject overpayment, and refund",as
   assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"refund",id,reason:"Devolución"}))).status,200);
   const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements WHERE source_id=$1 ORDER BY direction`,[id]);assert.deepEqual(movements.rows.map(r=>[r.direction,r.amount_cents]),[["IN",3000],["OUT",3000]]);
 });
+
+test("payment reads require front desk role, filter balances by assigned locations, and keep unassigned legacy admin-only",async t=>{
+  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),dentist=await cookie("odontologia@demo.test");await account(db);
+  const {setUserLocations}=await import("../../lib/finance-store.ts");await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key,proof_name,proof_mime,proof_content,proof_hash) VALUES('unassigned-proof','paciente-demo-1','demo-admin',100,'YAPE','legacy','legacy','proof.pdf','application/pdf',decode('255044462d','hex'),'hash')`);
+  const {GET}=await import("../../app/api/panel/pagos/route.ts"),{GET:proof}=await import("../../app/api/panel/pagos/[id]/comprobante/route.ts");
+  assert.equal((await GET(req("GET","/api/panel/pagos",dentist))).status,403);
+  assert.equal((await proof(req("GET","/api/panel/pagos/unassigned-proof/comprobante",dentist),{params:Promise.resolve({id:"unassigned-proof"})})).status,403);
+  const frontdesk=await GET(req("GET","/api/panel/pagos",reception)),frontBody=await frontdesk.json();assert.equal(frontBody.payments.some(p=>p.id==="unassigned-proof"),false);assert.equal(frontBody.balances.some(b=>b.id==="cita-demo-1"),false);
+  const adminBody=await (await GET(req("GET","/api/panel/pagos",admin))).json();assert.equal(adminBody.payments.some(p=>p.id==="unassigned-proof"),true);assert.equal(adminBody.balances.some(b=>b.id==="cita-demo-1"),true);
+});

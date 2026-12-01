@@ -12,6 +12,8 @@ Se permiten pagos parciales y un plan puede pagarse con varios cobros al saldo d
 
 Permisos nuevos `payments.collect` y `payments.review`; RECEPCION recibe ambos de inicio, ODONTOLOGO ninguno y ADMIN los tiene siempre. Toda ruta nueva consulta `getUserLocations`; cuentas y cobros solo operan dentro del alcance. Configurar métodos y conciliar legado requiere ADMIN/`finance.manage`. Toda mutación valida Origin. Errores usan `{error}`: 400 inválido, 401 sin sesión, 403 permiso/alcance, 404 inexistente, 409 idempotencia/estado/saldo y 500 inesperado; respuestas no-cache usan wrappers `{payments}`, `{methods,accounts,locations}`, `{payment}`, `{method}` o `{assignmentId}`.
 
+La lectura de pagos y descarga de comprobantes exige rol ADMIN/RECEPCION además de `finance.read`; ODONTOLOGO recibe 403 aunque tenga lectura financiera. Pagos legados sin sede/cuenta solo los ve ADMIN. Como citas/planes aún no tienen sede propia, un usuario limitado por sede solo ve saldos de cargos ligados a cobros de sus sedes (incluidos legados conciliados); los cargos sin ningún vínculo de sede quedan solo en el alcance de ADMIN hasta que puedan asignarse.
+
 ## API
 
 | Ruta | Contrato | Permiso |
