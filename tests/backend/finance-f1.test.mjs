@@ -126,7 +126,8 @@ test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", asyn
   const {createLocation}=await import("../../lib/finance-store.ts"); await createLocation({id:"sede-nueva",name:"Sede nueva"},"demo-admin");
   const {PUT}=await import("../../app/api/panel/finanzas/sedes/[id]/predeterminada/route.ts");
   assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",receptionist),{params:Promise.resolve({id:"sede-nueva"})})).status,403);
-  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",admin),{params:Promise.resolve({id:"sede-nueva"})})).status,200);
+  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",admin,{unexpected:true}),{params:Promise.resolve({id:"sede-nueva"})})).status,400);
+  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",admin,{}),{params:Promise.resolve({id:"sede-nueva"})})).status,200);
   const rows=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.deepEqual(rows.rows.map(row=>row.id),["sede-nueva"]);
   const audit=await db.query("SELECT entity_id,changes FROM finance_audit_log WHERE entity_type='location' AND changes ? 'isDefault' ORDER BY changed_at");
   assert.deepEqual(audit.rows.map(row=>[row.entity_id,row.changes.isDefault]),[["huamanga",false],["sede-nueva",true]]);
