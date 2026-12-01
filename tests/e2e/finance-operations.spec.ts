@@ -1,6 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const money = (cents: number) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(cents / 100);
+async function expectVisibleBox(locator: Locator, minWidth = 80, minHeight = 32) {
+  const box = await locator.boundingBox();
+  expect(box?.width).toBeGreaterThan(minWidth);
+  expect(box?.height).toBeGreaterThan(minHeight);
+}
 
 async function signIn(page: Page, role: "admin" | "reception" | "dentist") {
   const email = role === "admin" ? "admin@demo.test" : role === "reception" ? "recepcion@demo.test" : "odontologia@demo.test";
@@ -48,6 +53,11 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
 
   await page.getByRole("tab", { name: "Egresos" }).click();
   await page.getByRole("button", { name: "Registrar egreso" }).click();
+  const modal = page.getByRole("alertdialog");
+  await expectVisibleBox(modal, 300, 180);
+  const backdropBox = await modal.evaluate(element => element.parentElement!.getBoundingClientRect().toJSON());
+  expect(backdropBox.width).toBeGreaterThan(300);
+  expect(backdropBox.height).toBeGreaterThan(300);
   await page.getByLabel("Sede").last().selectOption(locationId!);
   await page.getByLabel("Cuenta de origen").selectOption(cashId);
   await page.getByLabel(/Categor/).last().selectOption(categoryId!);
@@ -57,6 +67,7 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await page.getByRole("button", { name: "Guardar egreso" }).click();
   await expect(page.getByText(`Egreso sintetico ${suffix}`)).toBeVisible();
   const expense = page.locator("article").filter({ hasText: `Egreso sintetico ${suffix}` });
+  await expectVisibleBox(expense);
   await expense.getByRole("button", { name: "Anular" }).click();
   await page.getByLabel("Motivo (obligatorio)").fill("Registro sintetico de prueba");
   await page.getByRole("button", { name: "Confirmar" }).click();
@@ -100,6 +111,8 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
 
   await page.getByRole("tab", { name: "Resumen" }).click();
   await expect(page.getByText(/15\.00/).first()).toBeVisible();
+  await expectVisibleBox(page.getByLabel("Indicadores financieros").locator("article").first());
+  await expectVisibleBox(page.locator('[role="img"]'), 300, 100);
   const summaryResponse = await api.get(`/api/panel/finanzas/resumen?from=${day}&to=${day}&locationId=${locationId}`);
   expect(summaryResponse.ok()).toBeTruthy();
   const summary = await summaryResponse.json();
@@ -142,7 +155,16 @@ test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acc
     expect(json.profitVisible).toBe(false);
     expect(JSON.stringify(json)).not.toMatch(/sueldo|salario|payroll|987654|9876\.54|Concepto sensible sintetico/i);
   } else expect(summary.status()).toBe(403);
-  await reception.goto("/panel/finanzas");
+  const redRoutes = ["/api/panel/finanzas/egresos", "/api/panel/finanzas/caja", "/api/panel/finanzas/recurrentes", "/api/panel/finanzas/categorias", "/api/panel/finanzas/resumen?from=" + day + "&to=" + day];
+  for (const route of redRoutes) {
+    const response = await receptionApi.get(route);
+    expect(response.status(), route).toBe(200);
+    expect(JSON.stringify(await response.json()), route).not.toMatch(/egreso-sueldos|Concepto sensible sintetico|987654|9876\.54/i);
+  }
+  const restrictedCash = await receptionApi.get("/api/panel/finanzas/caja?date=" + day);
+  expect(JSON.stringify(await restrictedCash.json())).not.toMatch(/movementCents\":\d/);
+  const reopenDenied = await receptionApi.post("/api/panel/finanzas/caja", { headers: { origin }, data: { action: "reopen", locationId, accountId: privateAccountId, businessDay: day, reason: "Prueba sin permiso" } });
+  expect(reopenDenied.status()).toBe(403);  await reception.goto("/panel/finanzas");
   await expect(reception.getByText(/Informaci/)).toBeVisible();
   const html = await reception.locator("body").innerText();
   expect(html).not.toMatch(/sueldo|salario|987654|9876\.54|Concepto sensible|utilidad\s*[:\n]\s*S\//i);

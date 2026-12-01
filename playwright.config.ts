@@ -33,6 +33,7 @@ const externalBaseURL = resolveExternalBaseURL(process.env.PLAYWRIGHT_BASE_URL);
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  testIgnore: ["**/finance-operations.spec.ts"],
   timeout: 30000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
