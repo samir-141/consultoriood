@@ -61,7 +61,9 @@ export const manageLinkGraceSeconds = 24 * 60 * 60;
 
 // Catálogo desde BD (con fallback a config). Dentro de transacciones pasar el tx en `sql`.
 async function svc(value: unknown, options: { includeInactive?: boolean; sql?: Sql } = {}) {
-  const selected = await findPublicService(value, options);
+  const aliases: Record<string, string> = { evaluacion: "consulta", control: "restauraciones" };
+  const normalized = typeof value === "string" ? aliases[value] ?? value : value;
+  const selected = await findPublicService(normalized, options);
   if (!selected) throw new HttpError(400, "Selecciona un servicio disponible.");
   return selected;
 }
@@ -428,7 +430,7 @@ function buildDayIntervals(
           time,
           available: false,
           status: "blocked",
-          reason: "Cirugía / Horario bloqueado",
+          reason: "Horario bloqueado / No disponible",
           professionalId: null,
           professionalName: null,
         };
@@ -654,31 +656,45 @@ export async function nextAvailability(search: URLSearchParams) {
   return slot ?? null;
 }
 
-async function chooseSlot(sql: Sql, input: Input, service: Service, now: Date) {
+async function chooseSlot(sql: Sql, input: Input, service: Service, now: Date, options: { staffMode?: boolean } = {}) {
   const date = validatedDate(input.date);
   const time = validatedTime(input.time);
-  const timing = durationTimes(date, time, service);
+  const start = atLima(date, time);
+  let timing: { start: Date; end: Date; occupied: Date };
+  if (input.endTime !== undefined && input.endTime !== null && input.endTime !== "") {
+    const endTime = validatedTime(input.endTime, "hora de fin");
+    if (Number(time.slice(3)) % schedule.slotMinutes !== 0 || Number(endTime.slice(3)) % schedule.slotMinutes !== 0) {
+      throw new HttpError(409, `La hora de inicio y fin deben estar alineadas a intervalos de ${schedule.slotMinutes} minutos.`);
+    }
+    const end = atLima(date, endTime);
+    timing = { start, end, occupied: new Date(end.getTime() + schedule.bufferMinutes * minutes) };
+  } else {
+    timing = durationTimes(date, time, service);
+  }
   const today = limaDate(now);
   const isWorkingDay = schedule.workingDays.includes(atLima(date).getUTCDay());
   const opening = atLima(date, openingTime);
   const closing = atLima(date, closingTime);
   const minAdvance = minAdvanceInstant(now);
 
-  if (
+  if (!options.staffMode && (
     date === today
     && isWorkingDay
     && timing.start >= opening
     && timing.occupied <= closing
     && timing.start > now
     && timing.start < minAdvance
-  ) {
+  )) {
     throw new HttpError(
       409,
       `Las reservas web requieren al menos ${schedule.minAdvanceMinutes} minutos de anticipación. ${clinic.walkInNotice}`,
     );
   }
 
-  if (!withinHours(date, timing.start, timing.occupied, now) || Number(time.slice(3)) % schedule.slotMinutes !== 0) {
+  const validRange = date >= today && date <= addDays(today, schedule.horizonDays) && isWorkingDay;
+  const validHours = timing.start >= opening && timing.end > timing.start && timing.occupied <= closing;
+  const validAdvance = options.staffMode ? timing.end > now : timing.start >= minAdvance;
+  if (!validRange || !validHours || !validAdvance || Number(time.slice(3)) % schedule.slotMinutes !== 0) {
     throw new HttpError(409, "Ese turno queda fuera de los horarios de reserva o el día ya no admite reservas web.");
   }
   const list = candidates(input.professionalId ?? "any", service);
@@ -952,21 +968,24 @@ async function cancel(sql: Sql, current: Appointment, user: User | null, reason:
   return getAppointment(sql, "a.id", current.id);
 }
 
-async function move(sql: Sql, current: Appointment, input: Input, user: User | null, reason: string, now: Date) {
+async function move(sql: Sql, current: Appointment, input: Input, user: User | null, reason: string | null, now: Date, staffMode = false) {
   if (current.status !== "CONFIRMED") throw new HttpError(409, "Solo puedes reprogramar una cita confirmada.");
   const service = await svc(current.serviceId, { includeInactive: true, sql });
   const date = validatedDate(input.date);
   const time = validatedTime(input.time);
   if (date === limaDate(current.startsAt) && time === limaTime(current.startsAt)
       && ["any", current.professionalId, undefined].includes(input.professionalId as string | undefined)) {
-    return current;
+    if (!Object.hasOwn(input, "reason") && !Object.hasOwn(input, "motivo")) return current;
   }
+  const updatedReason = Object.hasOwn(input, "reason") || Object.hasOwn(input, "motivo")
+    ? optionalField(input.reason ?? input.motivo, "motivo", 500)
+    : current.reason ?? null;
   await sql.query("UPDATE appointments SET status='RESCHEDULED', manage_hash=NULL WHERE id=$1", [current.id]);
-  const timing = await chooseSlot(sql, input, service, now);
+  const timing = await chooseSlot(sql, input, service, now, { staffMode });
   const replacement = await insertAppointment(sql, {
     patientId: current.patientId, service, timing, status: "CONFIRMED",
     hash: current.manageHash, optIn: current.optIn, previous: current,
-    dni: current.dni ?? null, reason: current.reason ?? null,
+    dni: current.dni ?? null, reason: updatedReason,
   });
   await record(sql, current.id, user, "RESCHEDULED", reason);
   await record(sql, replacement.id, user, "CONFIRMED", reason);
@@ -1060,7 +1079,7 @@ export async function agenda(search: URLSearchParams, user: User) {
 const transitions: Record<string, string[]> = {
   CONFIRMED: ["CHECKED_IN", "IN_PROGRESS", "COMPLETED", "NO_SHOW", "CANCELLED", "RESCHEDULED"],
   CHECKED_IN: ["IN_PROGRESS", "COMPLETED", "NO_SHOW"],
-  IN_PROGRESS: ["COMPLETED"],
+  IN_PROGRESS: ["COMPLETED", "NO_SHOW"],
 };
 
 async function createBlock(sql: Sql, input: Input, now: Date) {
@@ -1090,7 +1109,7 @@ export async function changeAgenda(input: Input, user: User) {
   if (!agendaActions.has(action)) {
     throw new HttpError(400, "Selecciona una acción válida.");
   }
-  if (user.role === "ODONTOLOGO" && !["status", "block", "unblock", "mark_reminder_30m"].includes(action)) {
+  if (user.role === "ODONTOLOGO" && !["status", "block", "unblock", "mark_reminder_30m", "create", "reschedule"].includes(action)) {
     throw new HttpError(403, "Recepción o administración gestiona estos cambios de agenda.");
   }
   return writeSchedule(async (sql, now) => {
@@ -1118,6 +1137,13 @@ export async function changeAgenda(input: Input, user: User) {
       return { ok: true };
     }
     if (action === "create") {
+      if (user.role === "ODONTOLOGO") {
+        if (!user.professionalId) throw new HttpError(403, "Tu cuenta no tiene un odontólogo asignado.");
+        if (input.professionalId && input.professionalId !== "any" && input.professionalId !== user.professionalId) {
+          throw new HttpError(403, "Solo puedes crear citas en tu propia agenda.");
+        }
+        input.professionalId = user.professionalId;
+      }
       const patientId = field(input.patientId, "paciente", 120);
       if (!/^[A-Za-z0-9_-]+$/.test(patientId)) {
         throw new HttpError(400, "Identificador de paciente no válido.");
@@ -1130,7 +1156,7 @@ export async function changeAgenda(input: Input, user: User) {
         throw new HttpError(404, "No encontramos el paciente.");
       }
       const service = await svc(input.serviceId, { sql });
-      const timing = await chooseSlot(sql, input, service, now);
+      const timing = await chooseSlot(sql, input, service, now, { staffMode: true });
       const reason = optionalField(input.reason, "motivo", 500);
       const created = await insertAppointment(sql, {
         patientId, service, timing, status: "CONFIRMED", dni: patientRows[0].dni, reason,
@@ -1144,7 +1170,13 @@ export async function changeAgenda(input: Input, user: User) {
       throw new HttpError(403, "La cita pertenece a otro profesional.");
     }
     if (action === "reschedule") {
-      return { appointment: asAppointment(await move(sql, current, input, user, field(input.reason, "motivo", 240), now)) };
+      if (user.role === "ODONTOLOGO") {
+        if (input.professionalId && input.professionalId !== "any" && input.professionalId !== user.professionalId) {
+          throw new HttpError(403, "Solo puedes reprogramar citas en tu propia agenda.");
+        }
+        input.professionalId = user.professionalId;
+      }
+      return { appointment: asAppointment(await move(sql, current, input, user, optionalField(input.reason ?? input.motivo, "motivo", 500), now, true)) };
     }
     if (action === "cancel") {
       return { appointment: asAppointment(await cancel(sql, current, user, optionalField(input.reason, "motivo", 240))) };

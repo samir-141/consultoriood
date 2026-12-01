@@ -28,7 +28,7 @@ const paymentProjection = `
 `;
 
 export async function readPayments(request: Request) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
   const patientId = optionalId(new URL(request.url).searchParams.get("patientId"), "el paciente");
   const appointmentId=optionalId(new URL(request.url).searchParams.get("appointmentId"),"la cita");
   const planId=optionalId(new URL(request.url).searchParams.get("planId"),"el plan");
@@ -194,7 +194,7 @@ async function reviewPayment(
 }
 
 export async function writePayment(request: Request) {
-  await requireUser(request,["ADMIN","RECEPCION"]);
+  await requireUser(request,["ADMIN"]);
   const body = await readPaymentBody(request);
   const action = oneOf(body.action, reviewActions, "la operación del pago");
   if(action === "register") throw new HttpError(409, "El registro nuevo usa /api/panel/cobros con concepto, sede y cuenta destino.");
@@ -204,7 +204,7 @@ export async function writePayment(request: Request) {
 }
 
 export async function downloadPaymentProof(request: Request, value: string) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id);
   const id = requiredId(value, "el pago");
   const db = await getDb();
   const { rows } = await db.query<PrivateFile & {locationId:string|null}>(`

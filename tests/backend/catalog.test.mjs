@@ -32,12 +32,12 @@ test("T1: semilla idempotente y sin pisar precios editados", async (t) => {
   const count = async () => Number((await db.query("SELECT count(*)::int AS n FROM services")).rows[0].n);
   assert.equal(await count(), services.length);
 
-  await updateService("evaluacion", { priceCents: 9500 }, "u1");
+  await updateService("consulta", { priceCents: 9500 }, "u1");
   await seedCatalog(db);
   await seedCatalog(db);
   assert.equal(await count(), services.length);
-  const evaluacion = (await getAdminServices()).find((s) => s.id === "evaluacion");
-  assert.equal(evaluacion.priceCents, 9500);
+  const consulta = (await getAdminServices()).find((s) => s.id === "consulta");
+  assert.equal(consulta.priceCents, 9500);
 });
 
 test("T1: historial solo si el precio realmente cambia", async (t) => {
@@ -69,18 +69,18 @@ test("T1: updateService valida la entrada y no deja cambios parciales", async (t
     { name: "   " }, { name: 5 }, { duration: 0 }, { duration: -5 }, { duration: 1.5 },
     { active: "si" }, { costCents: 5 }, {},
   ]) {
-    await assert.rejects(() => updateService("control", bad, "u1"), isStatus(400), JSON.stringify(bad));
+    await assert.rejects(() => updateService("restauraciones", bad, "u1"), isStatus(400), JSON.stringify(bad));
   }
-  await assert.rejects(() => updateService("control", { name: "X", priceCents: -1 }, "u1"), isStatus(400));
+  await assert.rejects(() => updateService("restauraciones", { name: "X", priceCents: -1 }, "u1"), isStatus(400));
   await assert.rejects(() => updateService("no-existe", { priceCents: 100 }, "u1"), isStatus(404));
-  await assert.rejects(() => updateService("control", { priceCents: 100 }, ""), isStatus(400));
+  await assert.rejects(() => updateService("restauraciones", { priceCents: 100 }, ""), isStatus(400));
 
-  const control = (await getAdminServices()).find((s) => s.id === "control");
-  assert.equal(control.name, "Control dental");
-  assert.equal(control.priceCents, 9000);
-  assert.equal((await getServicePriceHistory("control")).length, 0);
+  const restauraciones = (await getAdminServices()).find((s) => s.id === "restauraciones");
+  assert.equal(restauraciones.name, "Restauraciones");
+  assert.equal(restauraciones.priceCents, 14000);
+  assert.equal((await getServicePriceHistory("restauraciones")).length, 0);
 
-  const free = await updateService("control", { priceCents: 0 }, "u1");
+  const free = await updateService("restauraciones", { priceCents: 0 }, "u1");
   assert.equal(free.priceCents, 0);
 });
 
@@ -88,11 +88,11 @@ test("T1: lectura pública solo activos; admin incluye inactivos", async (t) => 
   await withDb(t);
   const { updateService, getPublicServices, getAdminServices, findPublicService } = await import("../../lib/catalog-store.ts");
 
-  await updateService("control", { active: false }, "u1");
-  assert.deepEqual((await getPublicServices()).map((s) => s.id), ["evaluacion", "limpieza"]);
-  assert.equal((await getAdminServices()).length, 3);
-  assert.equal(await findPublicService("control"), null);
-  assert.equal((await findPublicService("control", { includeInactive: true })).id, "control");
+  await updateService("restauraciones", { active: false }, "u1");
+  assert.deepEqual((await getPublicServices()).map((s) => s.id), ["consulta", "limpieza", "ortodoncia", "endodoncia", "protesis", "blanqueamiento"]);
+  assert.equal((await getAdminServices()).length, 7);
+  assert.equal(await findPublicService("restauraciones"), null);
+  assert.equal((await findPublicService("restauraciones", { includeInactive: true })).id, "restauraciones");
 });
 
 test("T1: PublicService expone solo campos permitidos", async (t) => {
@@ -133,18 +133,18 @@ test("T1: la reserva usa el precio editado y la cita conserva el precio al reser
   const { hold } = await import("../../lib/scheduling.ts");
   const { addDays, limaDate } = await import("../../lib/clinic-time.ts");
 
-  await updateService("evaluacion", { priceCents: 9900 }, "u1");
+  await updateService("consulta", { priceCents: 9900 }, "u1");
   let date = addDays(limaDate(), 7);
   while (new Date(`${date}T12:00:00Z`).getUTCDay() === 0) date = addDays(date, 1);
   const result = await hold({
-    serviceId: "evaluacion", professionalId: "odonto-a", date, time: "10:00",
+    serviceId: "consulta", professionalId: "odonto-a", date, time: "10:00",
     name: "Paciente sintético", phone: "900000111", confirmNow: true,
   });
   const appointment = result.appointment ?? result;
   assert.equal(appointment.priceCents, 9900);
 
-  await updateService("evaluacion", { priceCents: 15000 }, "u1");
-  const stored = await db.query("SELECT price_cents FROM appointments WHERE service_id = 'evaluacion'");
+  await updateService("consulta", { priceCents: 15000 }, "u1");
+  const stored = await db.query("SELECT price_cents FROM appointments WHERE service_id = 'consulta'");
   assert.equal(stored.rows[0].price_cents, 9900);
 });
 
@@ -155,8 +155,8 @@ test("T4: un fallo de BD que no es esquema ausente se propaga y no resucita serv
   console.error = () => {};
   t.after(() => { console.error = originalError; });
 
-  await updateService("control", { active: false }, "u1");
-  assert.deepEqual((await getPublicServices()).map((s) => s.id), ["evaluacion", "limpieza"]);
+  await updateService("restauraciones", { active: false }, "u1");
+  assert.deepEqual((await getPublicServices()).map((s) => s.id), ["consulta", "limpieza", "ortodoncia", "endodoncia", "protesis", "blanqueamiento"]);
 
   // Caída transitoria: el SELECT del catálogo falla con un error que NO es "tabla inexistente".
   const query = db.query.bind(db);
@@ -170,10 +170,10 @@ test("T4: un fallo de BD que no es esquema ausente se propaga y no resucita serv
 
   await assert.rejects(getPublicServices(), /terminating connection/);
   await assert.rejects(getAdminServices(), /terminating connection/);
-  await assert.rejects(findPublicService("control", { includeInactive: true }), /terminating connection/);
+  await assert.rejects(findPublicService("restauraciones", { includeInactive: true }), /terminating connection/);
   // Un error sin código tampoco activa el fallback.
   db.query = async () => { throw new Error("boom"); };
-  await assert.rejects(findPublicService("evaluacion"), /boom/);
+  await assert.rejects(findPublicService("consulta"), /boom/);
 });
 
 test("T4: hold relee precio y duración dentro de la transacción de escritura", async (t) => {
@@ -265,21 +265,21 @@ test("T5: historiales por lote en una sola consulta, con tope por servicio", asy
     await db.query(
       `INSERT INTO service_price_history (id, service_id, old_price_cents, new_price_cents, changed_by, changed_at)
        VALUES ($1,$2,$3,$4,$5,$6)`,
-      [`hist-control-${i}`, "control", 20000, 20000 + i, "u1", new Date(Date.now() - i * 2 * 60_000)],
+      [`hist-restauraciones-${i}`, "restauraciones", 20000, 20000 + i, "u1", new Date(Date.now() - i * 2 * 60_000)],
     );
   }
   const count = async (serviceId) => Number((await db.query(
     "SELECT count(*)::int AS n FROM service_price_history WHERE service_id = $1", [serviceId],
   )).rows[0].n);
   assert.equal(await count("limpieza"), 25);
-  assert.equal(await count("control"), 23);
+  assert.equal(await count("restauraciones"), 23);
 
-  const histories = await getServicePriceHistories(["limpieza", "control", "evaluacion"]);
+  const histories = await getServicePriceHistories(["limpieza", "restauraciones", "consulta"]);
   // Cada servicio recibe su propio tope, no uno compartido.
   assert.equal(histories.limpieza.length, MAX_SERVICE_PRICE_HISTORY);
-  assert.equal(histories.control.length, MAX_SERVICE_PRICE_HISTORY);
+  assert.equal(histories.restauraciones.length, MAX_SERVICE_PRICE_HISTORY);
   assert.deepEqual(histories.limpieza.map((entry) => entry.newPriceCents), Array.from({ length: 20 }, (_, index) => 10001 + index));
-  assert.deepEqual(histories.control.map((entry) => entry.newPriceCents), Array.from({ length: 20 }, (_, index) => 20001 + index));
-  assert.deepEqual(histories.evaluacion, []);
+  assert.deepEqual(histories.restauraciones.map((entry) => entry.newPriceCents), Array.from({ length: 20 }, (_, index) => 20001 + index));
+  assert.deepEqual(histories.consulta, []);
   assert.equal(histories.limpieza[0].changedByName, null);
 });

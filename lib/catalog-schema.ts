@@ -23,6 +23,10 @@ export const catalogSchema = `
     changed_at timestamptz NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS service_price_history_service_idx ON service_price_history (service_id, changed_at DESC);
+  CREATE TABLE IF NOT EXISTS catalog_migrations (
+    migration_key text PRIMARY KEY,
+    migrated_at timestamptz NOT NULL DEFAULT now()
+  );
 `;
 
 /**
@@ -36,5 +40,12 @@ export async function seedCatalog(sql: Sql) {
        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING`,
       [service.id, service.name, service.description, service.duration, service.priceCents, (index + 1) * 10],
     );
+  }
+  const migrated = await sql.query<{ migration_key: string }>(
+    `INSERT INTO catalog_migrations (migration_key) VALUES ('deactivate-legacy-evaluacion-control-v1')
+     ON CONFLICT (migration_key) DO NOTHING RETURNING migration_key`,
+  );
+  if (migrated.rows.length > 0) {
+    await sql.query(`UPDATE services SET active = false WHERE id IN ('evaluacion', 'control')`);
   }
 }

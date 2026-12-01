@@ -54,7 +54,7 @@ async function seed(sql: Sql) {
       await sql.query(`
         INSERT INTO appointments (id,patient_id,service_id,service_name,professional_id,professional_name,
           starts_at,ends_at,occupied_until,price_cents,status)
-        VALUES ($1,$2,'evaluacion','Evaluación dental',$3,$4,$5,$6,$7,8000,'CONFIRMED')
+        VALUES ($1,$2,'consulta','Consulta',$3,$4,$5,$6,$7,8000,'CONFIRMED')
       `, [id, patient, professional, name, atLima(day, start), atLima(day, end), atLima(day, occupied)]);
     }
   }

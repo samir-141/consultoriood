@@ -66,3 +66,13 @@
 - Para `QA-N02-GAP` se reintegró `<NextAppointment />` en `app/page.tsx` y se resolvieron los 3 hallazgos ARIA (`aria-allowed-role`, `aria-prohibited-attr`, `region`) junto a `role="group"` en `app/panel/agenda/page.tsx`.
 - Contingencias multiagente: ante límites de sesión/cuota en Codex, `opencode/nemotron-3.5-super-vl-free` y Google Antigravity, se conservaron todos los avances previos en sus worktrees y se completaron las tareas de forma heterogénea con Google Antigravity (`pleco-qa`, `pleco-visual` inicial) y OpenCode `opencode/big-pickle` (`pleco-backend`, `pleco-frontend`, cierre de `pleco-visual`).
 - Mantener el workflow de despliegue bajo revisión estática. La integración se limita a la rama local `pleco`, con verificación independiente final de QA cerrando `12/12` incidencias.
+
+
+## CLINICA-D001 · Mejoras operativas post-reunión con cliente (`run_b119294fe31e`)
+
+- **Fecha y responsable:** 2026-12-01. Coordinador (Antigravity) + `codex` (`w1-backend`, `w4-review`) + `opencode` (`w3-ui-pacientes`).
+- **Decisiones:**
+  1. Las citas del panel aceptan `time` (Hora A) y `endTime` (Hora B) alineados a múltiplos de 15 minutos, manteniendo `service.duration` como valor por defecto para reservas públicas `/reservar`.
+  2. La revocación financiera de `RECEPCION` se ejecuta mediante la migración única `recepcion-no-cobra-finanzas-v1` en `finance_migrations` y el bloqueo explícito de `RECEPCION` en `lib/payments.ts`, `lib/collections.ts` y `app/panel/finanzas/page.tsx`.
+  3. El catálogo de 7 servicios (`consulta`, `limpieza`, `ortodoncia`, `endodoncia`, `restauraciones`, `protesis`, `blanqueamiento`) desactiva por única vez `evaluacion` y `control` mediante `catalog_migrations`, conservando alias legados en `svc()` para enlaces antiguos.
+  4. Para pacientes menores de 18 años por `birthDate`, el servidor impide guardar con `isMinor: false` y exige datos del apoderado.

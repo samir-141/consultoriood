@@ -59,6 +59,7 @@ export default async function FinanzasPage() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const user = await currentUserFromToken(token);
   if (!user) redirect("/ingresar");
+  if (user.role === "RECEPCION") redirect("/panel");
 
   const db = await getDb();
   const myPermissions: FinancePermission[] =

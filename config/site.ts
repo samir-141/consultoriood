@@ -12,7 +12,7 @@ type DentalService = {
   description: string;
   duration: number;
   priceCents: number;
-  icon: "evaluacion" | "limpieza" | "control";
+  icon: "evaluacion" | "limpieza" | "control" | "ortodoncia" | "endodoncia" | "implantes" | "estetica";
   intent: string;
   visit: string;
 };
@@ -70,14 +70,14 @@ export const professionals = [
     title: "Lic. en Odontología",
     specialty: "Odontología Integral y Especializada",
     bio: "En Gómez Delgado Clínica Dental creemos que ir al dentista debe ser una experiencia tranquila y transparente. Combinamos trato cercano, puntualidad y diagnóstico honesto para cuidar la salud bucal de toda tu familia.",
-    serviceIds: ["evaluacion", "limpieza", "control"],
+    serviceIds: ["consulta", "limpieza", "ortodoncia", "endodoncia", "restauraciones", "protesis", "blanqueamiento"],
   },
 ];
 
 export const services: DentalService[] = [
   {
-    id: "evaluacion",
-    name: "Evaluación dental",
+    id: "consulta",
+    name: "Consulta",
     duration: 30,
     priceCents: 8000,
     icon: "evaluacion",
@@ -87,7 +87,7 @@ export const services: DentalService[] = [
   },
   {
     id: "limpieza",
-    name: "Limpieza dental",
+    name: "Limpieza",
     duration: 45,
     priceCents: 12000,
     icon: "limpieza",
@@ -96,14 +96,54 @@ export const services: DentalService[] = [
     visit: "Comenta tus dudas sobre el cuidado diario. El profesional podrá explicar el alcance de la visita y orientarte acerca de los cuidados posteriores.",
   },
   {
-    id: "control",
-    name: "Control dental",
+    id: "ortodoncia",
+    name: "Ortodoncia",
     duration: 30,
-    priceCents: 9000,
+    priceCents: 15000,
+    icon: "ortodoncia",
+    description: "Evaluación y atención de tratamientos de ortodoncia.",
+    intent: "Para consultas sobre alineación dental y ortodoncia.",
+    visit: "Comenta tus objetivos y antecedentes de tratamiento para revisar las alternativas.",
+  },
+  {
+    id: "endodoncia",
+    name: "Endodoncia",
+    duration: 60,
+    priceCents: 25000,
+    icon: "endodoncia",
+    description: "Atención especializada para tratamientos de conducto.",
+    intent: "Para evaluar dolor dental y tratamientos de conducto.",
+    visit: "Describe tus síntomas y trae estudios previos si los tienes.",
+  },
+  {
+    id: "restauraciones",
+    name: "Restauraciones",
+    duration: 45,
+    priceCents: 14000,
     icon: "control",
-    description: "Revisión periódica de seguimiento después de una consulta o tratamiento.",
-    intent: "Para el seguimiento después de una consulta o un tratamiento.",
-    visit: "Si recibiste indicaciones en tu visita anterior, tenlas a mano. Puedes comentar cambios y aclarar los siguientes pasos del seguimiento.",
+    description: "Restauración de piezas dentales y control de su estado.",
+    intent: "Para reparar piezas dentales y recuperar su función.",
+    visit: "Comenta molestias o tratamientos previos de la pieza a revisar.",
+  },
+  {
+    id: "protesis",
+    name: "Prótesis",
+    duration: 45,
+    priceCents: 30000,
+    icon: "implantes",
+    description: "Evaluación de alternativas protésicas para reemplazar piezas dentales.",
+    intent: "Para conversar sobre prótesis dentales.",
+    visit: "Comenta tus necesidades y trae prótesis anteriores si corresponde.",
+  },
+  {
+    id: "blanqueamiento",
+    name: "Blanqueamiento",
+    duration: 45,
+    priceCents: 22000,
+    icon: "estetica",
+    description: "Evaluación y tratamiento estético de blanqueamiento dental.",
+    intent: "Para consultar opciones de blanqueamiento dental.",
+    visit: "Comenta tus expectativas y tratamientos dentales recientes.",
   },
 ];
 

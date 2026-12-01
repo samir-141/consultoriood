@@ -10,6 +10,7 @@ export type Service = { id: string; name: string; description: string; duration:
 export type Catalog = { services: Service[]; professionals: Professional[] };
 export type Patient = {
   id: string; name: string; phone: string; email?: string | null; dni?: string | null; birthDate?: string | null;
+  isMinor?: boolean; guardianName?: string | null; guardianDni?: string | null; guardianPhone?: string | null;
   assignedProfessionalIds?: string[];
   latestReason?: string | null;
   appointmentCount?: number;

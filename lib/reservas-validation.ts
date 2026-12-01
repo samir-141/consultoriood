@@ -100,7 +100,7 @@ export function validateReservasQuery(searchParams: URLSearchParams) {
   if (month && !validDate(`${month}-01`)) {
     throw new HttpError(400, "El mes debe ser válido y tener formato YYYY-MM.");
   }
-  const serviceId = parsed.data.servicio || parsed.data.serviceId || "evaluacion";
+  const serviceId = parsed.data.servicio || parsed.data.serviceId || "consulta";
   const professionalId = parsed.data.profesional || parsed.data.professionalId || "any";
 
   return { date, month, serviceId, professionalId };
@@ -122,7 +122,7 @@ export function validateReservasCreate(body: unknown): NormalizedBookingInput {
   const time = (d.time || d.hora)!;
   const name = (d.name || d.nombre)!;
   const phone = (d.phone || d.telefono || d.dni)!;
-  const serviceId = d.serviceId || d.servicio || "evaluacion";
+  const serviceId = d.serviceId || d.servicio || "consulta";
   const professionalId = d.professionalId || d.profesional || "any";
   const dni = d.dni || (/^\d{8}$/.test(phone) ? phone : null);
   const rawEmail = d.email || d.correo;

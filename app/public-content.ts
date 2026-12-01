@@ -67,6 +67,67 @@ export function treatmentCard({
   };
 }
 
+export type LandingTreatment = Pick<
+  TreatmentCard,
+  "id" | "title" | "description" | "icon" | "whatsappMessage"
+>;
+
+/**
+ * Los 7 servicios que el consultorio comunica en la portada. Es la referencia informativa
+ * de presentación (iconos y mensajes de WhatsApp); el catálogo reservable sigue en la BD.
+ */
+export const landingTreatments: LandingTreatment[] = [
+  {
+    id: "consulta",
+    title: "Consulta",
+    description: "Evaluación integral de tu salud bucal, diagnóstico claro y plan de tratamiento antes de decidir.",
+    icon: "consulta",
+    whatsappMessage: `Hola, quisiera consultar sobre Consulta odontológica en ${clinic.fullName}.`,
+  },
+  {
+    id: "limpieza",
+    title: "Limpieza",
+    description: "Profilaxis con ultrasonido para retirar sarro y placa bacteriana, con encías sanas y aliento fresco.",
+    icon: "limpieza",
+    whatsappMessage: `Hola, quisiera consultar sobre Limpieza dental en ${clinic.fullName}.`,
+  },
+  {
+    id: "ortodoncia",
+    title: "Ortodoncia",
+    description: "Brackets y alineadores para corregir la mordida y alinear tus dientes con controles periódicos.",
+    icon: "ortodoncia",
+    whatsappMessage: `Hola, quisiera consultar sobre Ortodoncia en ${clinic.fullName}.`,
+  },
+  {
+    id: "endodoncia",
+    title: "Endodoncia",
+    description: "Tratamiento de conducto para eliminar el dolor y preservar la pieza dental afectada.",
+    icon: "endodoncia",
+    whatsappMessage: `Hola, quisiera consultar sobre Endodoncia en ${clinic.fullName}.`,
+  },
+  {
+    id: "restauraciones",
+    title: "Restauraciones",
+    description: "Resinas y curaciones estéticas que devuelven forma, función y color natural a tus dientes.",
+    icon: "restauraciones",
+    whatsappMessage: `Hola, quisiera consultar sobre Restauraciones en ${clinic.fullName}.`,
+  },
+  {
+    id: "protesis",
+    title: "Prótesis",
+    description: "Rehabilitación con prótesis fijas o removibles y materiales biocompatibles a tu medida.",
+    icon: "protesis",
+    whatsappMessage: `Hola, quisiera consultar sobre Prótesis dentales en ${clinic.fullName}.`,
+  },
+  {
+    id: "blanqueamiento",
+    title: "Blanqueamiento",
+    description: "Aclarado seguro en consultorio para iluminar tu sonrisa con resultados naturales.",
+    icon: "estetica",
+    whatsappMessage: `Hola, quisiera consultar sobre Blanqueamiento dental en ${clinic.fullName}.`,
+  },
+];
+
 export const clinicDifferentiators = [
   "Evaluación clara antes de cada procedimiento",
   "Materiales de alta calidad y bioseguridad rigurosa",

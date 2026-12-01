@@ -8,7 +8,16 @@ import { lookupDniReniec } from "@/app/components/reniec-lookup";
 import { errorMessage, postJson, staffFetch, todayLima, useStaff, type Patient } from "../agenda/staff";
 import styles from "../agenda/staff.module.css";
 
-type Result = { key: string; patients?: Patient[]; error?: string };
+// Campos de apoderado y condición de menor que la API expone; se declaran aquí para no
+// depender de cambios paralelos en agenda/staff.ts.
+type PatientRecord = Patient & {
+  isMinor?: boolean;
+  guardianName?: string | null;
+  guardianDni?: string | null;
+  guardianPhone?: string | null;
+};
+
+type Result = { key: string; patients?: PatientRecord[]; error?: string };
 
 function updatedLabel(value?: string) {
   if (!value) return "";
@@ -21,7 +30,17 @@ function updatedLabel(value?: string) {
   }).format(date);
 }
 
-function duplicateCandidates(patients: Patient[]) {
+/** Edad cumplida (en años) para una fecha YYYY-MM-DD, o null si la fecha no es válida. */
+function ageFromBirthDate(value?: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = todayLima().split("-").map(Number);
+  let age = todayYear - year;
+  if (todayMonth < month || (todayMonth === month && todayDay < day)) age -= 1;
+  return age >= 0 ? age : null;
+}
+
+function duplicateCandidates(patients: PatientRecord[]) {
   const counts = new Map<string, number>();
   for (const patient of patients) {
     if (patient.hasActiveOrAttendedAppointment !== false) continue;
@@ -50,7 +69,7 @@ function PatientDirectory() {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Result>();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [editor, setEditor] = useState<{ patient?: Patient } | null>(null);
+  const [editor, setEditor] = useState<{ patient?: PatientRecord } | null>(null);
   const [notice, setNotice] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
   const [cleanupBusy, setCleanupBusy] = useState(false);
@@ -73,7 +92,7 @@ function PatientDirectory() {
 
   useEffect(() => {
     const controller = new AbortController();
-    staffFetch<{ patients: Patient[] }>("/api/panel/pacientes?" + requestKey.split("#")[0], { signal: controller.signal })
+    staffFetch<{ patients: PatientRecord[] }>("/api/panel/pacientes?" + requestKey.split("#")[0], { signal: controller.signal })
       .then(({ patients }) => {
         if (!controller.signal.aborted) setResult({ key: requestKey, patients });
       })
@@ -91,7 +110,7 @@ function PatientDirectory() {
     setNotice("");
   }
 
-  function onSaved(message: string, saved: Patient) {
+  function onSaved(message: string, saved: PatientRecord) {
     setEditor(null);
     setNotice(message);
     setSearch("");
@@ -259,6 +278,18 @@ function PatientDirectory() {
                   <h3 id="patient-name" ref={detailHeading} tabIndex={-1}>{patient.name}</h3>
                   <span className={styles.pill}>Ficha v{patient.version ?? 1}</span>
                 </div>
+                {patient.isMinor && (
+                  <div className={styles.stack} style={{ gap: ".4rem" }}>
+                    <div className={styles.row}>
+                      <span className={styles.pill}>Menor de edad · Apoderado</span>
+                    </div>
+                    <dl className={styles.detailsGrid}>
+                      <div><dt>Apoderado</dt><dd>{patient.guardianName || "Sin registrar"}</dd></div>
+                      <div><dt>DNI del apoderado</dt><dd>{patient.guardianDni || "Sin registrar"}</dd></div>
+                      <div><dt>Teléfono del apoderado</dt><dd>{patient.guardianPhone || "Sin registrar"}</dd></div>
+                    </dl>
+                  </div>
+                )}
                 <dl className={styles.detailsGrid}>
                   <div><dt>DNI</dt><dd>{patient.dni || "Sin registrar"}</dd></div>
                   <div><dt>Teléfono</dt><dd>{patient.phone || "Sin registrar"}</dd></div>
@@ -308,7 +339,7 @@ function PatientDirectory() {
                             }
                           }}
                         >
-                          {assigned ? `Quitar cargo (${prof.name})` : `Asignar a ${prof.name}`}
+                          {assigned ? `Quitar asignación (${prof.name})` : `Asignar a ${prof.name}`}
                         </button>
                       );
                     })}
@@ -332,7 +363,7 @@ function PatientDirectory() {
                       Abrir ficha clínica
                     </Link>
                   )}
-                  {mayEdit && (
+                  {staff.role === "ADMIN" && (
                     <Link
                       className={styles.shortcutLink}
                       href={`/panel/pagos?paciente=${encodeURIComponent(patient.id)}`}
@@ -358,8 +389,8 @@ function PatientDirectory() {
 }
 
 function PatientForm({ patient, onSaved, onClose }: {
-  patient?: Patient;
-  onSaved: (message: string, patient: Patient) => void;
+  patient?: PatientRecord;
+  onSaved: (message: string, patient: PatientRecord) => void;
   onClose: () => void;
 }) {
   const [dni, setDni] = useState(patient?.dni ?? "");
@@ -367,6 +398,13 @@ function PatientForm({ patient, onSaved, onClose }: {
   const [phone, setPhone] = useState(patient?.phone ?? "");
   const [email, setEmail] = useState(patient?.email ?? "");
   const [birthDate, setBirthDate] = useState(patient?.birthDate?.slice(0, 10) ?? "");
+  const [isMinor, setIsMinor] = useState(Boolean(patient?.isMinor));
+  const [guardianName, setGuardianName] = useState(patient?.guardianName ?? "");
+  const [guardianDni, setGuardianDni] = useState(patient?.guardianDni ?? "");
+  const [guardianPhone, setGuardianPhone] = useState(patient?.guardianPhone ?? "");
+  const [professionalId, setProfessionalId] = useState(
+    patient?.assignedProfessionalIds?.[0] ?? (professionals.length === 1 ? professionals[0].id : ""),
+  );
   const [reniecBusy, setReniecBusy] = useState(false);
   const [reniecNote, setReniecNote] = useState("");
   const [error, setError] = useState("");
@@ -376,6 +414,10 @@ function PatientForm({ patient, onSaved, onClose }: {
   const reniecAbortRef = useRef<AbortController | null>(null);
   const submitLockRef = useRef(false);
   useEffect(() => { heading.current?.focus(); }, []);
+
+  // El apoderado es obligatorio para menores: sin nombre ni teléfono no se puede guardar.
+  const guardianComplete = !isMinor || (guardianName.trim().length > 0 && guardianPhone.trim().length > 0);
+  const canSubmit = Boolean(name.trim() && phone.trim() && guardianComplete);
 
   // Cualquier edición manual de DNI o nombre invalida y aborta la consulta RENIEC en vuelo (FE-02).
   function invalidateReniecLookup() {
@@ -428,14 +470,14 @@ function PatientForm({ patient, onSaved, onClose }: {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    if (!name.trim() || !phone.trim() || !guardianComplete) return;
     if (busy || submitLockRef.current) return;
     // Candado síncrono contra doble clic en el mismo frame (FE-05).
     submitLockRef.current = true;
     setBusy(true);
     setError("");
     try {
-      const saved = await postJson<{ patient: Patient }>("/api/panel/pacientes", {
+      const saved = await postJson<{ patient: PatientRecord }>("/api/panel/pacientes", {
         id: patient?.id,
         expectedVersion: patient?.version,
         name: name.trim(),
@@ -443,6 +485,11 @@ function PatientForm({ patient, onSaved, onClose }: {
         dni: dni.trim() || null,
         email: email.trim() || null,
         birthDate: birthDate || null,
+        isMinor,
+        guardianName: isMinor ? guardianName.trim() || null : null,
+        guardianDni: isMinor ? guardianDni.trim() || null : null,
+        guardianPhone: isMinor ? guardianPhone.trim() || null : null,
+        professionalId: professionalId || null,
       });
       onSaved(patient ? "Datos actualizados." : "Paciente registrado.", saved.patient);
     } catch (problem) {
@@ -498,10 +545,81 @@ function PatientForm({ patient, onSaved, onClose }: {
         </label>
         <label className={styles.field}>Teléfono<input type="tel" required maxLength={28} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
         <label className={styles.field}>Correo electrónico<input type="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-        <label className={styles.field}>Fecha de nacimiento<input type="date" max={todayLima()} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} /></label>
+        <label className={styles.field}>Fecha de nacimiento
+          <input
+            type="date"
+            max={todayLima()}
+            value={birthDate}
+            onChange={(event) => {
+              const value = event.target.value;
+              setBirthDate(value);
+              const age = ageFromBirthDate(value);
+              if (age !== null && age < 18) setIsMinor(true);
+            }}
+          />
+        </label>
       </div>
+      <div className={styles.columns}>
+        <label className={styles.field}>Doctor asignado (opcional)
+          <select value={professionalId} onChange={(event) => setProfessionalId(event.target.value)}>
+            <option value="">Sin doctor asignado</option>
+            {professionals.map((prof) => (
+              <option key={prof.id} value={prof.id}>{prof.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className={styles.field} style={{ alignContent: "center" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: ".5rem", fontWeight: 600 }}>
+            <input
+              type="checkbox"
+              checked={isMinor}
+              style={{ width: "1.15rem", minHeight: "auto", flex: "0 0 auto" }}
+              onChange={(event) => setIsMinor(event.target.checked)}
+            />
+            Paciente menor de edad (registrar apoderado)
+          </span>
+        </label>
+      </div>
+      {isMinor && (
+        <div className={styles.stack} style={{ gap: ".55rem" }}>
+          <p className={styles.muted}>
+            Para pacientes menores de 18 años registra a la persona responsable: nombre y teléfono del apoderado son obligatorios.
+          </p>
+          <div className={styles.columns}>
+            <label className={styles.field}>Nombre del apoderado
+              <input
+                required={isMinor}
+                maxLength={120}
+                value={guardianName}
+                onChange={(event) => setGuardianName(event.target.value)}
+              />
+            </label>
+            <label className={styles.field}>Teléfono del apoderado
+              <input
+                type="tel"
+                required={isMinor}
+                maxLength={28}
+                value={guardianPhone}
+                onChange={(event) => setGuardianPhone(event.target.value)}
+              />
+            </label>
+            <label className={styles.field}>DNI del apoderado (opcional)
+              <input
+                inputMode="numeric"
+                maxLength={8}
+                value={guardianDni}
+                placeholder="8 dígitos"
+                onChange={(event) => setGuardianDni(event.target.value.replace(/\D/g, "").slice(0, 8))}
+              />
+            </label>
+          </div>
+          {!guardianComplete && (
+            <p className={styles.muted}>Completa el nombre y el teléfono del apoderado para guardar la ficha.</p>
+          )}
+        </div>
+      )}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <button type="submit" className={styles.primary} disabled={busy || !name.trim() || !phone.trim()}>{busy ? "Guardando…" : "Guardar paciente"}</button>
+      <button type="submit" className={styles.primary} disabled={busy || !canSubmit}>{busy ? "Guardando…" : "Guardar paciente"}</button>
     </form>
   );
 }

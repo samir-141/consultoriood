@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { parseSoles } from "@/lib/clinical-money";
 import { useStaff } from "../agenda/staff";
@@ -53,6 +54,30 @@ function statusClass(status: string): string {
 }
 
 export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatientId: string }>) {
+  const user = useStaff();
+  // Recepción no cobra ni revisa pagos: se bloquea antes de montar la vista y de pedir datos.
+  if (user.role === "RECEPCION") {
+    return (
+      <main className={styles.frame}>
+        <header className={styles.intro}>
+          <div>
+            <p className={styles.eyebrow}>Finanzas</p>
+            <h1>Acceso exclusivo de Finanzas / Administración</h1>
+            <p>Recepción no registra ni revisa cobros. Si necesitas consultar un pago, solicita apoyo a Administración.</p>
+          </div>
+        </header>
+        <p>
+          <Link className={styles.button} href="/panel" style={{ textDecoration: "none" }}>
+            Volver al panel
+          </Link>
+        </p>
+      </main>
+    );
+  }
+  return <PagosWorkspace initialPatientId={initialPatientId} />;
+}
+
+function PagosWorkspace({ initialPatientId }: Readonly<{ initialPatientId: string }>) {
   const user = useStaff();
   const permissions = useFinancePermissions();
   const isAdmin = user.role === "ADMIN";

@@ -25,21 +25,36 @@ export function useFinancePermissions() {
 type Destination = {
   href: string;
   label: string;
+  roleLabels?: Partial<Record<Role, string>>;
   roles: Role[];
   requiresFinanceConfig?: boolean;
 };
 
 const destinations: Destination[] = [
   { href: "/panel", label: "Resumen", roles: everyone },
-  { href: "/panel/agenda", label: "Agenda", roles: everyone },
-  { href: "/panel/citas", label: "Citas y doctores", roles: ["ADMIN", "RECEPCION"] },
+  {
+    href: "/panel/agenda",
+    label: "Agenda",
+    roleLabels: { RECEPCION: "Agendar paciente", ODONTOLOGO: "Mi agenda" },
+    roles: everyone,
+  },
+  {
+    href: "/panel/citas",
+    label: "Citas y doctores",
+    roleLabels: { RECEPCION: "Agenda programada" },
+    roles: ["ADMIN", "RECEPCION"],
+  },
   { href: "/panel/pacientes", label: "Pacientes", roles: everyone },
   { href: "/panel/clinica", label: "Clínica", roles: ["ADMIN", "ODONTOLOGO"] },
   { href: "/panel/servicios", label: "Servicios", roles: ["ADMIN", "ODONTOLOGO"] },
-  { href: "/panel/pagos", label: "Pagos", roles: ["ADMIN", "RECEPCION"] },
-  { href: "/panel/finanzas", label: "Finanzas", roles: everyone, requiresFinanceConfig: true },
+  { href: "/panel/pagos", label: "Pagos", roles: ["ADMIN"] },
+  { href: "/panel/finanzas", label: "Finanzas", roles: ["ADMIN"], requiresFinanceConfig: true },
   { href: "/panel/mensajes", label: "Mensajes", roles: ["ADMIN", "RECEPCION"] },
 ];
+
+function destinationLabel(destination: Destination, role: Role) {
+  return destination.roleLabels?.[role] ?? destination.label;
+}
 
 function canViewDestination(
   destination: Destination,
@@ -122,7 +137,7 @@ export function StaffShell({
                 .filter((destination) => canViewDestination(destination, staff.role, initialPermissions))
                 .map((destination) => (
                   <Link key={destination.href} href={destination.href} aria-current={current?.href === destination.href ? "page" : undefined}>
-                    {destination.label}
+                    {destinationLabel(destination, staff.role)}
                   </Link>
                 ))}
             </nav>

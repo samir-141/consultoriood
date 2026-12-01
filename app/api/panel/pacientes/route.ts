@@ -1,12 +1,15 @@
 import { requireUser } from "@/lib/auth";
+import { professionals } from "@/lib/catalog";
 import { limaDate, validDate } from "@/lib/clinic-time";
 import { getDb } from "@/lib/db";
 import { api, HttpError, optionalField, readJson } from "@/lib/http";
-import { savePatient } from "@/lib/patients";
+import { assertDniAvailable } from "@/lib/patients";
 import { patientFields } from "@/lib/scheduling";
+import { randomUUID } from "node:crypto";
 
 const projection = `p.id, p.name, p.phone, p.email, p.dni, to_char(p.birth_date, 'YYYY-MM-DD') AS "birthDate",
-  p.version, p.updated_at AS "updatedAt"`;
+  p.is_minor AS "isMinor", p.guardian_name AS "guardianName", p.guardian_dni AS "guardianDni",
+  p.guardian_phone AS "guardianPhone", p.version, p.updated_at AS "updatedAt"`;
 
 export function GET(request: Request) {
   return api(async () => {
@@ -171,6 +174,39 @@ export function POST(request: Request) {
     if (birth && (!validDate(birth) || birth > limaDate())) {
       throw new HttpError(400, "Ingresa una fecha de nacimiento válida.");
     }
+    if (Object.hasOwn(body, "isMinor") && typeof body.isMinor !== "boolean") {
+      throw new HttpError(400, "Revisa si el paciente es menor de edad.");
+    }
+    const birthIsMinor = birth ? isUnder18(birth) : false;
+    if (body.isMinor === false && birthIsMinor) {
+      throw new HttpError(400, "Un paciente menor de 18 años debe registrarse con datos de apoderado.");
+    }
+    const isMinor = body.isMinor === true || birthIsMinor;
+    let guardianName: string | null = null;
+    let guardianDni: string | null = null;
+    let guardianPhone: string | null = null;
+    if (isMinor) {
+      guardianName = optionalField(body.guardianName, "nombre del apoderado", 120);
+      guardianDni = optionalField(body.guardianDni, "DNI del apoderado", 20);
+      guardianPhone = optionalField(body.guardianPhone, "teléfono del apoderado", 30)?.replace(/[\s()-]/g, "") ?? null;
+      if (guardianDni && !/^[A-Za-z0-9-]{6,20}$/.test(guardianDni)) {
+        throw new HttpError(400, "Ingresa un DNI de apoderado válido.");
+      }
+      if (guardianPhone && !/^\+?\d{7,15}$/.test(guardianPhone)) {
+        throw new HttpError(400, "Ingresa un teléfono de apoderado válido.");
+      }
+      if (!guardianName || (!guardianPhone && !guardianDni)) {
+        throw new HttpError(400, "Para un paciente menor, registra el nombre y el teléfono o DNI de su apoderado.");
+      }
+    }
+    const professionalValue = body.professionalId ?? body.assignedProfessionalId;
+    if (body.professionalId !== undefined && body.assignedProfessionalId !== undefined && body.professionalId !== body.assignedProfessionalId) {
+      throw new HttpError(400, "Envía una sola asignación de odontólogo.");
+    }
+    const professionalId = optionalField(professionalValue, "odontólogo", 80);
+    if (professionalId && !professionals.some((professional) => professional.id === professionalId)) {
+      throw new HttpError(400, "Selecciona un odontólogo válido.");
+    }
     const id = optionalField(body.id, "paciente", 80);
     if (id && !/^[A-Za-z0-9_-]+$/.test(id)) {
       throw new HttpError(400, "Identificador de paciente no válido.");
@@ -179,17 +215,45 @@ export function POST(request: Request) {
       typeof body.expectedVersion === "number" && Number.isInteger(body.expectedVersion)
         ? body.expectedVersion
         : undefined;
-    const { patient: saved, created } = await savePatient(await getDb(), {
-      id,
-      name: patient.name,
-      phone: patient.phone,
-      email: patient.email,
-      dni,
-      birthDate: birth,
-      dniProvided: hasDniKey,
-      expectedVersion,
-      changedBy: user.id,
+    const db = await getDb();
+    const { patient: saved, created } = await db.transaction(async (tx) => {
+      await assertDniAvailable(tx, dni, id);
+      if (id) {
+        const { rows: locked } = await tx.query<{ version: number }>("SELECT version FROM patients WHERE id=$1 FOR UPDATE", [id]);
+        if (!locked.length) throw new HttpError(404, "No encontramos el paciente.");
+        if (expectedVersion !== undefined && locked[0].version !== expectedVersion) {
+          throw new HttpError(409, "Este paciente fue editado por otra persona. Recarga sus datos antes de guardar.");
+        }
+      }
+      const patientId = id ?? randomUUID();
+      const values = [patientId, patient.name, patient.phone, patient.email, dni, birth, isMinor, guardianName, guardianDni, guardianPhone];
+      const query = id
+        ? `UPDATE patients p SET name=$2,phone=$3,email=$4,dni=${hasDniKey ? "$5" : "COALESCE($5,p.dni)"},
+             birth_date=$6,is_minor=$7,guardian_name=$8,guardian_dni=$9,guardian_phone=$10,
+             version=p.version+1,updated_at=now() WHERE p.id=$1`
+        : "INSERT INTO patients AS p(id,name,phone,email,dni,birth_date,is_minor,guardian_name,guardian_dni,guardian_phone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)";
+      const { rows } = await tx.query<Record<string, unknown>>(query + ` RETURNING ${projection}`, values);
+      if (!rows.length) throw new HttpError(404, "No encontramos el paciente.");
+      const row = rows[0] as { id: string; version: number; name: string; phone: string; email: string | null; dni: string | null };
+      await tx.query(`INSERT INTO patient_revisions(id,patient_id,version,name,phone,email,dni,changed_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [randomUUID(), row.id, row.version, row.name, row.phone, row.email, row.dni, user.id]);
+      if (id && hasDniKey) {
+        await tx.query("UPDATE appointments SET dni=$2 WHERE patient_id=$1 AND status IN ('PENDING','CONFIRMED','CHECKED_IN','IN_PROGRESS')", [id, dni]);
+      }
+      if (professionalId) {
+        await tx.query("INSERT INTO patient_assignments(patient_id,professional_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [patientId, professionalId]);
+      }
+      const { rows: assignments } = await tx.query<{ professionalId: string }>(
+        `SELECT professional_id AS "professionalId" FROM patient_assignments WHERE patient_id=$1 ORDER BY professional_id`, [patientId]);
+      return { patient: { ...rows[0], assignedProfessionalIds: assignments.map((assignment) => assignment.professionalId) }, created: !id };
     });
     return Response.json({ patient: saved }, { status: created ? 201 : 200 });
   });
+}
+
+function isUnder18(birthDate: string) {
+  const [year, month, day] = birthDate.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = limaDate().split("-").map(Number);
+  const age = todayYear - year - (todayMonth < month || (todayMonth === month && todayDay < day) ? 1 : 0);
+  return age < 18;
 }

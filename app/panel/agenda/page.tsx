@@ -16,12 +16,40 @@ type CalendarResult = { key: string; agenda?: Agenda; error?: string };
 type StatusFilter = "ALL" | "BLOCKS" | Status;
 
 const transitions: Partial<Record<Status, Status[]>> = {
-  CONFIRMED: ["CHECKED_IN", "NO_SHOW"],
-  CHECKED_IN: ["IN_PROGRESS"],
+  CONFIRMED: ["COMPLETED", "NO_SHOW", "IN_PROGRESS", "CHECKED_IN"],
+  CHECKED_IN: ["COMPLETED", "NO_SHOW", "IN_PROGRESS"],
   IN_PROGRESS: ["COMPLETED"],
 };
 
-const QUICK_HOURS = ["09:00", "10:00", "11:00", "15:00", "16:00"];
+const QUICK_HOURS = ["09:00", "09:30", "10:15", "11:00", "11:30", "14:30", "15:15", "16:00", "16:30"];
+const OPEN_MINUTE = 9 * 60;
+const CLOSE_MINUTE = 17 * 60;
+const STEP_MINUTES = 15;
+
+function toMinutes(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+}
+
+function fromMinutes(total: number) {
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+const START_TIMES = Array.from(
+  { length: (CLOSE_MINUTE - OPEN_MINUTE) / STEP_MINUTES },
+  (_, idx) => fromMinutes(OPEN_MINUTE + idx * STEP_MINUTES),
+);
+
+const END_TIMES = Array.from(
+  { length: (CLOSE_MINUTE - OPEN_MINUTE) / STEP_MINUTES },
+  (_, idx) => fromMinutes(OPEN_MINUTE + (idx + 1) * STEP_MINUTES),
+);
+
+function calcDefaultEndTime(startTime: string, durationMinutes: number) {
+  const startMin = toMinutes(startTime);
+  const stepDuration = Math.max(STEP_MINUTES, Math.ceil(durationMinutes / STEP_MINUTES) * STEP_MINUTES);
+  return fromMinutes(Math.min(CLOSE_MINUTE, Math.max(startMin + STEP_MINUTES, startMin + stepDuration)));
+}
 
 export default function AgendaPage() {
   const staff = useStaff();
@@ -40,10 +68,19 @@ export default function AgendaPage() {
   const lastTrigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const mayManage = staff.role !== "ODONTOLOGO";
+  const mayCreateAppointment = mayManage || Boolean(staff.professionalId);
 
   const query = new URLSearchParams({ date, days: String(range), professionalId: professional });
   const calendarKey = query.toString() + "#" + revision;
   const calendar = result?.key === calendarKey ? result : undefined;
+
+  useEffect(() => {
+    if (!mayCreateAppointment) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("nueva") !== "1") return;
+    const timer = setTimeout(() => setSelection({ kind: "create" }), 0);
+    return () => clearTimeout(timer);
+  }, [mayCreateAppointment]);
 
   useEffect(() => {
     const initial = setTimeout(() => setClock(Date.now()), 0);
@@ -133,7 +170,7 @@ export default function AgendaPage() {
   return (
     <div className={styles.stack}>
       <header className={styles.intro}>
-        <h1>{mayManage ? "Agenda" : "Mi agenda"}</h1>
+        <h1>{staff.role === "RECEPCION" ? "Agendar paciente" : mayManage ? "Agenda" : "Mi agenda"}</h1>
         <p>Horario de Lima · Navega entre días, filtra estados y gestiona turnos o bloqueos en vivo.</p>
       </header>
 
@@ -164,15 +201,15 @@ export default function AgendaPage() {
                 className={`${styles.segBtn} ${activeMode === "blocks" ? styles.segBtnActive : ""}`}
                 onClick={() => { setStatusFilter(statusFilter === "BLOCKS" ? "ALL" : "BLOCKS"); setSelection(null); }}
               >
-                Bloqueos / Días libres ({allEntries.filter((e) => e.kind === "block").length})
+                Horas libres / Días libres ({allEntries.filter((e) => e.kind === "block").length})
               </button>
             </div>
           </div>
 
           <div className={styles.actions}>
-            {mayManage && (
+            {mayCreateAppointment && (
               <button className={styles.primary} type="button" onClick={(event) => open({ kind: "create" }, event.currentTarget)}>
-                Nueva cita
+                {mayManage ? "Nueva cita" : "Programar cita (para asistente)"}
               </button>
             )}
             <button
@@ -180,7 +217,7 @@ export default function AgendaPage() {
               type="button"
               onClick={(event) => open({ kind: "new-block" }, event.currentTarget)}
             >
-              {mayManage ? "Cirugía / Día libre / Bloqueo" : "Tomar día u horas libres"}
+              {mayManage ? "Horas libres / Días libres" : "Tomar día u horas libres"}
             </button>
           </div>
         </div>
@@ -212,9 +249,10 @@ export default function AgendaPage() {
               <option value="CONFIRMED">Confirmadas</option>
               <option value="CHECKED_IN">En sede / sala</option>
               <option value="IN_PROGRESS">En atención</option>
-              <option value="COMPLETED">Completadas</option>
+              <option value="COMPLETED">Asistió</option>
+              <option value="NO_SHOW">No asistió</option>
               <option value="PENDING">Retenidas</option>
-              <option value="BLOCKS">Bloqueos / Días libres</option>
+              <option value="BLOCKS">Horas libres / Días libres</option>
             </select>
           </label>
           <div className={styles.actions} role="group" aria-label="Navegación por fechas">
@@ -287,13 +325,13 @@ export default function AgendaPage() {
                       Haz clic en cualquier cita o bloqueo de la lista para ver sus detalles, cambiar su estado, reprogramar o abrir la ficha del paciente.
                     </p>
                     <div className={styles.actions}>
-                      {mayManage && (
+                      {mayCreateAppointment && (
                         <button type="button" className={styles.primary} onClick={(e) => open({ kind: "create" }, e.currentTarget)}>
-                          Agendar nueva cita
+                          {mayManage ? "Agendar nueva cita" : "Programar cita (para asistente)"}
                         </button>
                       )}
                       <button type="button" className={styles.secondary} onClick={(e) => open({ kind: "new-block" }, e.currentTarget)}>
-                        {mayManage ? "Bloquear horario / día" : "Registrar día u horas libres"}
+                        {mayManage ? "Horas libres / Días libres" : "Registrar día u horas libres"}
                       </button>
                     </div>
                   </div>
@@ -354,19 +392,19 @@ function AgendaDay({ day, week, entries, selected, mayManage, busyId, clock, onO
           aria-expanded={selected === value.id}
           onClick={(event) => onOpen(entry, event.currentTarget)}
         >
-          <time>{orderTag ? `${orderTag} · ` : ""}{value.time}</time>
+          <time>{orderTag ? `${orderTag} · ` : ""}{value.time}–{value.endTime}</time>
           <span className={styles.eventTitle}>
             <strong>{isAppointment ? entry.value.patientName : entry.value.reason}</strong>
             <small>
               {isAppointment
                 ? `${entry.value.serviceName}${entry.value.patientPhone ? ` · ${entry.value.patientPhone}` : ""} · `
-                : "Bloqueo · "}
+                : "Horas libres · "}
               {value.professionalName}
               {ended ? " · Hora finalizada" : ""}
             </small>
           </span>
           <span className={styles.pill} data-status={isAppointment ? entry.value.status : undefined}>
-            {isAppointment ? statusLabels[entry.value.status] : "Bloqueado"}
+            {isAppointment ? statusLabels[entry.value.status] : "Horas libres / Bloqueado"}
           </span>
         </button>
         {appt && openStatus && (
@@ -374,37 +412,17 @@ function AgendaDay({ day, week, entries, selected, mayManage, busyId, clock, onO
             {appt.status === "PENDING" && (
               <span className={styles.muted}>Provisional: el paciente debe confirmar desde su enlace.</span>
             )}
-            {appt.status === "CONFIRMED" && (
+            {(appt.status === "CONFIRMED" || appt.status === "CHECKED_IN" || appt.status === "IN_PROGRESS") && (
               <button
                 type="button"
                 className={styles.miniBtn}
                 disabled={busyId === appt.id}
-                onClick={() => onQuickStatus(appt.id, "CHECKED_IN", "Paciente marcado en sede.")}
+                onClick={() => onQuickStatus(appt.id, "COMPLETED", "Asistencia registrada.")}
               >
                 Asistió
               </button>
             )}
-            {appt.status === "CHECKED_IN" && (
-              <button
-                type="button"
-                className={styles.miniBtn}
-                disabled={busyId === appt.id}
-                onClick={() => onQuickStatus(appt.id, "IN_PROGRESS", "Atención iniciada.")}
-              >
-                En atención
-              </button>
-            )}
-            {appt.status === "IN_PROGRESS" && (
-              <button
-                type="button"
-                className={styles.miniBtn}
-                disabled={busyId === appt.id}
-                onClick={() => onQuickStatus(appt.id, "COMPLETED", "Cita completada.")}
-              >
-                Asistió
-              </button>
-            )}
-            {appt.status === "CONFIRMED" && startMs <= clock && (
+            {(appt.status === "CONFIRMED" || appt.status === "CHECKED_IN") && startMs <= clock && (
               <button
                 type="button"
                 className={styles.miniBtnDanger}
@@ -492,7 +510,13 @@ function AgendaDetail({ selection, mayManage, staffProfessionalId, catalog, date
 
   const appointment = selection.kind === "appointment" ? selection.value : null;
   const block = selection.kind === "block" ? selection.value : null;
-  const title = appointment?.patientName ?? (selection.kind === "create" ? "Nueva cita" : block ? "Bloqueo / Cirugía / Día libre" : "Programar cirugía o tiempo libre");
+  const title =
+    appointment?.patientName ??
+    (selection.kind === "create"
+      ? (mayManage ? "Nueva cita" : "Programar cita (para asistente)")
+      : block
+        ? "Horas libres / Día libre"
+        : "Registrar horas libres o día libre");
   const mayMove = appointment && mayManage && appointment.status === "CONFIRMED";
   const mayCancel = appointment && mayManage && !moving && ["PENDING", "CONFIRMED"].includes(appointment.status);
   const mayUnblock = block && (mayManage || (staffProfessionalId !== null && block.professionalId === staffProfessionalId));
@@ -516,6 +540,12 @@ function AgendaDetail({ selection, mayManage, staffProfessionalId, catalog, date
               <dt>Aviso 30m antes</dt>
               <dd>{appointment.reminder30mSentAt ? "Gestionado por asistente" : "Pendiente"}</dd>
             </div>
+            {appointment.reason && (
+              <div className={styles.detailsFull}>
+                <dt>Observaciones</dt>
+                <dd>{appointment.reason}</dd>
+              </div>
+            )}
           </dl>
           <div className={styles.actions}>
             {(mayManage || appointment.patientAssigned !== false) && (
@@ -586,7 +616,16 @@ function AgendaDetail({ selection, mayManage, staffProfessionalId, catalog, date
           )}
         </>
       )}
-      {selection.kind === "create" && <AppointmentForm catalog={catalog} date={date} professional={professional} defaultTime={selection.defaultTime} onSaved={onSaved} />}
+      {selection.kind === "create" && (
+        <AppointmentForm
+          catalog={catalog}
+          date={date}
+          professional={mayManage ? professional : (staffProfessionalId ?? professional)}
+          defaultTime={selection.defaultTime}
+          lockProfessional={!mayManage && Boolean(staffProfessionalId)}
+          onSaved={onSaved}
+        />
+      )}
       {selection.kind === "new-block" && (
         <BlockForm
           catalog={catalog}
@@ -601,6 +640,13 @@ function AgendaDetail({ selection, mayManage, staffProfessionalId, catalog, date
   );
 }
 
+const statusActionLabels: Partial<Record<Status, string>> = {
+  COMPLETED: "Asistió",
+  NO_SHOW: "No asistió",
+  IN_PROGRESS: "En atención",
+  CHECKED_IN: "En sede (espera)",
+};
+
 function AppointmentStatusForm({ appointment, busy, onSave }: {
   appointment: Appointment; busy: boolean; onSave: (status: Status) => void;
 }) {
@@ -609,7 +655,7 @@ function AppointmentStatusForm({ appointment, busy, onSave }: {
   const statuses = (transitions[appointment.status] ?? []).filter((status) => status !== "NO_SHOW" || untilStart <= 0);
 
   useEffect(() => {
-    if (appointment.status !== "CONFIRMED" || untilStart <= 0) return;
+    if (!["CONFIRMED", "CHECKED_IN"].includes(appointment.status) || untilStart <= 0) return;
     const timer = setTimeout(() => setClock(Date.now()), Math.min(untilStart, 2_147_483_647));
     return () => clearTimeout(timer);
   }, [appointment.status, untilStart]);
@@ -626,7 +672,7 @@ function AppointmentStatusForm({ appointment, busy, onSave }: {
             disabled={busy}
             onClick={() => onSave(status)}
           >
-            {statusLabels[status]}
+            {statusActionLabels[status] ?? statusLabels[status]}
           </button>
         )) : (
           <p className={styles.muted}>Sin acciones disponibles para este estado.</p>
@@ -638,53 +684,93 @@ function AppointmentStatusForm({ appointment, busy, onSave }: {
 }
 
 type SlotResult = { key: string; slots?: Slot[]; error?: string };
+type DayAgendaResult = { key: string; agenda?: Agenda; error?: string };
 type PatientResult = { key: string; patients?: Patient[]; error?: string };
 
-function AppointmentForm({ catalog, date, professional, defaultTime, appointment, onSaved }: {
+const ACTIVE_APPT_STATUSES = new Set<Status>(["PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "COMPLETED"]);
+
+function AppointmentForm({ catalog, date, professional, defaultTime, appointment, lockProfessional = false, onSaved }: {
   catalog: Catalog; date: string; professional: string; defaultTime?: string; appointment?: Appointment;
-  onSaved: (message: string, date?: string) => void;
+  lockProfessional?: boolean; onSaved: (message: string, date?: string) => void;
 }) {
-  const [serviceId, setServiceId] = useState(appointment?.serviceId ?? catalog.services[0]?.id ?? "");
-  const [preference, setPreference] = useState(professional);
+  const initialServiceId = appointment?.serviceId ?? catalog.services[0]?.id ?? "";
+  const initialService = catalog.services.find((s) => s.id === initialServiceId);
+  const initialStart = appointment?.time ?? (defaultTime && START_TIMES.includes(defaultTime) ? defaultTime : "09:00");
+  const initialEnd = appointment?.endTime && toMinutes(appointment.endTime) > toMinutes(initialStart)
+    ? appointment.endTime
+    : calcDefaultEndTime(initialStart, initialService?.duration ?? 30);
+
+  const [serviceId, setServiceId] = useState(initialServiceId);
+  const [preference, setPreference] = useState(
+    lockProfessional ? professional : (appointment?.professionalId ?? professional),
+  );
   const [scheduledDate, setScheduledDate] = useState(date);
-  const [slotId, setSlotId] = useState("");
+  const [startTime, setStartTime] = useState(initialStart);
+  const [endTime, setEndTime] = useState(initialEnd);
   const [slotRevision, setSlotRevision] = useState(0);
   const [patientId, setPatientId] = useState("");
   const [searchText, setSearchText] = useState("");
   const [patientSearch, setPatientSearch] = useState("");
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(appointment?.reason ?? "");
+  const [dayAgendaResult, setDayAgendaResult] = useState<DayAgendaResult>();
   const [slotResult, setSlotResult] = useState<SlotResult>();
   const [patientResult, setPatientResult] = useState<PatientResult>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const eligible = catalog.professionals.filter((item) => !serviceId || item.serviceIds.includes(serviceId));
-  const professionalId = eligible.some((item) => item.id === preference) ? preference : "any";
-  const query = scheduledDate && serviceId
-    ? new URLSearchParams({ date: scheduledDate, serviceId, professionalId }).toString() : "";
-  const slotKeyWithRevision = query + "#" + slotRevision;
-  const slots = slotResult?.key === slotKeyWithRevision ? slotResult.slots : undefined;
+  const activeServiceId = serviceId || catalog.services[0]?.id || "";
+  const selectedService = catalog.services.find((item) => item.id === activeServiceId);
+  const eligible = catalog.professionals.filter((item) => !activeServiceId || item.serviceIds.includes(activeServiceId));
+  const professionalId = lockProfessional && professional !== "any"
+    ? professional
+    : eligible.some((item) => item.id === preference)
+      ? preference
+      : eligible.length === 1
+        ? eligible[0].id
+        : "any";
+
+  const agendaQuery = scheduledDate
+    ? new URLSearchParams({ date: scheduledDate, days: "1", professionalId }).toString()
+    : "";
+  const agendaKey = agendaQuery + "#" + slotRevision;
+  const dayAgenda = dayAgendaResult?.key === agendaKey ? dayAgendaResult.agenda : undefined;
+  const dayAgendaError = dayAgendaResult?.key === agendaKey ? dayAgendaResult.error : undefined;
+
+  const availQuery = scheduledDate && activeServiceId
+    ? new URLSearchParams({ date: scheduledDate, serviceId: activeServiceId, professionalId }).toString()
+    : "";
+  const slotKeyWithRevision = availQuery + "#" + slotRevision;
+  const availSlots = slotResult?.key === slotKeyWithRevision ? slotResult.slots : undefined;
   const slotError = slotResult?.key === slotKeyWithRevision ? slotResult.error : undefined;
+
   const patients = patientResult?.key === patientSearch ? patientResult.patients : undefined;
   const patientError = patientResult?.key === patientSearch ? patientResult.error : undefined;
 
   useEffect(() => {
-    if (!query) return;
+    if (!agendaQuery) return;
     const controller = new AbortController();
-    staffFetch<{ slots: Slot[] }>("/api/disponibilidad?" + query, { signal: controller.signal })
+    staffFetch<Agenda>("/api/panel/agenda?" + agendaQuery, { signal: controller.signal })
+      .then((agenda) => {
+        if (!controller.signal.aborted) setDayAgendaResult({ key: agendaKey, agenda });
+      })
+      .catch((problem) => {
+        if (!controller.signal.aborted) setDayAgendaResult({ key: agendaKey, error: errorMessage(problem) });
+      });
+    return () => controller.abort();
+  }, [agendaQuery, agendaKey]);
+
+  useEffect(() => {
+    if (!availQuery) return;
+    const controller = new AbortController();
+    staffFetch<{ slots: Slot[] }>("/api/disponibilidad?" + availQuery, { signal: controller.signal })
       .then(({ slots }) => {
-        if (controller.signal.aborted) return;
-        setSlotResult({ key: slotKeyWithRevision, slots });
-        if (defaultTime && !slotId) {
-          const match = slots.find((s) => s.time === defaultTime);
-          if (match) setSlotId(`${match.time}|${match.professionalId}`);
-        }
+        if (!controller.signal.aborted) setSlotResult({ key: slotKeyWithRevision, slots });
       })
       .catch((problem) => {
         if (!controller.signal.aborted) setSlotResult({ key: slotKeyWithRevision, error: errorMessage(problem) });
       });
     return () => controller.abort();
-  }, [query, slotKeyWithRevision, defaultTime, slotId]);
+  }, [availQuery, slotKeyWithRevision]);
 
   useEffect(() => {
     if (appointment) return;
@@ -699,11 +785,63 @@ function AppointmentForm({ catalog, date, professional, defaultTime, appointment
     return () => controller.abort();
   }, [appointment, patientSearch]);
 
-  function slotKey(slot: Slot) {
-    return `${slot.time}|${slot.professionalId}`;
+  function selectService(nextServiceId: string) {
+    setServiceId(nextServiceId);
+    const nextSvc = catalog.services.find((item) => item.id === nextServiceId);
+    setEndTime(calcDefaultEndTime(startTime, nextSvc?.duration ?? 30));
   }
 
-  const slot = slots?.find((item) => slotKey(item) === slotId);
+  function selectStartTime(nextStart: string) {
+    setStartTime(nextStart);
+    setEndTime(calcDefaultEndTime(nextStart, selectedService?.duration ?? 30));
+  }
+
+  const dayAppointments = (dayAgenda?.appointments ?? []).filter((item) =>
+    item.date === scheduledDate &&
+    item.id !== appointment?.id &&
+    ACTIVE_APPT_STATUSES.has(item.status) &&
+    (professionalId === "any" || item.professionalId === professionalId),
+  );
+  const dayBlocks = (dayAgenda?.blocks ?? []).filter((item) =>
+    item.date === scheduledDate &&
+    (professionalId === "any" || item.professionalId === professionalId),
+  );
+
+  const startMin = toMinutes(startTime);
+  const endMin = toMinutes(endTime);
+  const validRange = endMin > startMin;
+
+  const overlapsRange = (itemStart: string, itemEnd: string) =>
+    toMinutes(itemStart) < endMin && toMinutes(itemEnd) > startMin;
+
+  const conflictSummary = (() => {
+    if (!dayAgenda || !validRange) return null;
+    if (professionalId !== "any" || eligible.length <= 1) {
+      const hitAppt = dayAppointments.find((a) => overlapsRange(a.time, a.endTime));
+      if (hitAppt) return `${hitAppt.time}–${hitAppt.endTime} (${hitAppt.patientName} · ${hitAppt.serviceName})`;
+      const hitBlock = dayBlocks.find((b) => overlapsRange(b.time, b.endTime));
+      if (hitBlock) return `${hitBlock.time}–${hitBlock.endTime} (Horas libres / Bloqueado: ${hitBlock.reason})`;
+      return null;
+    }
+    const anyProfFree = eligible.some((prof) => {
+      const busyAppt = dayAppointments.some((a) => a.professionalId === prof.id && overlapsRange(a.time, a.endTime));
+      const busyBlock = dayBlocks.some((b) => b.professionalId === prof.id && overlapsRange(b.time, b.endTime));
+      return !busyAppt && !busyBlock;
+    });
+    if (anyProfFree) return null;
+    const hitAppt = dayAppointments.find((a) => overlapsRange(a.time, a.endTime));
+    if (hitAppt) return `${hitAppt.time}–${hitAppt.endTime} (${hitAppt.patientName})`;
+    const hitBlock = dayBlocks.find((b) => overlapsRange(b.time, b.endTime));
+    return hitBlock ? `${hitBlock.time}–${hitBlock.endTime} (Horas libres / Bloqueado)` : "Horario ya marcado";
+  })();
+
+  const hasConflict = Boolean(conflictSummary);
+
+  const startOptions = START_TIMES.includes(startTime) ? START_TIMES : [...START_TIMES, startTime].sort();
+  const endOptionsBase = END_TIMES.filter((t) => toMinutes(t) > startMin);
+  const endOptions = !endOptionsBase.includes(endTime) && toMinutes(endTime) > startMin
+    ? [...endOptionsBase, endTime].sort()
+    : endOptionsBase;
 
   function findPatient() {
     setPatientId("");
@@ -712,20 +850,30 @@ function AppointmentForm({ catalog, date, professional, defaultTime, appointment
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!slot || (appointment ? !reason.trim() : !patientId)) return;
+    if (!activeServiceId || !scheduledDate || !validRange || hasConflict) return;
+    if (appointment ? !reason.trim() : !patientId) return;
     setBusy(true);
     setError("");
-    const turn = { date: slot.date, time: slot.time, professionalId: slot.professionalId };
+    const targetProfessionalId = professionalId !== "any"
+      ? professionalId
+      : eligible.find((prof) =>
+          !dayAppointments.some((a) => a.professionalId === prof.id && overlapsRange(a.time, a.endTime)) &&
+          !dayBlocks.some((b) => b.professionalId === prof.id && overlapsRange(b.time, b.endTime)),
+        )?.id ?? "any";
+    const turn = { date: scheduledDate, time: startTime, endTime, professionalId: targetProfessionalId };
+    const trimmedReason = reason.trim();
     try {
       await postJson("/api/panel/agenda", appointment ? {
-        action: "reschedule", appointmentId: appointment.id, reason: reason.trim(), ...turn,
-      } : { action: "create", patientId, serviceId, ...turn });
-      onSaved(appointment ? "Cita reprogramada." : "Cita creada.", slot.date);
+        action: "reschedule", appointmentId: appointment.id, reason: trimmedReason, ...turn,
+      } : {
+        action: "create", patientId, serviceId: activeServiceId, ...turn,
+        ...(trimmedReason ? { reason: trimmedReason } : {}),
+      });
+      onSaved(appointment ? "Cita reprogramada." : "Cita creada.", scheduledDate);
     } catch (problem) {
       setError(errorMessage(problem));
       setBusy(false);
       if (problem instanceof StaffRequestError && problem.status === 409) {
-        setSlotId("");
         setSlotRevision((value) => value + 1);
       }
     }
@@ -733,6 +881,11 @@ function AppointmentForm({ catalog, date, professional, defaultTime, appointment
 
   return (
     <form className={styles.stack} onSubmit={save}>
+      {lockProfessional && (
+        <p className={styles.notice}>
+          Esta cita quedará registrada en tu agenda para coordinación de la asistente / recepción.
+        </p>
+      )}
       {!appointment && (
         <div className={styles.stack}>
           <div className={styles.search}>
@@ -753,43 +906,196 @@ function AppointmentForm({ catalog, date, professional, defaultTime, appointment
           {patients?.length === 0 && <p className={styles.muted}>No se encontraron pacientes. <Link href="/panel/pacientes" className={styles.shortcutLink}>Registrar paciente</Link></p>}
           {patientError && <p className={styles.error} role="alert">{patientError}</p>}
           <label className={styles.field}>Servicio
-            <select value={serviceId} onChange={(event) => { setSlotId(""); setServiceId(event.target.value); }} required>
+            <select value={activeServiceId} onChange={(event) => selectService(event.target.value)} required>
               <option value="">Selecciona un servicio</option>
-              {catalog.services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
+              {catalog.services.map((service) => (
+                <option key={service.id} value={service.id}>{service.name} ({service.duration} min)</option>
+              ))}
             </select>
           </label>
         </div>
       )}
       <div className={styles.columns}>
-        <label className={styles.field}>Profesional
-          <select value={professionalId} onChange={(event) => { setSlotId(""); setPreference(event.target.value); }}>
-            <option value="any">Cualquier profesional</option>
+        <label className={styles.field}>Doctor asignado
+          <select
+            value={professionalId}
+            disabled={lockProfessional}
+            onChange={(event) => setPreference(event.target.value)}
+          >
+            {eligible.length > 1 && <option value="any">Cualquier doctor disponible</option>}
             {eligible.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         <label className={styles.field}>Fecha
-          <input type="date" value={scheduledDate} required onChange={(event) => { setSlotId(""); setScheduledDate(event.target.value); }} />
+          <input type="date" value={scheduledDate} required onChange={(event) => setScheduledDate(event.target.value)} />
         </label>
       </div>
-      <label className={styles.field}>Hora disponible
-        <select value={slotId} onChange={(event) => setSlotId(event.target.value)} required disabled={!slots?.length}>
-          <option value="">{!query ? "Elige el servicio y la fecha" : slotError ? "Turnos no disponibles" : !slots ? "Buscando turnos…" : slots.length ? "Selecciona una hora" : "Sin turnos disponibles"}</option>
-          {(slots ?? []).map((item) => <option key={slotKey(item)} value={slotKey(item)}>{item.time} · {item.professionalName}</option>)}
-        </select>
-      </label>
+      <div className={styles.columns}>
+        <label className={styles.field}>Hora inicio (Hora A)
+          <select value={startTime} onChange={(event) => selectStartTime(event.target.value)} required>
+            {startOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        <label className={styles.field}>Hora fin (Hora B)
+          <select value={endTime} onChange={(event) => setEndTime(event.target.value)} required>
+            {endOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {/* Mapa visual de horarios del día (15 min) y horarios ya marcados */}
+      <div className={styles.slotMap} aria-live="polite">
+        <div className={styles.row}>
+          <strong>Horarios del día (bloques de 15 min)</strong>
+          <span className={styles.meta}>
+            Seleccionado: {startTime} → {endTime} ({Math.max(0, endMin - startMin)} min)
+          </span>
+        </div>
+        <div className={styles.slotLegend}>
+          <span className={styles.slotLegendItem}><i className={`${styles.slotSwatch} ${styles.slotSwatchFree}`} /> Libre (clic para Hora A)</span>
+          <span className={styles.slotLegendItem}><i className={`${styles.slotSwatch} ${styles.slotSwatchSelected}`} /> Tu rango</span>
+          <span className={styles.slotLegendItem}><i className={`${styles.slotSwatch} ${styles.slotSwatchOccupied}`} /> Ya marcado (cita)</span>
+          <span className={styles.slotLegendItem}><i className={`${styles.slotSwatch} ${styles.slotSwatchBlocked}`} /> Horas libres / Bloqueado</span>
+        </div>
+
+        {dayAgendaError && (
+          <div className={styles.stack}>
+            <p className={styles.error} role="alert">{dayAgendaError}</p>
+            <button className={styles.secondary} type="button" onClick={() => setSlotRevision((v) => v + 1)}>
+              Reintentar carga de horarios
+            </button>
+          </div>
+        )}
+
+        {!dayAgenda && !dayAgendaError ? (
+          <p className={styles.muted}>Consultando horarios ya marcados…</p>
+        ) : dayAgenda ? (
+          <>
+            <div className={styles.slotGrid} role="group" aria-label="Bloques de 15 minutos del día">
+              {START_TIMES.map((slotTime) => {
+                const slotStart = toMinutes(slotTime);
+                const slotEnd = slotStart + STEP_MINUTES;
+                const overlappingAppts = dayAppointments.filter((a) => toMinutes(a.time) < slotEnd && toMinutes(a.endTime) > slotStart);
+                const overlappingBlocks = dayBlocks.filter((b) => toMinutes(b.time) < slotEnd && toMinutes(b.endTime) > slotStart);
+
+                let cellStatus: "free" | "occupied" | "blocked" = "free";
+                if (professionalId !== "any" || eligible.length <= 1) {
+                  if (overlappingAppts.length > 0) cellStatus = "occupied";
+                  else if (overlappingBlocks.length > 0) cellStatus = "blocked";
+                } else {
+                  const busyIds = new Set([
+                    ...overlappingAppts.map((a) => a.professionalId),
+                    ...overlappingBlocks.map((b) => b.professionalId),
+                  ]);
+                  if (eligible.every((p) => busyIds.has(p.id))) {
+                    cellStatus = overlappingAppts.length > 0 ? "occupied" : "blocked";
+                  }
+                }
+
+                const inSelected = validRange && slotStart >= startMin && slotStart < endMin;
+                const stateClass = inSelected && cellStatus !== "free"
+                  ? styles.slotConflict
+                  : inSelected
+                    ? styles.slotSelected
+                    : cellStatus === "occupied"
+                      ? styles.slotOccupied
+                      : cellStatus === "blocked"
+                        ? styles.slotBlocked
+                        : styles.slotFree;
+
+                const titleText = cellStatus === "occupied"
+                  ? `Ya marcado: ${overlappingAppts.map((a) => `${a.time}–${a.endTime} ${a.patientName} (${a.serviceName})`).join(", ")}`
+                  : cellStatus === "blocked"
+                    ? `Horas libres / Bloqueado: ${overlappingBlocks.map((b) => `${b.time}–${b.endTime} ${b.reason}`).join(", ")}`
+                    : `Libre: clic para fijar Hora A en ${slotTime}`;
+
+                return (
+                  <button
+                    key={slotTime}
+                    type="button"
+                    disabled={cellStatus !== "free"}
+                    title={titleText}
+                    aria-label={titleText}
+                    aria-pressed={inSelected}
+                    className={`${styles.slotCell} ${stateClass}`}
+                    onClick={() => selectStartTime(slotTime)}
+                  >
+                    {slotTime}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(dayAppointments.length > 0 || dayBlocks.length > 0) ? (
+              <div className={styles.stack} style={{ gap: "0.35rem" }}>
+                <span className={styles.meta}>Horarios ya marcados el {dateLabel(scheduledDate, true)}:</span>
+                <ul className={styles.markedList}>
+                  {dayAppointments.map((appt) => (
+                    <li key={appt.id} className={styles.markedItem}>
+                      <strong>{appt.time}–{appt.endTime} · {appt.patientName}</strong>
+                      <span>{appt.serviceName} · {appt.professionalName}</span>
+                    </li>
+                  ))}
+                  {dayBlocks.map((blk) => (
+                    <li key={blk.id} className={`${styles.markedItem} ${styles.markedItemBlock}`}>
+                      <strong>{blk.time}–{blk.endTime} · Horas libres / Bloqueado</strong>
+                      <span>{blk.reason} · {blk.professionalName}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className={styles.muted}>Sin horarios marcados aún para esta fecha: todo el horario está libre.</p>
+            )}
+          </>
+        ) : null}
+      </div>
+
+      {hasConflict && (
+        <p className={styles.error} role="alert">
+          El rango {startTime}–{endTime} cruza un horario ya marcado: {conflictSummary}. Ajusta Hora A o Hora B.
+        </p>
+      )}
+      {!hasConflict && !slotError && availSlots && availSlots.length === 0 && (
+        <p className={styles.meta}>
+          Nota: la disponibilidad web estándar no muestra turnos libres para esa fecha/duración (verifica si es día laborable o fuera de horario).
+        </p>
+      )}
       {slotError && (
         <div className={styles.stack}>
           <p className={styles.error} role="alert">{slotError}</p>
-          <button className={styles.secondary} type="button" onClick={() => setSlotRevision((value) => value + 1)}>Volver a buscar turnos</button>
+          <button className={styles.secondary} type="button" onClick={() => setSlotRevision((value) => value + 1)}>Volver a validar horarios</button>
         </div>
       )}
-      {appointment && (
-        <label className={styles.field}>Motivo del cambio
-          <textarea value={reason} onChange={(event) => setReason(event.target.value)} required maxLength={240} />
-        </label>
-      )}
+
+      <label className={styles.field}>
+        {appointment ? "Observaciones / Motivo del cambio" : "Observaciones (opcional)"}
+        <textarea
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          required={Boolean(appointment)}
+          maxLength={240}
+          placeholder={
+            appointment
+              ? "Indica el motivo de la reprogramación…"
+              : "Notas para el doctor o recepción (ej. traer radiografía, sensibilidad, coordinación)…"
+          }
+        />
+      </label>
+
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <button className={styles.primary} type="submit" disabled={busy || !slot || (appointment ? !reason.trim() : !patientId)}>
+      <button
+        className={styles.primary}
+        type="submit"
+        disabled={
+          busy ||
+          !activeServiceId ||
+          !scheduledDate ||
+          !validRange ||
+          hasConflict ||
+          (appointment ? !reason.trim() : !patientId)
+        }
+      >
         {busy ? "Guardando…" : appointment ? "Guardar nuevo horario" : "Crear cita"}
       </button>
     </form>
@@ -819,13 +1125,9 @@ function BlockForm({ catalog, date, professional, defaultStart, lockProfessional
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function applyPreset(kind: "cirugia" | "dia-libre" | "horas-libres") {
+  function applyPreset(kind: "dia-libre" | "horas-libres") {
     setError("");
-    if (kind === "cirugia") {
-      setStart("10:00");
-      setEnd("12:00");
-      setReason("Cirugía odontológica programada");
-    } else if (kind === "dia-libre") {
+    if (kind === "dia-libre") {
       setStart("09:00");
       setEnd("17:00");
       setReason("Día libre del profesional (sin atención)");
@@ -858,11 +1160,6 @@ function BlockForm({ catalog, date, professional, defaultStart, lockProfessional
       <div className={styles.stack}>
         <span className={styles.muted}>Opciones rápidas:</span>
         <div className={styles.presetRow}>
-          {!lockProfessional && (
-            <button type="button" className={styles.secondary} onClick={() => applyPreset("cirugia")}>
-              Cirugía (2h)
-            </button>
-          )}
           <button type="button" className={styles.secondary} onClick={() => applyPreset("dia-libre")}>
             Día libre completo (09:00–17:00)
           </button>
@@ -882,7 +1179,7 @@ function BlockForm({ catalog, date, professional, defaultStart, lockProfessional
         <label className={styles.field}>Desde<input type="time" value={start} onChange={(event) => setStart(event.target.value)} required /></label>
         <label className={styles.field}>Hasta<input type="time" value={end} onChange={(event) => setEnd(event.target.value)} required /></label>
       </div>
-      <label className={styles.field}>Motivo (cirugía, día libre u otra circunstancia)
+      <label className={styles.field}>Motivo (día libre, permiso u horas libres)
         <textarea value={reason} onChange={(event) => setReason(event.target.value)} required maxLength={240} />
       </label>
       {error && <p className={styles.error} role="alert">{error}</p>}

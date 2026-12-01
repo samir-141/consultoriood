@@ -147,31 +147,31 @@ test("T4a: editar el precio en el panel se ve en API, ficha, landing y reserva; 
 });
 
 test("T4a: desactivar un servicio lo quita de landing, sitemap, API y reserva; la cita previa sigue gestionable", opts, async () => {
-  const held = await book({ serviceId: "control", time: "14:00", name: "Paciente control" });
+  const held = await book({ serviceId: "restauraciones", time: "14:00", name: "Paciente restauraciones" });
   assert.equal(held.status, 201);
   assert.equal((await http("/api/reservas/" + held.data.token, { method: "POST", body: { action: "confirm" } })).status, 200);
 
-  assert.ok((await http("/sitemap.xml")).data.includes(`${publicOrigin}/servicios/control`));
-  assert.ok(visible((await http("/")).data).includes("Control"));
+  assert.ok((await http("/sitemap.xml")).data.includes(`${publicOrigin}/servicios/restauraciones`));
+  assert.ok(visible((await http("/")).data).includes("Restauraciones"));
 
-  const off = await patch("control", { active: false }, "dentist");
+  const off = await patch("restauraciones", { active: false }, "dentist");
   assert.equal(off.status, 200);
   assert.equal(off.data.service.active, false);
 
-  assert.deepEqual(await catalogIds(), ["evaluacion", "limpieza"]);
-  assert.equal((await http("/servicios/control")).status, 404);
+  assert.deepEqual(await catalogIds(), ["consulta", "limpieza", "ortodoncia", "endodoncia", "protesis", "blanqueamiento"]);
+  assert.equal((await http("/servicios/restauraciones")).status, 404);
   const sitemap = (await http("/sitemap.xml")).data;
-  assert.ok(!sitemap.includes("/servicios/control"));
+  assert.ok(!sitemap.includes("/servicios/restauraciones"));
   assert.ok(sitemap.includes("/servicios/limpieza"));
-  assert.ok(!(await http("/")).data.includes("/servicios/control"));
-  assert.ok(!(await http("/reservar")).data.includes('"id\\":\\"control'));
+  assert.ok(!(await http("/")).data.includes("/servicios/restauraciones"));
+  assert.ok(!(await http("/reservar")).data.includes('"id\\":\\"restauraciones'));
 
-  assert.equal((await book({ serviceId: "control", time: "15:00", name: "Otra paciente" })).status, 400);
-  assert.equal((await http(`/api/disponibilidad?date=${bookingDate}&serviceId=control`)).status, 400);
+  assert.equal((await book({ serviceId: "restauraciones", time: "15:00", name: "Otra paciente" })).status, 400);
+  assert.equal((await http(`/api/disponibilidad?date=${bookingDate}&serviceId=restauraciones`)).status, 400);
 
   // El panel sigue listándolo (inactivo) y la cita previa se puede reprogramar a pesar de la baja.
   const panel = (await http("/api/panel/servicios", { cookie: cookies.admin })).data;
-  assert.equal(panel.services.find((service) => service.id === "control").active, false);
+  assert.equal(panel.services.find((service) => service.id === "restauraciones").active, false);
   const moved = await http("/api/reservas/" + held.data.token, {
     method: "POST", body: { action: "reschedule", date: bookingDate, time: "16:00", professionalId: "odonto-a" },
   });
@@ -179,9 +179,9 @@ test("T4a: desactivar un servicio lo quita de landing, sitemap, API y reserva; l
   assert.equal(moved.data.appointment.priceCents, held.data.appointment.priceCents);
 
   // Reactivar lo devuelve a todas las superficies públicas.
-  assert.equal((await patch("control", { active: true })).status, 200);
-  assert.deepEqual(await catalogIds(), ["evaluacion", "limpieza", "control"]);
-  assert.equal((await http("/servicios/control")).status, 200);
+  assert.equal((await patch("restauraciones", { active: true })).status, 200);
+  assert.deepEqual(await catalogIds(), ["consulta", "limpieza", "ortodoncia", "endodoncia", "restauraciones", "protesis", "blanqueamiento"]);
+  assert.equal((await http("/servicios/restauraciones")).status, 200);
 });
 
 test("T4a: las rutas públicas solo exponen la forma de PublicService", opts, async () => {

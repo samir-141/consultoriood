@@ -19,7 +19,7 @@ export function NextAppointment() {
   async function lookup() {
     setResult({ state: "loading" });
     try {
-      const response = await fetch("/api/disponibilidad/proxima?serviceId=evaluacion", { cache: "no-store" });
+      const response = await fetch("/api/disponibilidad/proxima?serviceId=consulta", { cache: "no-store" });
       if (!response.ok) throw new Error("Disponibilidad no disponible");
       const { slot } = await response.json();
       if (slot === null) {

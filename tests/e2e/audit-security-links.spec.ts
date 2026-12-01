@@ -205,11 +205,11 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     });
     expect(loginPageRec.status()).toBe(200);
     await page.goto("/panel/citas");
-    await expect(page.getByRole("heading", { name: "Citas, pacientes y doctores" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Agenda programada" })).toBeVisible();
     await expect(page.locator("table")).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Paciente", exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Doctor", exact: true })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Cargo clínico", exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Cargo clínico", exact: true })).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
   });
 

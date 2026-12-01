@@ -54,3 +54,10 @@ En la aplicación integrada en `pleco` (convergiendo `pleco-backend`, `pleco-fro
 
 - Se integró en `pleco` (`9b06870`, `9440ccb`, `212416e`) el buscador de citas por DNI + verificación telefónica (`POST /api/reservas/buscar` + `/mi-cita`), el ciclo de estados (`Programado`, `Confirmado`, `Asistió`, `No asistió`), la ocultación de citas vencidas en las colas activas de `/panel` con bloque separado de cierre de asistencia, simplificación de paneles por rol, filtros y deduplicación en `/panel/clinica`, control de versión optimista (`patients.version`, `patient_revisions`) y depuración segura (`cleanup_duplicates`).
 - En la verificación posterior del coordinador en `pleco` se ejecutan `lint`, `typecheck`, `test:backend`, `build` y `verify` completos. Ver [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
+
+
+## Ciclo mejoras post-reunión cliente — 2026-12-01 (`run_b119294fe31e`)
+
+- **Rama integrada:** `feat/clinica-mejoras` (desde `main` `a46272a`, sin modificar `feat/live-bot` en el workspace raíz).
+- **Reglas implementadas:** reserva en pasos de 15 min de Hora A a Hora B con horarios ya marcados visibles, caja de observaciones, eliminación de "Cirugía" conservando "Horas libres / Días libres", registro de menores de edad con apoderado + asignación de doctor, navegación del recepcionista (`Resumen` → `Agendar paciente` → `Agenda programada`), ocultación de "Cargo clínico", flujo directo `Asistió` / `No asistió`, restricción de cobros/finanzas para `RECEPCION`, potestad de `ODONTOLOGO` para programar citas en su propia agenda y catálogo de 7 servicios (`Consulta`, `Limpieza`, `Ortodoncia`, `Endodoncia`, `Restauraciones`, `Prótesis`, `Blanqueamiento`).
+- **Verificación:** `npm run typecheck`, `npm run lint`, `npm run build` y `npm run test:backend` (`90/90`) en verde.

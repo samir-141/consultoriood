@@ -55,7 +55,7 @@ export const FINANCE_PERMISSIONS = ["finance.read", "finance.dashboard", "financ
 export type FinancePermission = (typeof FINANCE_PERMISSIONS)[number];
 const defaults: Record<string, readonly FinancePermission[]> = {
   ADMIN: FINANCE_PERMISSIONS,
-  RECEPCION: ["finance.read", "payments.collect"],
+  RECEPCION: [],
   ODONTOLOGO: ["finance.read", "commission.read"],
 };
 
@@ -86,8 +86,14 @@ export async function seedFinance(sql: Sql) {
       await sql.query(`INSERT INTO role_permissions(role,permission,enabled) VALUES($1,$2,$3) ON CONFLICT(role,permission) DO NOTHING`, [role, permission, permissions.includes(permission)]);
     }
   }
-  // Revoca solo la semilla previa no configurada; los cambios asignados por ADMIN conservan updated_by.
-  await sql.query(`UPDATE role_permissions SET enabled=false WHERE role='RECEPCION' AND permission='payments.review' AND updated_by IS NULL`);
+  // Migración única e idempotente: revoca permisos financieros heredados de RECEPCION sin bloquear cambios posteriores de ADMIN.
+  const financeMigrated = await sql.query<{ migration_key: string }>(
+    `INSERT INTO finance_migrations(migration_key) VALUES('recepcion-no-cobra-finanzas-v1')
+     ON CONFLICT(migration_key) DO NOTHING RETURNING migration_key`,
+  );
+  if (financeMigrated.rows.length > 0) {
+    await sql.query(`UPDATE role_permissions SET enabled=false WHERE role='RECEPCION'`);
+  }
   // El administrador puede ver todas las sedes aunque no tenga filas de asignación.
   await sql.query(`INSERT INTO user_locations(user_id,location_id) SELECT u.id,l.id FROM users u CROSS JOIN clinic_locations l WHERE u.role='ADMIN' ON CONFLICT DO NOTHING`);
 }

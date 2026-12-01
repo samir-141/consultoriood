@@ -128,3 +128,23 @@ Las cuatro asignaciones usaron el agente Codex configurado por Orca. Los recibos
 - npm.cmd run build: exit 0; compilaci?n y generaci?n de 41 p?ginas completadas.
 - npm.cmd run test:backend: exit 0; 86/86 aprobadas, 0 fallidas.
 - git diff --check: exit 0.
+
+
+## HANDOFF-CLINICA-MEJORAS — 2026-12-01 — Antigravity (Coordinador) / Codex / OpenCode → Rama `feat/clinica-mejoras`
+
+- **Run Orca:** `run_b119294fe31e` (trabajo en worktree aislado `C:\Users\PC-SAM\orca\workspaces\consultorioDENTAL\clinica-mejoras` desde `main` `a46272a`; sin usar Claude).
+- **Resultado:** COMPLETADO
+
+### Distribución heterogénea y contingencias
+- **`w1-backend` (`codex` / `gpt-6-luna`, `ctx_612129b6d7d8`):** catálogo de 7 servicios, esquema de menores/apoderado, reserva cada 15 min de Hora A a Hora B, potestad de `ODONTOLOGO` en su propia agenda y restricción de pagos para `RECEPCION`.
+- **`w2-ui-agenda` (`antigravity` / `gemini-4-hydrogen`, `ctx_16e6855f1f8f`):** navegación del recepcionista (`Resumen` → `Agendar paciente` → `Agenda programada`), selector Hora A → Hora B con mapa visual de horarios ya marcados, caja de observaciones, flujo directo Asistió/No asistió y eliminación de "Cirugía".
+- **`w3-ui-pacientes` (`opencode` / `deepseek-v4.1-flash-free`, `ctx_a40441486e76`):** registro de menores con apoderado + asignación de doctor, ocultación de "Cargo clínico" en `/panel/citas`, bloqueo de `/panel/pagos` para `RECEPCION` y `landingTreatments` + iconos para los 7 servicios.
+- **Contingencia de revisión (`w4-review`):** `opencode2` (`ctx_705f657e4cf9`) se detuvo sin avanzar y se cerró con `worker-stop`; `qwen-code` (`ctx_6a6a1cf1fcec`) falló por `notSignedIn` y se liberó con `worker-release`; se reasignó a `codex` (`gpt-6-luna`, `ctx_7d96dd6c2fd6`), que reportó `CHANGES_REQUESTED` sin bloqueantes (`2` `IMPORTANTE`, `1` `MENOR`).
+- **Remediación e integración del coordinador:** restaurado `patientName` en `asPublic()` (`lib/scheduling.ts`), bloqueado `isMinor: false` cuando `birthDate` < 18 años (`app/api/panel/pacientes/route.ts`), añadidas migraciones idempotentes `recepcion-no-cobra-finanzas-v1` (`lib/finance-schema.ts`) y `deactivate-legacy-evaluacion-control-v1` (`lib/catalog-schema.ts`), restringidos `/api/panel/cobros` (`lib/collections.ts`) y `/panel/finanzas` (`app/panel/finanzas/page.tsx`) para `RECEPCION`, y añadida la suite `tests/backend/clinica-mejoras.test.mjs`.
+
+### Verificaciones ejecutadas (después del último cambio)
+- `npm run typecheck`: exit 0.
+- `npm run lint`: exit 0.
+- `npm run build`: exit 0 (41 páginas generadas).
+- `npm run test:backend`: **90/90 pruebas aprobadas**, 0 fallidas, 0 omitidas.
+- Pruebas E2E Playwright (`tests/e2e/audit-security-links.spec.ts` y `tests/e2e/cobros.spec.ts`): actualizadas sus aserciones estáticas; ejecución completa en navegador Playwright pendiente.

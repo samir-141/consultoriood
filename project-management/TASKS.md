@@ -142,3 +142,5 @@ Los prerrequisitos para el siguiente ciclo figuran en la [hoja de ruta](IMPLEMEN
 | QA-N02-GAP y ARIA | A02 + A00 + A01 | Verificada / Cerrada | `<NextAppointment />` restaurado en `/` (`QA-N02`) y `0` violaciones `axe-core` en `/` y `/panel/agenda` (`QA-AXE-01`) |
 | Matriz visual y CSS | A04 + A01 | Completada (revisión humana PNG pendiente) | `0` desbordamientos/táctiles/contraste en Chromium (`139` checks) y WebKit (`27` checks) en `VISUAL_AUDIT.md`; `next build --webpack` limpio |
 | OPS-01 e integración final | A00 + A01 | Verificada / Cerrada | `FE-01` `<5 s` (`4387 ms`), `audit-security-links.spec.ts:274` portable (`legacy-auth-L240` `974 ms`), `36/36` Playwright y cierre en [FINAL_REPORT.md](FINAL_REPORT.md) |
+
+| CLINICA-MEJORAS | P0 | `codex` + `antigravity` + `opencode` + Coordinador | Completada (`feat/clinica-mejoras`) | Reserva 15m Hora A-B, horarios marcados, observaciones, menores/apoderado, 7 servicios, Asistió/No asistió, sin Cirugía ni Cargo clínico, Recepción sin cobros/finanzas (`90/90` backend tests, `build`/`typecheck`/`lint` en verde). |

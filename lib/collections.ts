@@ -17,7 +17,7 @@ const eventJoin = `LEFT JOIN LATERAL(SELECT actor_id,created_at FROM collection_
 const methodSelect = `id,name,kind,reference_required AS "referenceRequired",proof_required AS "proofRequired",default_account_id AS "defaultAccountId",active,sort_order AS "sortOrder"`;
 
 export async function listCollectionOptions(request:Request) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id), db=await getDb();
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id), db=await getDb();
   const [methods,accounts,locations]=await Promise.all([
     db.query<Record<string,unknown>>(`SELECT ${methodSelect} FROM payment_methods WHERE active=true ORDER BY sort_order,id`),
     visible===null?db.query<{id:string;locationId:string;name:string;type:string;currency:string}>(`SELECT id,location_id AS "locationId",name,type,currency FROM financial_accounts WHERE active=true ORDER BY sort_order,id`):db.query<{id:string;locationId:string;name:string;type:string;currency:string}>(`SELECT id,location_id AS "locationId",name,type,currency FROM financial_accounts WHERE active=true AND location_id=ANY($1::text[]) ORDER BY sort_order,id`,[visible]),
@@ -121,12 +121,12 @@ async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visi
 }
 
 export async function listCollections(request:Request) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id),patientId=optionalId(new URL(request.url).searchParams.get("patientId"),"el paciente"),db=await getDb();
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.read");const visible=user.role==="ADMIN"?null:await getUserLocations(user.id),patientId=optionalId(new URL(request.url).searchParams.get("patientId"),"el paciente"),db=await getDb();
   const rows=visible===null?await db.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await db.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id ${eventJoin} WHERE c.location_id=ANY($1::text[]) AND($2::text IS NULL OR c.patient_id=$2) ORDER BY c.created_at DESC,c.id LIMIT 300`,[visible,patientId]);
   return privateJson({payments:rows.rows});
 }
 export async function writeCollection(request:Request) {
-  await requireUser(request,["ADMIN","RECEPCION"]);
+  await requireUser(request,["ADMIN"]);
   const actionHeader=request.headers.get("x-payment-action");
   verifyOrigin(request);
   if(actionHeader==="register")await requirePermission(request,"payments.collect");else if(["approve","reject","refund"].includes(actionHeader??""))await requirePermission(request,"payments.review");else throw new HttpError(400,"Indica la acción del cobro antes de enviar los datos.");
@@ -141,7 +141,7 @@ export async function writeCollection(request:Request) {
 }
 
 export async function configurePaymentMethod(request:Request,methodId?:string) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.manage");const body=await readJson(request),db=await getDb();
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.manage");const body=await readJson(request),db=await getDb();
   const allowed=["id","name","kind","referenceRequired","proofRequired","defaultAccountId","active","sortOrder"];
   if(Object.keys(body).some(k=>!allowed.includes(k)))throw new HttpError(400,"Hay campos no admitidos.");
   if(methodId){
@@ -156,7 +156,7 @@ export async function configurePaymentMethod(request:Request,methodId?:string) {
 }
 
 export async function reconcileLegacyPayments(request:Request) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");
   const db=await getDb();
   const rows=await db.query(`SELECT m.id,m.patient_id AS "patientId",p.name AS "patientName",m.amount_cents AS "amountCents",m.method,m.reference,m.status,m.created_at AS "createdAt",a.location_id AS "locationId",a.account_id AS "accountId",a.assigned_at AS "assignedAt"
     FROM manual_payments m JOIN patients p ON p.id=m.patient_id LEFT JOIN LATERAL(SELECT id,location_id,account_id,assigned_at FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
@@ -164,7 +164,7 @@ export async function reconcileLegacyPayments(request:Request) {
   return privateJson({payments:rows.rows});
 }
 export async function assignLegacyPayment(request:Request) {
-  const user=await requireUser(request,["ADMIN","RECEPCION"]);await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");const body=await readJson(request),paymentId=requiredId(body.paymentId,"el cobro"),locationId=requiredId(body.locationId,"la sede"),accountId=requiredId(body.accountId,"la cuenta"),idempotencyKey=requiredText(body.idempotencyKey,"la clave de idempotencia",120),db=await getDb();
+  const user=await requireUser(request,["ADMIN"]);await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");const body=await readJson(request),paymentId=requiredId(body.paymentId,"el cobro"),locationId=requiredId(body.locationId,"la sede"),accountId=requiredId(body.accountId,"la cuenta"),idempotencyKey=requiredText(body.idempotencyKey,"la clave de idempotencia",120),db=await getDb();
   return db.transaction(async tx=>{
     const payment=await tx.query<{status:string}>(`SELECT status FROM manual_payments WHERE id=$1 FOR UPDATE`,[paymentId]);if(!payment.rows[0])throw new HttpError(404,"No se encontró el cobro histórico.");
     const prior=await tx.query<{id:string;paymentId:string;locationId:string;accountId:string}>(`SELECT id,payment_id AS "paymentId",location_id AS "locationId",account_id AS "accountId" FROM legacy_payment_assignments WHERE idempotency_key=$1`,[idempotencyKey]);

@@ -48,6 +48,7 @@ const quickStatusOptions: { value: "ALL" | Status; label: string }[] = [
   { value: "CHECKED_IN", label: "Asistió (en sede)" },
   { value: "IN_PROGRESS", label: "En atención" },
   { value: "COMPLETED", label: "Asistió" },
+  { value: "NO_SHOW", label: "No asistió" },
 ];
 
 export default function StaffDashboard() {
@@ -293,7 +294,14 @@ export default function StaffDashboard() {
           <h2 id="today-title">
             {staff.role === "ODONTOLOGO" ? "Mi orden de pacientes hoy" : "Orden de pacientes hoy"}
           </h2>
-          <Link className={styles.primary} href="/panel/agenda">Abrir agenda completa</Link>
+          <div className={styles.actions}>
+            {staff.role === "ODONTOLOGO" && (
+              <Link className={styles.secondary} href="/panel/agenda?nueva=1">
+                Programar cita (para asistente)
+              </Link>
+            )}
+            <Link className={styles.primary} href="/panel/agenda">Abrir agenda completa</Link>
+          </div>
         </div>
         {error ? (
           <div className={styles.stack}>
@@ -305,7 +313,7 @@ export default function StaffDashboard() {
             <dl className={styles.metrics}>
               <div><dt>Por atender</dt><dd>{pending.length}</dd></div>
               <div><dt>Completadas</dt><dd>{appointments.filter((appointment) => appointment.status === "COMPLETED").length}</dd></div>
-              <div><dt>Cirugías / Bloqueos</dt><dd>{blocks.length}</dd></div>
+              <div><dt>Bloqueos / Horas libres</dt><dd>{blocks.length}</dd></div>
             </dl>
             {orderedQueue.length > 0 ? (
               <ol className={styles.recordList} aria-label="Orden de atención de pacientes">
@@ -324,17 +332,19 @@ export default function StaffDashboard() {
                       {appointment.status === "PENDING" && (
                         <span className={styles.muted}>Provisional · confirma el paciente</span>
                       )}
-                      {appointment.status === "CONFIRMED" && (
+                      {(appointment.status === "CONFIRMED" ||
+                        appointment.status === "CHECKED_IN" ||
+                        appointment.status === "IN_PROGRESS") && (
                         <button
                           type="button"
                           className={styles.secondary}
                           disabled={busyId === appointment.id}
-                          onClick={() => void updateStatus(appointment.id, "CHECKED_IN", "Paciente marcado en sede.")}
+                          onClick={() => void updateStatus(appointment.id, "COMPLETED", "Asistencia registrada.")}
                         >
                           Asistió
                         </button>
                       )}
-                      {appointment.status === "CHECKED_IN" && (
+                      {(appointment.status === "CONFIRMED" || appointment.status === "CHECKED_IN") && (
                         <button
                           type="button"
                           className={styles.miniBtn}
@@ -344,17 +354,7 @@ export default function StaffDashboard() {
                           En atención
                         </button>
                       )}
-                      {appointment.status === "IN_PROGRESS" && (
-                        <button
-                          type="button"
-                          className={styles.secondary}
-                          disabled={busyId === appointment.id}
-                          onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
-                        >
-                          Asistió
-                        </button>
-                      )}
-                      {appointment.status === "CONFIRMED" &&
+                      {(appointment.status === "CONFIRMED" || appointment.status === "CHECKED_IN") &&
                         atLima(appointment.date, appointment.time).getTime() <= clock && (
                         <button
                           type="button"
@@ -423,21 +423,31 @@ export default function StaffDashboard() {
                           </>
                         )}
                         {appointment.status === "CHECKED_IN" && (
-                          <button
-                            type="button"
-                            className={styles.miniBtn}
-                            disabled={busyId === appointment.id}
-                            onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
-                          >
-                            Asistió
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              className={styles.miniBtn}
+                              disabled={busyId === appointment.id}
+                              onClick={() => void updateStatus(appointment.id, "COMPLETED", "Asistencia registrada.")}
+                            >
+                              Asistió
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.miniBtnDanger}
+                              disabled={busyId === appointment.id}
+                              onClick={() => void updateStatus(appointment.id, "NO_SHOW", "Cita marcada como no asistida.")}
+                            >
+                              No asistió
+                            </button>
+                          </>
                         )}
                         {appointment.status === "IN_PROGRESS" && (
                           <button
                             type="button"
                             className={styles.miniBtn}
                             disabled={busyId === appointment.id}
-                            onClick={() => void updateStatus(appointment.id, "COMPLETED", "Cita marcada como atendida.")}
+                            onClick={() => void updateStatus(appointment.id, "COMPLETED", "Asistencia registrada.")}
                           >
                             Asistió
                           </button>
@@ -451,7 +461,7 @@ export default function StaffDashboard() {
 
             {blocks.length > 0 && (
               <div className={styles.stack}>
-                <h3>Cirugías y bloqueos del día</h3>
+                <h3>Horas y días libres del día</h3>
                 <ul className={styles.recordList}>
                   {blocks.map((block) => (
                     <li className={styles.queueRow} key={block.id}>
@@ -460,7 +470,7 @@ export default function StaffDashboard() {
                         <strong>{block.time}–{block.endTime} · {block.reason}</strong>
                         <small>{block.professionalName}</small>
                       </div>
-                      <span className={styles.pill}>Bloqueado</span>
+                      <span className={styles.pill}>Horas libres / Bloqueado</span>
                     </li>
                   ))}
                 </ul>
