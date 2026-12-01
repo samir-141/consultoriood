@@ -35,11 +35,14 @@ export const financeSchema = `
     PRIMARY KEY(user_id, location_id)
   );
   CREATE TABLE IF NOT EXISTS finance_audit_log (
-    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('location','account','category')),
+    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('location','account','category','role_permission','user_locations')),
     entity_id text NOT NULL, action text NOT NULL CHECK(action IN ('created','updated','deactivated')),
     actor_id text NOT NULL, changed_at timestamptz NOT NULL DEFAULT now(), changes jsonb NOT NULL DEFAULT '{}'::jsonb
   );
   CREATE INDEX IF NOT EXISTS finance_audit_entity_idx ON finance_audit_log(entity_type, entity_id, changed_at DESC);
+  ALTER TABLE finance_audit_log DROP CONSTRAINT IF EXISTS finance_audit_log_entity_type_check;
+  ALTER TABLE finance_audit_log ADD CONSTRAINT finance_audit_log_entity_type_check
+    CHECK(entity_type IN ('location','account','category','role_permission','user_locations'));
   CREATE OR REPLACE TRIGGER finance_audit_log_append_only BEFORE UPDATE OR DELETE ON finance_audit_log
     FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
 `;
@@ -53,11 +56,14 @@ const defaults: Record<string, readonly FinancePermission[]> = {
 };
 
 export async function seedFinance(sql: Sql) {
+  const defaultLocation=await sql.query(`SELECT 1 FROM clinic_locations WHERE is_default=true LIMIT 1`);
+  let hasDefault=defaultLocation.rows.length>0;
   for (const [index, location] of clinics.entries()) {
     await sql.query(
-      `INSERT INTO clinic_locations(id,name,address,phone,is_default,sort_order) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`,
-      [location.id, location.name, location.address, clinic.phone, index === 0, (index + 1) * 10],
+      `INSERT INTO clinic_locations(id,name,address,phone,is_default,sort_order) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+      [location.id, location.name, location.address, clinic.phone, index === 0 && !hasDefault, (index + 1) * 10],
     );
+    if(index===0)hasDefault=true;
   }
   const categories: Array<[string, string, string, number]> = [
     ["ingreso-consulta-tratamiento", "INGRESO", "Consulta y tratamiento", 10],
