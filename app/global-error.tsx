@@ -37,8 +37,10 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
 
   return (
     <html lang="es-PE">
+      <head>
+        <title>{`La web no está disponible · ${clinic.fullName}`}</title>
+      </head>
       <body className={styles.globalBody}>
-        <title>La web no está disponible · {clinic.fullName}</title>
         <main className={`${styles.page} ${styles.detail}`}>
           <p className={styles.brand}>
             <strong translate="no">{clinic.name}</strong>

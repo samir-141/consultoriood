@@ -210,3 +210,14 @@ No se ejecutó `npm run test:e2e` (prohibido por la tarea).
   «Si estabas reservando o gestionando una cita, comprueba su estado antes de volver a intentarlo».
 - Pendiente (no tocado): el `<title>` de `global-error.tsx` queda vacío en ejecución (`page.title()` = "")
   y axe marca `document-title`.
+
+## 11. Título de `global-error.tsx` (corregido y verificado)
+
+- Causa: el `<title>` dentro de `<body>` no llegaba al `<head>` en este documento (`page.title()` = "" y axe
+  `document-title` grave, WCAG 2.4.2). Corrección: `<head><title>…</title></head>` explícito dentro de
+  `<html>`, antes de `<body>`, con el texto en una sola cadena.
+- Verificado en ejecución (build de producción, :3432, layout raíz roto temporalmente y restaurado), a 390 y
+  1440 px: `page.title()` = «La web no está disponible · Gómez Delgado Clínica Dental»; 1 `<title>` en `head`,
+  0 en `body`; **axe: 0 violaciones** (antes: `document-title`); sin violaciones nuevas.
+- Consola: solo el 500 esperado y el error React #441 («An error occurred in the Server Components
+  render»), que es el fallo que lanza a propósito el layout de prueba. Sin avisos de hidratación ni de `head`.
