@@ -13,7 +13,7 @@ F1 agrega configuración financiera sin cambiar `manual_payments` ni `manual_pay
 
 ## API del panel
 
-JSON de entrada; los campos omitidos en PATCH no cambian. POST acepta `id` opcional, si falta se genera UUID. Todos los cuerpos desconocidos o inválidos responden 400.
+JSON de entrada con un límite de 256 KiB; los campos omitidos en PATCH no cambian. POST acepta `id` opcional, si falta se genera UUID. Los IDs tienen hasta 120 caracteres (`A-Z`, `a-z`, dígitos, `_` y `-`); nombres, dirección, teléfono y detalle tienen topes de 120, 250, 40 y 80 caracteres; orden es entero 0–100000. Detalle de cuenta admite como máximo seis dígitos en total. Los campos extra y valores inválidos responden 400.
 
 | Ruta | Métodos y cuerpo | Permiso |
 |---|---|---|
@@ -27,4 +27,4 @@ JSON de entrada; los campos omitidos en PATCH no cambian. POST acepta `id` opcio
 | `/api/panel/finanzas/permisos/:role` | PUT `{permissions:[claves...]}` reemplaza permisos | solo ADMIN |
 | `/api/panel/finanzas/permisos/usuarios/:id/sedes` | GET `{locationIds}`; PUT `{locationIds:[id...]}` reemplaza asignación | lectura propia o ADMIN; escritura ADMIN |
 
-Errores siguen `{error}`: 400 validación, 401 sin sesión, 403 rol/permisos/Origin, 404 ID inexistente, 409 conflicto único/FK, 500 fallo inesperado. Alta responde 201; lectura y cambios responden 200. `finance.read` protege lecturas; permisos de gestión se validan en servidor y no dependen de la UI.
+Los wrappers de éxito son `{locations}`, `{accounts}`, `{categories}`, `{location}`, `{account}`, `{category}`, `{history}`, `{permissions,userLocations}` y `{locationIds}` según la ruta. Errores siguen `{error}`: 400 validación/formato/referencia FK, 401 sin sesión, 403 rol, permiso, Origin o sede fuera del alcance, 404 registro/usuario inexistente, 409 conflicto de unicidad o intento de enlazar una cuenta a una sede inactiva, 500 fallo inesperado. Alta responde 201; lectura y cambios responden 200. Historial inexistente responde 404 y fuera del alcance 403. `finance.read` protege lecturas; permisos de gestión se validan en servidor y no dependen de la UI. Las escrituras responden `Cache-Control: private, no-store`.

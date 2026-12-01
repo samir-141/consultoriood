@@ -1,7 +1,7 @@
 import { requirePermission } from "@/lib/auth";
-import { deactivateEntity, getAudit, getUserLocations, updateAccount } from "@/lib/finance-store";
-import { api, readJson } from "@/lib/http";
+import { deactivateEntity, findAccount, getAudit, getUserLocations, updateAccount } from "@/lib/finance-store";
+import { api, HttpError, readJson } from "@/lib/http";
 type Context={params:Promise<{id:string}>};
 export async function GET(request:Request,{params}:Context){return api(async()=>{const user=await requirePermission(request,"finance.read"),{id}=await params;return Response.json({history:await getAudit("account",id,user.role==="ADMIN"?null:await getUserLocations(user.id))});});}
-export async function PATCH(request:Request,{params}:Context){return api(async()=>{const user=await requirePermission(request,"accounts.manage"),{id}=await params;return Response.json({account:await updateAccount(id,await readJson(request),user.id)});});}
-export async function DELETE(request:Request,{params}:Context){return api(async()=>{const user=await requirePermission(request,"accounts.manage"),{id}=await params;return Response.json({account:await deactivateEntity("account",id,user.id)});});}
+export async function PATCH(request:Request,{params}:Context){return api(async()=>{const user=await requirePermission(request,"accounts.manage"),{id}=await params,body=await readJson(request);if(user.role!=="ADMIN"){const assigned=await getUserLocations(user.id),current=await findAccount(id);if(!assigned.includes(current.locationId)||(body.locationId!==undefined&&!assigned.includes(String(body.locationId))))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");}return Response.json({account:await updateAccount(id,body,user.id)});});}
+export async function DELETE(request:Request,{params}:Context){return api(async()=>{const user=await requirePermission(request,"accounts.manage"),{id}=await params;if(user.role!=="ADMIN"&&!(await getUserLocations(user.id)).includes((await findAccount(id)).locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");return Response.json({account:await deactivateEntity("account",id,user.id)});});}
