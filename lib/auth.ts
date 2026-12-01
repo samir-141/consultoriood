@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { demoAccounts, getDb } from "./db";
 import { isDemoEnabled } from "./demo-mode";
-import { HttpError, verifyOrigin } from "./http";
-import { digest, verifyPassword } from "./password";
+import { HttpError, secureCookieRequired, verifyOrigin } from "./http";
+import { digest, hashPasswordAsync, needsRehash, UNMATCHABLE_HASH, verifyPassword } from "./password";
 import { enforceLocalRequestLimit } from "./request-limit";
 
 export type Role = "ADMIN" | "RECEPCION" | "ODONTOLOGO";
@@ -15,7 +15,8 @@ export const SESSION_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
 const duration = 8 * 60 * 60;
 const cookieName = SESSION_COOKIE;
 const tokenPattern = SESSION_TOKEN_PATTERN;
-const missingAccountHash = "0".repeat(32) + ":" + "0".repeat(128);
+// Señuelo con el mismo coste scrypt que un hash real (ver lib/password.ts).
+const missingAccountHash = UNMATCHABLE_HASH;
 
 function allowedUser(identity: Identity | undefined): User | null {
   if (!identity) return null;
@@ -33,7 +34,7 @@ function tokenFrom(request: Request) {
 }
 
 function cookie(request: Request, token: string, maxAge: number) {
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  const secure = secureCookieRequired(request) ? "; Secure" : "";
   return cookieName + "=" + token + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" + maxAge + secure;
 }
 
@@ -96,9 +97,13 @@ export async function login(request: Request, email: string, password: string) {
   if (!user || !matches) {
     throw new HttpError(401, "El correo o la contraseña no coinciden.");
   }
+  // Migración transparente: un inicio de sesión correcto con un hash legado o
+  // con parámetros antiguos se re-hashea al coste actual antes de guardarlo.
+  const upgraded = account && needsRehash(account.passwordHash) ? await hashPasswordAsync(password) : null;
   const token = randomBytes(32).toString("hex");
   const previous = tokenFrom(request);
   await db.transaction(async (tx) => {
+    if (upgraded) await tx.query("UPDATE users SET password_hash = $1 WHERE id = $2", [upgraded, user.id]);
     await tx.query("DELETE FROM sessions WHERE expires_at <= now() OR token_hash = $1", [previous && digest(previous)]);
     await tx.query("INSERT INTO sessions VALUES ($1,$2,$3)", [
       digest(token), user.id, new Date(Date.now() + duration * 1000),
