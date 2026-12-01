@@ -42,8 +42,8 @@ export default function ErrorPage({ error, retry }: ErrorPageProps) {
       <article className="panel">
         <h1>No pudimos mostrar esta página</h1>
         <p>
-          Ocurrió un problema inesperado mientras cargábamos la información. Tu cita no se ha
-          modificado. Vuelve a intentarlo en unos segundos.
+          Ocurrió un problema inesperado mientras cargábamos la información. Si estabas
+          reservando o gestionando una cita, comprueba su estado antes de volver a intentarlo.
         </p>
         <div className={styles.actions}>
           <button type="button" className="button" onClick={() => retry()}>
