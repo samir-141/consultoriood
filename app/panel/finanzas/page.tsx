@@ -72,7 +72,10 @@ export default async function FinanzasPage() {
         ).rows.map((row) => row.permission);
 
   const canAccess =
-    user.role === "ADMIN" || MANAGE_PERMISSIONS.some((perm) => myPermissions.includes(perm));
+    user.role === "ADMIN" || (
+      myPermissions.includes("finance.read") &&
+      MANAGE_PERMISSIONS.some((perm) => myPermissions.includes(perm))
+    );
   if (!canAccess) {
     redirect("/panel");
   }
@@ -84,6 +87,9 @@ export default async function FinanzasPage() {
     listCategories(),
     getRolePermissions(),
   ]);
+  const visibleRolePermissions = user.role === "ADMIN"
+    ? rolePermissions
+    : rolePermissions.filter((row) => row.role === user.role);
 
   return (
     <FinanzasPanel
@@ -92,7 +98,7 @@ export default async function FinanzasPage() {
       initialLocations={locations.map(serializeLocation)}
       initialAccounts={accounts.map(serializeAccount)}
       initialCategories={categories.map(serializeCategory)}
-      initialRolePermissions={rolePermissions.map((row) => ({
+      initialRolePermissions={visibleRolePermissions.map((row) => ({
         role: row.role as RoleName,
         permission: row.permission,
         enabled: row.enabled,
