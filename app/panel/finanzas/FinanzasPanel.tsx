@@ -128,7 +128,6 @@ export default function FinanzasPanel({
             .map((row) => row.permission),
         );
       }
-      router.refresh();
     } catch (cause) {
       setError(errorMessage(cause));
       throw cause;
@@ -154,7 +153,6 @@ export default function FinanzasPanel({
   function handleUserLocationsSaved(userId: string, locationIds: string[]) {
     setUserLocationsByUser((current) => ({ ...current, [userId]: locationIds }));
     setStaffUsers((current) => current.map((user) => user.id === userId ? { ...user, locationIds } : user));
-    router.refresh();
   }
 
   return (
