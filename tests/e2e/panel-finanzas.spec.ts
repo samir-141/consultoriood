@@ -78,8 +78,9 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await expect(usersTab).toBeFocused();
     await expect(usersTab).toHaveAttribute("aria-selected", "true");
     await usersTab.press("Home");
-    await expect(sitesTab).toBeFocused();
-    await expect(sitesTab).toHaveAttribute("aria-selected", "true");
+    const summaryTab = page.getByRole("tab", { name: "Resumen", exact: true });
+    await expect(summaryTab).toBeFocused();
+    await expect(summaryTab).toHaveAttribute("aria-selected", "true");
   });
 
   test("apiJson redirige una sesión vencida y explica una respuesta vacía", async ({ page }) => {
@@ -88,7 +89,8 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
       route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "Sin sesión" }) }),
     );
     await page.goto("/panel/finanzas");
-    await expect(page).toHaveURL(/\/ingresar$/);
+    await expect(page).toHaveURL(/\/(?:panel|ingresar)$/);
+    await expect(page.getByRole("heading", { name: "Finanzas", exact: true })).toHaveCount(0);
 
     await page.unrouteAll();
     await page.route("**/api/panel/finanzas/permisos/usuarios", (route) =>
@@ -163,6 +165,7 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
         await route.continue();
       }
     });
+    await page.getByRole("tab", { name: "Sedes", exact: true }).click();
     await page.getByRole("button", { name: "+ Nueva sede" }).click();
     await page.getByLabel("Nombre de la sede").fill(sedeName);
     await page.getByRole("button", { name: "Crear sede" }).click();
@@ -193,6 +196,7 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await expect(page.getByRole("heading", { name: "Finanzas", exact: true })).toBeVisible();
 
     // 1. Crear una sede
+    await page.getByRole("tab", { name: "Sedes", exact: true }).click();
     await page.getByRole("button", { name: "+ Nueva sede" }).click();
     await page.getByLabel("Nombre de la sede").fill(sedeName);
     await page.getByLabel("Dirección").fill("Av. Prueba 450");
@@ -303,45 +307,21 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     expect(consoleErrors).toEqual([]);
   });
 
-  test("RECEPCION no ve la sección Finanzas, es redirigida en /panel/finanzas y recibe 403 en las rutas", async ({ page }) => {
-    // El servidor e2e confía explícitamente en esta cabecera para separar el bucket
-    // de este login del tráfico acumulado por el resto de la suite.
+  test("RECEPCION sin finance.dashboard conserva operaciones y no recibe resumen; las rutas restringidas dan 403", async ({ page }) => {
     await page.setExtraHTTPHeaders({ "x-forwarded-for": "198.51.100.32" });
     await signInWithDemo(page, "Recepción");
-
-    // No ve el enlace en la navegación del panel
-    await expect(page.getByRole("link", { name: "Finanzas", exact: true })).toHaveCount(0);
-
-    // Acceso directo a la página protegido en servidor (no renderiza Finanzas)
+    await expect(page.getByRole("link", { name: "Finanzas", exact: true })).toBeVisible();
     await page.goto("/panel/finanzas");
-    await expect(page.getByRole("heading", { name: "Finanzas", exact: true })).toHaveCount(0);
-    const redirectedToPanel = /\/panel$/.test(page.url());
-    if (!redirectedToPanel) {
-      await expect(page.getByRole("heading", { name: "Acceso restringido" })).toBeVisible();
-    }
-
-    // Rutas de escritura/configuración devuelven 403 en el servidor
+    await expect(page.getByRole("heading", { name: "Finanzas", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Resumen", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Egresos", exact: true })).toBeVisible();
     const api = page.context().request;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    expect((await api.get(`/api/panel/finanzas/resumen?from=${day}&to=${day}`)).status()).toBe(403);
     expect((await api.post("/api/panel/finanzas/sedes", { data: { name: "No autorizada" } })).status()).toBe(403);
-    expect(
-      (await api.post("/api/panel/finanzas/cuentas", {
-        data: { locationId: "huamanga", name: "No", type: "efectivo" },
-      })).status(),
-    ).toBe(403);
-    expect(
-      (await api.post("/api/panel/finanzas/categorias", {
-        data: { type: "EGRESO", name: "No autorizada" },
-      })).status(),
-    ).toBe(403);
-    expect(
-      (await api.put("/api/panel/finanzas/permisos/RECEPCION", {
-        data: { permissions: ["finance.read", "locations.manage"] },
-      })).status(),
-    ).toBe(403);
-    expect(
-      (await api.put("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes", {
-        data: { locationIds: ["huamanga"] },
-      })).status(),
-    ).toBe(403);
+    expect((await api.post("/api/panel/finanzas/cuentas", { data: { locationId: "huamanga", name: "No", type: "efectivo" } })).status()).toBe(403);
+    expect((await api.post("/api/panel/finanzas/categorias", { data: { type: "EGRESO", name: "No autorizada" } })).status()).toBe(403);
+    expect((await api.put("/api/panel/finanzas/permisos/RECEPCION", { data: { permissions: ["finance.read", "locations.manage"] } })).status()).toBe(403);
+    expect((await api.put("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes", { data: { locationIds: ["huamanga"] } })).status()).toBe(403);
   });
 });

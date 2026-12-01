@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const viewports = [
@@ -9,10 +10,14 @@ const viewports = [
   { width: 1440, height: 900, name: "1440-desktop-std" },
   { width: 1920, height: 1080, name: "1920-desktop-wide" },
 ];
+const screenshotDir = path.resolve(process.env.DENTAL_E2E_SCREENSHOT_DIR ?? path.join(tmpdir(), "consultorio-dental-e2e-screenshots"));
+if (screenshotDir.startsWith(`${path.resolve(process.cwd())}${path.sep}`)) {
+  throw new Error("E2E screenshots must be stored outside the repository.");
+}
 
 test.describe("Agente Visual - Responsive, Capturas, Hero 100svh y Paleta Azul", () => {
   test.beforeAll(async () => {
-    await mkdir(path.join(process.cwd(), "reports", "screenshots"), { recursive: true });
+    await mkdir(screenshotDir, { recursive: true });
   });
 
   for (const vp of viewports) {
@@ -58,12 +63,7 @@ test.describe("Agente Visual - Responsive, Capturas, Hero 100svh y Paleta Azul",
       expect(blueDeepToken).toBeTruthy();
 
       // 5. Tomar captura de pantalla
-      const screenshotPath = path.join(
-        process.cwd(),
-        "reports",
-        "screenshots",
-        `viewport-${vp.name}.png`
-      );
+      const screenshotPath = path.join(screenshotDir, `viewport-${vp.name}.png`);
       await page.screenshot({ path: screenshotPath, fullPage: false });
     });
   }
@@ -80,12 +80,7 @@ test.describe("Agente Visual - Responsive, Capturas, Hero 100svh y Paleta Azul",
       });
       expect(hasHorizontalOverflow).toBe(false);
 
-      const screenshotPath = path.join(
-        process.cwd(),
-        "reports",
-        "screenshots",
-        `reservar-${width}px.png`
-      );
+      const screenshotPath = path.join(screenshotDir, `reservar-${width}px.png`);
       await page.screenshot({ path: screenshotPath, fullPage: true });
     }
   });

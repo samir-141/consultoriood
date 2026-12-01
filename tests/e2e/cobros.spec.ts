@@ -95,6 +95,11 @@ test("F2 cobros: registra efectivo y digital, actualiza saldo, rechaza y limita 
     const configured = await admin.request.patch(url(`/api/panel/cobros/metodos/${id}`), { data: { defaultAccountId }, headers: originHeaders });
     expect(configured.ok()).toBeTruthy();
   }
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const openedCash = await admin.request.post(url("/api/panel/finanzas/caja"), {
+    data: { action: "open", locationId: "huamanga", accountId: cashId, businessDay: day, openingCents: 0 }, headers: originHeaders,
+  });
+  expect(openedCash.status(), await openedCash.text()).toBe(201);
 
   await admin.goto("/panel/pagos");
   await admin.getByLabel("Buscar por nombre, teléfono o DNI").fill("Paciente Ejemplo");
