@@ -24,6 +24,7 @@ let directory = "";
 let logs = "";
 const cookies = {};
 let bookingDate = "";
+let bookingPhone = 0;
 const publicOrigin = "https://clinica.example"; // el sitemap solo se emite con un origen https
 
 async function freePort() {
@@ -53,7 +54,7 @@ const visible = (html) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " 
 const catalogIds = async () => (await http("/api/catalogo")).data.services.map((service) => service.id);
 const price = (cents) => new RegExp(`S/\\s?${(cents / 100).toFixed(2).replace(".", "\\.")}`);
 const book = (extra) => http("/api/reservas", {
-  method: "POST", body: { date: bookingDate, professionalId: "odonto-a", phone: "900010101", ...extra },
+  method: "POST", body: { date: bookingDate, professionalId: "odonto-a", phone: `900010${String(100 + bookingPhone++).slice(-3)}`, ...extra },
 });
 
 async function login(email) {
