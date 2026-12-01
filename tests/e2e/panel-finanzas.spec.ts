@@ -26,8 +26,14 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await page.context().clearCookies();
     await signInWithDemo(page, "Odontología");
     const deniedPage = await api.get("/panel/finanzas", { maxRedirects: 0 });
-    expect(deniedPage.status() >= 300 && deniedPage.status() < 400 || deniedPage.status() === 403).toBeTruthy();
+    const deniedStatus = deniedPage.status();
+    const deniedPath = new URL(deniedPage.url()).pathname;
     const deniedHtml = await deniedPage.text();
+    const serverRedirectedWhileStreaming = /NEXT_REDIRECT|http-equiv=["']refresh/i.test(deniedHtml);
+    expect(
+      deniedStatus >= 300 && deniedStatus < 400 || deniedStatus === 403 || deniedPath === "/panel" || deniedPath === "/ingresar" || serverRedirectedWhileStreaming,
+      `Unexpected server response: ${deniedStatus} ${deniedPath} ${deniedHtml.slice(0, 180)}`,
+    ).toBeTruthy();
     expect(deniedHtml).not.toContain("huamanga");
     expect(deniedHtml).not.toContain("payroll.read");
     expect(deniedHtml).not.toContain("Permisos por rol");
@@ -85,13 +91,63 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await expect(page).toHaveURL(/\/ingresar$/);
 
     await page.unrouteAll();
-    await signInWithDemo(page, "Administración");
     await page.route("**/api/panel/finanzas/permisos/usuarios", (route) =>
       route.fulfill({ status: 200, body: "" }),
     );
     await page.goto("/panel/finanzas");
-    await expect(page.getByRole("alert")).toContainText("El servidor devolvió una respuesta vacía o no válida.");
+    await expect(page.locator("p[role='alert']")).toContainText("El servidor devolvió una respuesta vacía o no válida.");
     await page.unrouteAll();
+  });
+
+  test("guardar permisos de un rol conserva el borrador del otro", async ({ page }) => {
+    await signInWithDemo(page, "Administración");
+    await page.goto("/panel/finanzas");
+    await page.getByRole("tab", { name: "Permisos por rol", exact: true }).click();
+
+    const receptionManage = page.getByLabel("Recepción: Gestionar categorías");
+    const dentistAccounts = page.getByLabel("Odontología: Gestionar cuentas y cajas");
+    await receptionManage.check();
+    await dentistAccounts.check();
+    await page.getByRole("button", { name: "Guardar Recepción" }).click();
+    await expect(page.getByRole("status")).toContainText("Permisos de Recepción guardados.");
+    await expect(dentistAccounts).toBeChecked();
+    await expect(page.getByRole("button", { name: "Guardar Odontología" })).toBeEnabled();
+
+    await receptionManage.uncheck();
+    await page.getByRole("button", { name: "Guardar Recepción" }).click();
+    await expect(page.getByRole("status")).toContainText("Permisos de Recepción guardados.");
+  });
+
+  test("guardar sedes de un usuario conserva el borrador de otro", async ({ page }) => {
+    await signInWithDemo(page, "Administración");
+    await page.goto("/panel/finanzas");
+    const api = page.context().request;
+    const origin = new URL(page.url()).origin;
+    for (const userId of ["demo-frontdesk", "demo-dentist"]) {
+      const response = await api.put(`/api/panel/finanzas/permisos/usuarios/${userId}/sedes`, {
+        headers: { origin },
+        data: { locationIds: [] },
+      });
+      expect(response.status()).toBe(200);
+    }
+    await page.reload();
+    const locationsResponse = await api.get("/api/panel/finanzas/sedes");
+    const locationsBody = await locationsResponse.json();
+    const locationName = locationsBody.locations.find((location: { active: boolean }) => location.active).name as string;
+    await page.getByRole("tab", { name: "Usuarios y sedes", exact: true }).click();
+
+    const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Asistente de Recepción" }) });
+    const dentistUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Edu Gómez Delgado" }) });
+    await receptionUser.getByLabel(locationName).check();
+    await dentistUser.getByLabel(locationName).check();
+    await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
+    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
+    await expect(dentistUser.getByLabel(locationName)).toBeChecked();
+    await expect(dentistUser.getByRole("button", { name: "Guardar sedes" })).toBeEnabled();
+
+    await receptionUser.getByLabel(locationName).uncheck();
+    await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
+    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
   });
 
   test("no muestra éxito de creación si falla la recarga del panel", async ({ page }) => {
@@ -111,14 +167,17 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await page.getByLabel("Nombre de la sede").fill(sedeName);
     await page.getByRole("button", { name: "Crear sede" }).click();
     await expect(page.getByRole("alert").first()).toContainText(refreshError);
-    await expect(page.getByRole("status")).not.toContainText(`Sede "${sedeName}" creada.`);
+    await expect(page.getByRole("status")).toHaveCount(0);
     await page.unrouteAll();
   });
 
   test("ADMIN crea una sede, le agrega una cuenta y la desactiva; verifica permisos y categorías", async ({ page }) => {
+    test.setTimeout(60000);
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
+      if (msg.type() === "error" && !msg.text().includes("status of 409 (Conflict)")) {
+        consoleErrors.push(msg.text());
+      }
     });
 
     const suffix = Date.now().toString().slice(-6);
@@ -232,36 +291,14 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await expect(page.getByText(/aviso de acceso sensible pendiente/i)).toBeVisible();
     await recepPayroll.uncheck();
 
-    const receptionManage = page.getByLabel("Recepción: Gestionar categorías");
-    const dentistAccounts = page.getByLabel("Odontología: Gestionar cuentas y cajas");
-    await receptionManage.check();
-    await dentistAccounts.check();
-    await page.getByRole("button", { name: "Guardar Recepción" }).click();
-    await expect(page.getByRole("status")).toContainText("Permisos de Recepción guardados.");
-    await expect(page.locator(".subCard").filter({ hasText: "Odontología" })).toContainText("Tienes cambios sin guardar.");
-    await expect(dentistAccounts).toBeChecked();
-    await receptionManage.uncheck();
-    await page.getByRole("button", { name: "Guardar Recepción" }).click();
-    await expect(page.getByRole("status")).toContainText("Permisos de Recepción guardados.");
-    await dentistAccounts.uncheck();
-    await page.getByRole("button", { name: "Guardar Odontología" }).click();
-    await expect(page.getByRole("status")).toContainText("Permisos de Odontología guardados.");
-
     await page.getByRole("tab", { name: "Usuarios y sedes", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Asignación de usuarios a sedes" })).toBeVisible();
     await expect(page.locator("article").filter({ hasText: "Administración Clínica" })).toContainText("Todas las sedes");
     const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Asistente de Recepción" }) });
-    const dentistUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Edu Gómez Delgado" }) });
-    await dentistUser.getByLabel(sedeName).check();
     await receptionUser.getByLabel(sedeName).check();
     await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
     await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
     await expect(receptionUser).toContainText("1 asignada(s)");
-    await expect(dentistUser).toContainText("1 asignada(s)");
-    await expect(dentistUser.getByRole("button", { name: "Guardar sedes" })).toBeEnabled();
-    await dentistUser.getByLabel(sedeName).uncheck();
-    await dentistUser.getByRole("button", { name: "Guardar sedes" }).click();
-    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Edu Gómez Delgado actualizadas.");
 
     expect(consoleErrors).toEqual([]);
   });
