@@ -41,7 +41,7 @@ test("F1 permissions: non-admin users receive only their own role matrix", async
   const receptionBody = await receptionResponse.json();
   assert.ok(receptionBody.permissions.length > 0);
   assert.ok(receptionBody.permissions.every((row) => row.role === "RECEPCION"));
-  assert.ok(!JSON.stringify(receptionBody).includes("payroll.read"));
+  assert.equal(receptionBody.permissions.find((row) => row.permission === "payroll.read").enabled, false);
 
   const adminBody = await (await GET(request(admin))).json();
   assert.deepEqual(
