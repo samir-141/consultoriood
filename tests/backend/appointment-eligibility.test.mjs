@@ -14,5 +14,15 @@ test("F2 collections and F3 receivables share the same appointment eligibility p
     const eligible=new Set(result.rows.map(row=>row.status));
     for(const status of ["PENDING","EXPIRED","RESCHEDULED","CANCELLED","NO_SHOW"]){assert.equal(isAppointmentCollectible(status),false);assert.equal(eligible.has(status),false);}
     for(const status of ["CONFIRMED","COMPLETED"]){assert.equal(isAppointmentCollectible(status),true);assert.equal(eligible.has(status),true);}
+    const {planEligibilityPredicate,isPlanCollectible}=await import("../../lib/appointment-eligibility.ts");
+    const planStatuses=["DRAFT","CANCELLED","ACTIVE","COMPLETED"];
+    const plans=await db.query(`SELECT status FROM unnest($1::text[]) AS x(status) WHERE ${planEligibilityPredicate("status")} ORDER BY status`,[planStatuses]);
+    const eligiblePlans=new Set(plans.rows.map(row=>row.status));
+    for(const status of ["DRAFT","CANCELLED"]){assert.equal(isPlanCollectible(status),false);assert.equal(eligiblePlans.has(status),false);}
+    for(const status of ["ACTIVE","COMPLETED"]){assert.equal(isPlanCollectible(status),true);assert.equal(eligiblePlans.has(status),true);}
+    const {readFile}=await import("node:fs/promises");
+    const [collections,summary]=await Promise.all([readFile(new URL("../../lib/collections.ts",import.meta.url),"utf8"),readFile(new URL("../../lib/finance-summary.ts",import.meta.url),"utf8")]);
+    assert.match(collections,/planEligibilityPredicate\("treatment_plans\.status"\)/);
+    assert.match(summary,/planEligibilityPredicate\("t\.status"\)/);
   }finally{await db.close();delete globalThis.dentalDatabase101;delete process.env.DENTAL_DATA_DIR;await rm(directory,{recursive:true,force:true});}
 });
