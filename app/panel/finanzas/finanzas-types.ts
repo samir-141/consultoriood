@@ -3,7 +3,7 @@ import type { FinancePermission } from "@/lib/finance-schema";
 export type RoleName = "ADMIN" | "RECEPCION" | "ODONTOLOGO";
 export type AccountType = "efectivo" | "yape" | "plin" | "banco" | "pos" | "otro";
 export type CategoryType = "INGRESO" | "EGRESO";
-export type FinanzasTab = "sedes" | "cuentas" | "categorias" | "permisos" | "usuarios";
+export type FinanzasTab = "resumen" | "egresos" | "recurrentes" | "caja" | "sedes" | "cuentas" | "categorias" | "permisos" | "usuarios";
 
 export type LocationItem = {
   id: string;
@@ -113,6 +113,10 @@ export const PERMISSION_META: Record<
     label: "Consultar finanzas básicas",
     description: "Ver sedes asignadas, cuentas, categorías y permisos propios.",
   },
+  "finance.dashboard": {
+    label: "Consultar resumen financiero",
+    description: "Ver ingresos, egresos, saldos y series del tablero financiero.",
+  },
   "finance.manage": {
     label: "Gestionar categorías",
     description: "Crear, renombrar y activar o desactivar categorías de ingreso y egreso.",
@@ -120,6 +124,14 @@ export const PERMISSION_META: Record<
   "expense.manage": {
     label: "Gestionar egresos",
     description: "Registrar y administrar egresos operativos cuando el módulo esté activo.",
+  },
+  "expense.approve": {
+    label: "Aprobar egresos",
+    description: "Aprobar egresos sujetos a maker-checker.",
+  },
+  "cash.close": {
+    label: "Gestionar caja",
+    description: "Abrir, cerrar y reabrir cajas de efectivo.",
   },
   "payroll.read": {
     label: "Ver sueldos y planilla",

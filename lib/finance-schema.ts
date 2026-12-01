@@ -19,37 +19,39 @@ export const financeSchema = `
   );
   CREATE TABLE IF NOT EXISTS financial_categories (
     id text PRIMARY KEY, type text NOT NULL CHECK(type IN ('INGRESO','EGRESO')),
-    name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 120), active boolean NOT NULL DEFAULT true,
+    name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 120), active boolean NOT NULL DEFAULT true, sensitive boolean NOT NULL DEFAULT false,
     is_system boolean NOT NULL DEFAULT false, sort_order integer NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), updated_by text
   );
+  ALTER TABLE financial_categories ADD COLUMN IF NOT EXISTS sensitive boolean NOT NULL DEFAULT false;
   CREATE TABLE IF NOT EXISTS role_permissions (
     role text NOT NULL CHECK(role IN ('ADMIN','RECEPCION','ODONTOLOGO')),
-    permission text NOT NULL CHECK(permission IN ('finance.read','finance.manage','expense.manage','payroll.read','commission.read','locations.manage','accounts.manage','payments.collect','payments.review')),
+    permission text NOT NULL CHECK(permission IN ('finance.read','finance.dashboard','finance.manage','expense.manage','expense.approve','payroll.read','commission.read','cash.close','locations.manage','accounts.manage','payments.collect','payments.review')),
     enabled boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now(), updated_by text,
     PRIMARY KEY(role, permission)
   );
   ALTER TABLE role_permissions DROP CONSTRAINT IF EXISTS role_permissions_permission_check;
-  ALTER TABLE role_permissions ADD CONSTRAINT role_permissions_permission_check CHECK(permission IN ('finance.read','finance.manage','expense.manage','payroll.read','commission.read','locations.manage','accounts.manage','payments.collect','payments.review'));
+  ALTER TABLE role_permissions ADD CONSTRAINT role_permissions_permission_check CHECK(permission IN ('finance.read','finance.dashboard','finance.manage','expense.manage','expense.approve','payroll.read','commission.read','cash.close','locations.manage','accounts.manage','payments.collect','payments.review'));
   CREATE TABLE IF NOT EXISTS user_locations (
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     location_id text NOT NULL REFERENCES clinic_locations(id), created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY(user_id, location_id)
   );
   CREATE TABLE IF NOT EXISTS finance_audit_log (
-    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('location','account','category','role_permission','user_locations')),
+    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('location','account','category','role_permission','user_locations','expense','recurring_template','cash_register','finance_setting')),
     entity_id text NOT NULL, action text NOT NULL CHECK(action IN ('created','updated','deactivated')),
     actor_id text NOT NULL, changed_at timestamptz NOT NULL DEFAULT now(), changes jsonb NOT NULL DEFAULT '{}'::jsonb
   );
   CREATE INDEX IF NOT EXISTS finance_audit_entity_idx ON finance_audit_log(entity_type, entity_id, changed_at DESC);
   ALTER TABLE finance_audit_log DROP CONSTRAINT IF EXISTS finance_audit_log_entity_type_check;
   ALTER TABLE finance_audit_log ADD CONSTRAINT finance_audit_log_entity_type_check
-    CHECK(entity_type IN ('location','account','category','role_permission','user_locations'));
+    CHECK(entity_type IN ('location','account','category','role_permission','user_locations','expense','recurring_template','cash_register','finance_setting'));
   CREATE OR REPLACE TRIGGER finance_audit_log_append_only BEFORE UPDATE OR DELETE ON finance_audit_log
     FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE TABLE IF NOT EXISTS finance_migrations(migration_key text PRIMARY KEY, migrated_at timestamptz NOT NULL DEFAULT now());
 `;
 
-export const FINANCE_PERMISSIONS = ["finance.read", "finance.manage", "expense.manage", "payroll.read", "commission.read", "locations.manage", "accounts.manage", "payments.collect", "payments.review"] as const;
+export const FINANCE_PERMISSIONS = ["finance.read", "finance.dashboard", "finance.manage", "expense.manage", "expense.approve", "payroll.read", "commission.read", "cash.close", "locations.manage", "accounts.manage", "payments.collect", "payments.review"] as const;
 export type FinancePermission = (typeof FINANCE_PERMISSIONS)[number];
 const defaults: Record<string, readonly FinancePermission[]> = {
   ADMIN: FINANCE_PERMISSIONS,
@@ -78,6 +80,7 @@ export async function seedFinance(sql: Sql) {
   for (const [id, type, name, order] of categories) {
     await sql.query(`INSERT INTO financial_categories(id,type,name,is_system,sort_order) VALUES($1,$2,$3,true,$4) ON CONFLICT(id) DO NOTHING`, [id, type, name, order]);
   }
+  await sql.query(`UPDATE financial_categories SET sensitive=true WHERE id='egreso-sueldos' AND updated_by IS NULL`);
   for (const [role, permissions] of Object.entries(defaults)) {
     for (const permission of FINANCE_PERMISSIONS) {
       await sql.query(`INSERT INTO role_permissions(role,permission,enabled) VALUES($1,$2,$3) ON CONFLICT(role,permission) DO NOTHING`, [role, permission, permissions.includes(permission)]);

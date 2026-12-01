@@ -8,6 +8,7 @@ import { CuentasSection } from "./CuentasSection";
 import { PermisosSection } from "./PermisosSection";
 import { SedesSection } from "./SedesSection";
 import { UsuariosSedesSection } from "./UsuariosSedesSection";
+import FinanceOperationsSection from "./FinanceOperationsSection";
 import { apiJson, errorMessage } from "./finanzas-api";
 import type {
   AccountItem,
@@ -50,8 +51,16 @@ export default function FinanzasPanel({
   const canManageLocations = isAdmin || myPermissions.includes("locations.manage");
   const canManageAccounts = isAdmin || myPermissions.includes("accounts.manage");
   const canManageCategories = isAdmin || myPermissions.includes("finance.manage");
+  const canReadDashboard = isAdmin || myPermissions.some((permission) => String(permission) === "finance.dashboard");
+  const canReadOperations = isAdmin || myPermissions.includes("finance.read");
 
   const availableTabs: { id: FinanzasTab; label: string }[] = [
+    ...(canReadDashboard ? [{ id: "resumen" as const, label: "Resumen" }] : []),
+    ...(canReadOperations ? [
+      { id: "egresos" as const, label: "Egresos" },
+      { id: "recurrentes" as const, label: "Recurrentes" },
+      { id: "caja" as const, label: "Caja" },
+    ] : []),
     ...(canManageLocations || canManageAccounts ? [{ id: "sedes" as const, label: "Sedes" }] : []),
     ...(canManageAccounts ? [{ id: "cuentas" as const, label: "Cuentas y cajas" }] : []),
     ...(canManageCategories ? [{ id: "categorias" as const, label: "Categorías" }] : []),
@@ -205,6 +214,15 @@ export default function FinanzasPanel({
         role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}
       >
+        {["resumen", "egresos", "recurrentes", "caja"].includes(activeTab) && (
+          <FinanceOperationsSection
+            tab={activeTab as "resumen" | "egresos" | "recurrentes" | "caja"}
+            locations={locations}
+            accounts={accounts}
+            categories={categories}
+            permissions={myPermissions}
+          />
+        )}
         {activeTab === "sedes" && (
           <SedesSection
             locations={locations}

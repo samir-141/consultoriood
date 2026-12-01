@@ -49,7 +49,8 @@ function canViewDestination(
   if (!destination.roles.includes(role)) return false;
   if (!destination.requiresFinanceConfig) return true;
   if (role === "ADMIN") return true;
-  return financeManagePermissions.some((permission) => permissions.includes(permission));
+  return permissions.includes("finance.dashboard") || permissions.includes("finance.read") ||
+    financeManagePermissions.some((permission) => permissions.includes(permission));
 }
 
 export function StaffShell({
