@@ -82,6 +82,8 @@ test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asigna
   const locationRoute=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
   assert.equal((await locationRoute.PATCH(req("PATCH","/api/panel/finanzas/sedes/sede-b",receptionist,{name:"Intrusa"}),{params:Promise.resolve({id:"sede-b"})})).status,403);
   assert.equal((await locationRoute.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-b",receptionist),{params:Promise.resolve({id:"sede-b"})})).status,403);
+  assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/no-existe",admin),{params:Promise.resolve({id:"no-existe"})})).status,404);
+  assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/cuenta-b",receptionist),{params:Promise.resolve({id:"cuenta-b"})})).status,403);
   assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK"}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
 });
 
