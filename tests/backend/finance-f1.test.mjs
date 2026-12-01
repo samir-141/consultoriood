@@ -47,6 +47,8 @@ test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN"
   const { POST: createAccount } = await import("../../app/api/panel/finanzas/cuentas/route.ts");
   assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Caja", type: "bitcoin", detail: "1234" }))).status, 400);
   assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Cuenta", type: "banco", detail: "1234567890123456" }))).status, 400);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Cuenta", type: "banco", detail: "191-12345678-0-12" }))).status, 400);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Cuenta", type: "banco", detail: "4557 8801 2345 6789" }))).status, 400);
   assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Caja", type: "efectivo", detail: "****1234" }))).status, 201);
   const { POST: createCategory } = await import("../../app/api/panel/finanzas/categorias/route.ts");
   assert.equal((await createCategory(req("POST", "/api/panel/finanzas/categorias", admin, { type: "OTRO", name: "Mala" }))).status, 400);
