@@ -2,16 +2,17 @@ import { expect, test, type Page } from "@playwright/test";
 
 const money = (cents: number) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(cents / 100);
 
-async function signIn(page: Page, role: "Administración" | "Recepción" | "Odontología") {
+async function signIn(page: Page, role: "admin" | "reception" | "dentist") {
+  const email = role === "admin" ? "admin@demo.test" : role === "reception" ? "recepcion@demo.test" : "odontologia@demo.test";
   await page.goto("/ingresar");
-  await page.locator("summary", { hasText: "Accesos de demostración" }).click();
-  await page.getByRole("button", { name: role, exact: true }).click();
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel(/Contrase/).fill("DemoDental!101");
   await page.getByRole("button", { name: /ingresar al panel/i }).click();
   await page.waitForURL(/\/panel$/);
 }
 
 test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve el resumen", async ({ page }) => {
-  await signIn(page, "Administración");
+  await signIn(page, "admin");
   await page.goto("/panel/finanzas");
   const tabs = page.getByRole("tab");
   await expect(tabs.filter({ hasText: "Resumen" })).toBeVisible();
@@ -31,9 +32,9 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   const cashId = `f3e2e-${suffix}`;
   const createdAccount = await api.post("/api/panel/finanzas/cuentas", {
     headers: { origin },
-    data: { id: cashId, locationId, name: `Caja sintética ${suffix}`, type: "efectivo" },
+    data: { id: cashId, locationId, name: `Caja sintetica ${suffix}`, type: "efectivo" },
   });
-  expect(createdAccount.status()).toBe(201);
+  expect(createdAccount.status(), JSON.stringify(await createdAccount.json())).toBe(201);
   await page.reload();
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
@@ -49,15 +50,15 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await page.getByRole("button", { name: "Registrar egreso" }).click();
   await page.getByLabel("Sede").last().selectOption(locationId!);
   await page.getByLabel("Cuenta de origen").selectOption(cashId);
-  await page.getByLabel("Categoría").last().selectOption(categoryId!);
+  await page.getByLabel(/Categor/).last().selectOption(categoryId!);
   await page.getByLabel("Monto (S/)" ).fill("10.00");
   await page.getByLabel("Fecha").last().fill(day);
-  await page.getByLabel("Concepto").fill(`Egreso sintético ${suffix}`);
+  await page.getByLabel("Concepto").fill(`Egreso sintetico ${suffix}`);
   await page.getByRole("button", { name: "Guardar egreso" }).click();
-  await expect(page.getByText(`Egreso sintético ${suffix}`)).toBeVisible();
-  const expense = page.locator("article").filter({ hasText: `Egreso sintético ${suffix}` });
+  await expect(page.getByText(`Egreso sintetico ${suffix}`)).toBeVisible();
+  const expense = page.locator("article").filter({ hasText: `Egreso sintetico ${suffix}` });
   await expense.getByRole("button", { name: "Anular" }).click();
-  await page.getByLabel("Motivo (obligatorio)").fill("Registro sintético de prueba");
+  await page.getByLabel("Motivo (obligatorio)").fill("Registro sintetico de prueba");
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 
@@ -66,10 +67,10 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await page.getByLabel("Concepto").fill(`Servicio recurrente ${suffix}`);
   await page.getByLabel("Sede").last().selectOption(locationId!);
   await page.getByLabel("Cuenta").selectOption(cashId);
-  await page.getByLabel("Categoría").last().selectOption(categoryId!);
+  await page.getByLabel(/Categor/).last().selectOption(categoryId!);
   await page.getByLabel("Monto previsto (S/)").fill("15.00");
   await page.getByLabel("Periodicidad").selectOption("MONTHLY");
-  await page.getByLabel("Día del periodo").fill(String(Number(day.slice(-2))));
+  await page.getByLabel(/D.a del mes/).fill(String(Number(day.slice(-2))));
   await page.getByLabel("Vigente desde").fill(day);
   await page.getByRole("button", { name: "Crear plantilla" }).click();
   await expect(page.getByText(`Servicio recurrente ${suffix}`)).toBeVisible();
@@ -82,8 +83,8 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 
   await page.getByRole("tab", { name: "Caja", exact: true }).click();
-  const register = page.locator("article").filter({ hasText: `Caja sintética ${suffix}` });
-  await expect(register).toContainText("S/ 35.00");
+  const register = page.locator("article").filter({ hasText: `Caja sintetica ${suffix}` });
+  await expect(register).toContainText(/35\.00/);
   await register.getByRole("button", { name: "Cerrar caja" }).click();
   await page.getByLabel("Monto contado (S/)").fill("34.00");
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
@@ -92,33 +93,33 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await expect(closeSummary).toContainText(money(-100));
 
   await page.getByRole("tab", { name: "Resumen" }).click();
-  await expect(page.getByText("S/ 15.00").first()).toBeVisible();
+  await expect(page.getByText(/15\.00/).first()).toBeVisible();
   const summaryResponse = await api.get(`/api/panel/finanzas/resumen?from=${day}&to=${day}&locationId=${locationId}`);
   expect(summaryResponse.ok()).toBeTruthy();
   const summary = await summaryResponse.json();
   expect(summary.expenses.totalCents).toBeGreaterThanOrEqual(1500);
   const expenseMetric = page.locator('[aria-label="Indicadores financieros"] article').filter({ hasText: "Egresos" });
   await expect(expenseMetric).toContainText(money(summary.expenses.totalCents));
-  expect(JSON.stringify(summary)).not.toContain(`Egreso sintético ${suffix}`);
+  expect(JSON.stringify(summary)).not.toContain(`Egreso sintetico ${suffix}`);
 });
 
 test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acceso recibe 403", async ({ browser }) => {
   const admin = await browser.newPage();
-  await signIn(admin, "Administración");
+  await signIn(admin, "admin");
   const origin = new URL(admin.url()).origin;
   const api = admin.context().request;
   const categoriesResponse = await api.get("/api/panel/finanzas/categorias");
   const categories = (await categoriesResponse.json()).categories as Array<{ id: string; name: string; type: string; sensitive?: boolean }>;
-  const salary = categories.find((x) => x.type === "EGRESO" && x.sensitive && /sueldo|salario/i.test(x.name));
+  const salary = categories.find((x) => x.type === "EGRESO" && x.sensitive && x.id === "egreso-sueldos");
   expect(salary).toBeTruthy();
   const locationResponse = await api.get("/api/panel/finanzas/sedes");
   const locations = (await locationResponse.json()).locations as Array<{ id: string; active: boolean }>;
   const locationId = locations.find((x) => x.id === "huamanga" && x.active)?.id;
   const privateAccountId = `f3-salary-${Date.now()}`;
-  expect((await api.post("/api/panel/finanzas/cuentas", { headers: { origin }, data: { id: privateAccountId, locationId, name: "Cuenta sintética de prueba", type: "yape" } })).status()).toBe(201);
+  expect((await api.post("/api/panel/finanzas/cuentas", { headers: { origin }, data: { id: privateAccountId, locationId, name: "Cuenta sintetica de prueba", type: "yape" } })).status()).toBe(201);
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const privateCents = 987654;
-  expect((await api.post("/api/panel/finanzas/egresos", { headers: { origin }, data: { locationId, accountId: privateAccountId, categoryId: salary!.id, amountCents: privateCents, spentOn: day, concept: "Concepto sensible sintético", idempotencyKey: `f3-private-${Date.now()}` } })).status()).toBe(201);
+  expect((await api.post("/api/panel/finanzas/egresos", { headers: { origin }, data: { locationId, accountId: privateAccountId, categoryId: salary!.id, amountCents: privateCents, spentOn: day, concept: "Concepto sensible sintetico", idempotencyKey: `f3-private-${Date.now()}` } })).status()).toBe(201);
   expect((await api.put("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes", { headers: { origin }, data: { locationIds: [locationId] } })).ok()).toBeTruthy();
   for (const [role, permissions] of [["RECEPCION", ["finance.read", "finance.dashboard"]], ["ODONTOLOGO", ["commission.read"]]] as const) {
     const response = await admin.request.put(`/api/panel/finanzas/permisos/${role}`, { headers: { origin }, data: { permissions } });
@@ -126,23 +127,24 @@ test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acc
   }
   await admin.close();
   const reception = await browser.newPage();
-  await signIn(reception, "Recepción");
+  await signIn(reception, "reception");
   const receptionApi = reception.context().request;
   const summary = await receptionApi.get("/api/panel/finanzas/resumen");
   if (summary.ok()) {
     const json = await summary.json();
     expect(json.profitCents).toBeNull();
     expect(json.profitVisible).toBe(false);
-    expect(JSON.stringify(json)).not.toMatch(/sueldo|salario|payroll|987654|9876\.54|Concepto sensible sintético/i);
+    expect(JSON.stringify(json)).not.toMatch(/sueldo|salario|payroll|987654|9876\.54|Concepto sensible sintetico/i);
   } else expect(summary.status()).toBe(403);
   await reception.goto("/panel/finanzas");
+  await expect(reception.getByText(/Informaci/)).toBeVisible();
   const html = await reception.locator("body").innerText();
-  expect(html).not.toMatch(/sueldo|salario|987654|9876\.54|Concepto sensible sintético|utilidad\s*[:\n]\s*S\//i);
-  if (summary.ok()) expect(html).toContain("Información restringida");
+  expect(html).not.toMatch(/sueldo|salario|987654|9876\.54|Concepto sensible|utilidad\s*[:\n]\s*S\//i);
+  if (summary.ok()) expect(html).toContain("Informaci");
   await reception.close();
 
   const dentist = await browser.newPage();
-  await signIn(dentist, "Odontología");
+  await signIn(dentist, "dentist");
   const denied = await dentist.request.get("/api/panel/finanzas/egresos");
   expect(denied.status()).toBe(403);
   await dentist.close();

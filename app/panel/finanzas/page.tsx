@@ -72,6 +72,7 @@ export default async function FinanzasPage() {
         ).rows.map((row) => row.permission);
 
   const canAccess = user.role === "ADMIN" || myPermissions.includes("finance.read") ||
+    myPermissions.some((permission) => String(permission) === "finance.dashboard") ||
     MANAGE_PERMISSIONS.some((perm) => myPermissions.includes(perm));
   if (!canAccess) {
     redirect("/panel");

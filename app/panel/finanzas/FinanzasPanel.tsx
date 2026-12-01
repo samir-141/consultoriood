@@ -51,10 +51,12 @@ export default function FinanzasPanel({
   const canManageLocations = isAdmin || myPermissions.includes("locations.manage");
   const canManageAccounts = isAdmin || myPermissions.includes("accounts.manage");
   const canManageCategories = isAdmin || myPermissions.includes("finance.manage");
+  const canReadDashboard = isAdmin || myPermissions.some((permission) => String(permission) === "finance.dashboard");
+  const canReadOperations = isAdmin || myPermissions.includes("finance.read");
 
   const availableTabs: { id: FinanzasTab; label: string }[] = [
-    ...(isAdmin || myPermissions.includes("finance.read") ? [
-      { id: "resumen" as const, label: "Resumen" },
+    ...(canReadDashboard ? [{ id: "resumen" as const, label: "Resumen" }] : []),
+    ...(canReadOperations ? [
       { id: "egresos" as const, label: "Egresos" },
       { id: "recurrentes" as const, label: "Recurrentes" },
       { id: "caja" as const, label: "Caja" },
