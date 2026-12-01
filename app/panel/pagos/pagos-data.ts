@@ -2,6 +2,7 @@ export type Patient = {
   id: string;
   name: string;
   phone?: string;
+  dni?: string | null;
   email?: string;
   birthDate?: string;
 };
@@ -12,6 +13,10 @@ export type Payment = {
   patientName?: string;
   appointmentId?: string;
   planId?: string;
+  conceptType?: "APPOINTMENT" | "PLAN" | "OTHER";
+  conceptLabel?: string;
+  locationId?: string | null;
+  accountId?: string | null;
   amountCents: number;
   method: string;
   reference?: string;
@@ -19,6 +24,9 @@ export type Payment = {
   proofName?: string;
   createdAt?: string;
   reason?: string;
+  enteredBy?: string;
+  reviewedAt?: string | null;
+  reviewerName?: string | null;
 };
 
 export type Balance = {

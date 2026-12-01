@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import { professionals } from "@/config/site";
 import type { FinancePermission } from "@/lib/finance-schema";
@@ -15,6 +15,12 @@ const financeManagePermissions: readonly FinancePermission[] = [
   "accounts.manage",
   "finance.manage",
 ];
+
+const FinancePermissionsContext = createContext<readonly FinancePermission[]>([]);
+
+export function useFinancePermissions() {
+  return useContext(FinancePermissionsContext);
+}
 
 type Destination = {
   href: string;
@@ -85,6 +91,7 @@ export function StaffShell({
 
   return (
     <StaffContext.Provider value={staff}>
+    <FinancePermissionsContext.Provider value={initialPermissions}>
       <div className={styles.workspace}>
         <a className={styles.skip} href="#contenido">Saltar al contenido</a>
         <header className={styles.bar}>
@@ -131,6 +138,7 @@ export function StaffShell({
           )}
         </main>
       </div>
+    </FinancePermissionsContext.Provider>
     </StaffContext.Provider>
   );
 }
