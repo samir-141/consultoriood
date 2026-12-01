@@ -1,5 +1,17 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+let originalReceptionPermissions: string[] | null = null;
+let originalReceptionLocations: string[] | null = null;
+test.afterAll(async ({ browser }) => {
+  if (originalReceptionPermissions === null || originalReceptionLocations === null) return;
+  const page = await browser.newPage();
+  await signIn(page, "admin");
+  const origin = new URL(page.url()).origin;
+  await page.request.put("/api/panel/finanzas/permisos/RECEPCION", { headers: { origin }, data: { permissions: originalReceptionPermissions } });
+  await page.request.put("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes", { headers: { origin }, data: { locationIds: originalReceptionLocations } });
+  await page.close();
+});
+
 const money = (cents: number) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(cents / 100);
 async function expectVisibleBox(locator: Locator, minWidth = 80, minHeight = 32) {
   const box = await locator.boundingBox();
@@ -127,6 +139,10 @@ test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acc
   await signIn(admin, "admin");
   const origin = new URL(admin.url()).origin;
   const api = admin.context().request;
+  const savedPerms = await (await api.get("/api/panel/finanzas/permisos")).json();
+  originalReceptionPermissions = savedPerms.permissions.filter((x: { role: string; enabled: boolean }) => x.role === "RECEPCION" && x.enabled).map((x: { permission: string }) => x.permission);
+  const savedUsers = await (await api.get("/api/panel/finanzas/permisos/usuarios")).json();
+  originalReceptionLocations = savedUsers.users.find((x: { id: string }) => x.id === "demo-frontdesk")?.locationIds ?? [];
   const categoriesResponse = await api.get("/api/panel/finanzas/categorias");
   const categories = (await categoriesResponse.json()).categories as Array<{ id: string; name: string; type: string; sensitive?: boolean }>;
   const salary = categories.find((x) => x.type === "EGRESO" && x.sensitive && x.id === "egreso-sueldos");
