@@ -171,6 +171,10 @@ async function reviewPayment(
   if (payment.status !== (action === "refund" ? "CONFIRMED" : "PENDING")) {
     throw new HttpError(409, "El estado del pago no admite esta operación.");
   }
+  if(action==="refund"){
+    const inbound=await tx.query(`SELECT 1 FROM financial_movements WHERE source_type='MANUAL_PAYMENT' AND source_id=$1 AND event_key='confirm' AND direction='IN'`,[id]);
+    if(!inbound.rows.length)throw new HttpError(409,"No existe el asiento de entrada que corresponde a este reembolso.");
+  }
   if (action === "approve") await checkPaymentLimit(tx, payment);
   await tx.query("UPDATE manual_payments SET status = $2, reason = $3 WHERE id = $1", [id, destination, reason]);
   await addPaymentEvent(tx, id, user, destination, reason);

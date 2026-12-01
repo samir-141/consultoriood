@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Sql } from "./db";
 
 // F2a adds a parallel collection ledger. Legacy manual_payments constraints and history stay intact.
@@ -96,5 +97,24 @@ export async function seedCollectionFinance(sql: Sql) {
   for (const [id,name,kind,referenceRequired,proofRequired,sortOrder] of methods) {
     await sql.query(`INSERT INTO payment_methods(id,name,kind,reference_required,proof_required,sort_order)
       VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`,[id,name,kind,referenceRequired,proofRequired,sortOrder]);
+  }
+}
+
+export async function seedLegacyConfirmedMovements(sql:Sql) {
+  const {rows}=await sql.query<{id:string;amountCents:number;enteredBy:string;status:string}>(`SELECT id,amount_cents AS "amountCents",entered_by AS "enteredBy",status FROM manual_payments WHERE status IN ('CONFIRMED','REFUNDED') ORDER BY id`);
+  for(const payment of rows){
+    const inboundKey=`manual_payment:${payment.id}:confirm`;
+    const inbound=await sql.query<{id:string}>(`INSERT INTO financial_movements(id,direction,amount_cents,location_id,account_id,source_type,source_id,event_key,status,actor_id,idempotency_key,memo)
+      VALUES($1,'IN',$2,NULL,NULL,'MANUAL_PAYMENT',$3,'confirm','CONFIRMED',$4,$5,'Cobro histórico sin sede/cuenta asignada') ON CONFLICT(idempotency_key) DO NOTHING RETURNING id`,[randomUUID(),payment.amountCents,payment.id,payment.enteredBy,inboundKey]);
+    const inboundId=inbound.rows[0]?.id??(await sql.query<{id:string}>(`SELECT id FROM financial_movements WHERE idempotency_key=$1`,[inboundKey])).rows[0].id;
+    await sql.query(`INSERT INTO finance_movement_links(source_type,source_id,event_key,movement_id) VALUES('MANUAL_PAYMENT',$1,'confirm',$2) ON CONFLICT DO NOTHING`,[payment.id,inboundId]);
+    if(payment.status==="REFUNDED"){
+      const event=await sql.query<{actorId:string;reason:string}>(`SELECT actor_id AS "actorId",reason FROM manual_payment_events WHERE payment_id=$1 AND status='REFUNDED'`,[payment.id]);
+      const actor=event.rows[0]?.actorId??payment.enteredBy,refundKey=`manual_payment:${payment.id}:refund`;
+      const outbound=await sql.query<{id:string}>(`INSERT INTO financial_movements(id,direction,amount_cents,location_id,account_id,source_type,source_id,event_key,status,actor_id,idempotency_key,memo)
+        VALUES($1,'OUT',$2,NULL,NULL,'MANUAL_PAYMENT',$3,'refund','CONFIRMED',$4,$5,$6) ON CONFLICT(idempotency_key) DO NOTHING RETURNING id`,[randomUUID(),payment.amountCents,payment.id,actor,refundKey,`Reembolso histórico: ${event.rows[0]?.reason??""}`]);
+      const outboundId=outbound.rows[0]?.id??(await sql.query<{id:string}>(`SELECT id FROM financial_movements WHERE idempotency_key=$1`,[refundKey])).rows[0].id;
+      await sql.query(`INSERT INTO finance_movement_links(source_type,source_id,event_key,movement_id) VALUES('MANUAL_PAYMENT',$1,'refund',$2) ON CONFLICT DO NOTHING`,[payment.id,outboundId]);
+    }
   }
 }

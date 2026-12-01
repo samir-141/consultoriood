@@ -77,3 +77,15 @@ test("payment reads require front desk role, filter balances by assigned locatio
   const frontdesk=await GET(req("GET","/api/panel/pagos",reception)),frontBody=await frontdesk.json();assert.equal(frontBody.payments.some(p=>p.id==="unassigned-proof"),false);assert.equal(frontBody.balances.some(b=>b.id==="cita-demo-1"),false);
   const adminBody=await (await GET(req("GET","/api/panel/pagos",admin))).json();assert.equal(adminBody.payments.some(p=>p.id==="unassigned-proof"),true);assert.equal(adminBody.balances.some(b=>b.id==="cita-demo-1"),true);
 });
+
+test("legacy confirmed payments get one unassigned inbound movement after two idempotent startups and refunds compensate it",async t=>{
+  const db=await setup(t),admin=await cookie("admin@demo.test");
+  await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key,status) VALUES('legacy-confirmed','paciente-demo-1','demo-admin',2500,'YAPE','legacy-confirmed-ref','legacy-confirmed-ref','CONFIRMED')`);
+  const {seedLegacyConfirmedMovements}=await import("../../lib/collection-schema.ts");
+  await seedLegacyConfirmedMovements(db);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE source_type='MANUAL_PAYMENT' AND source_id='legacy-confirmed' AND event_key='confirm'`)).rows[0].n,1);
+  await seedLegacyConfirmedMovements(db);assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE source_type='MANUAL_PAYMENT' AND source_id='legacy-confirmed'`)).rows[0].n,1);
+  const row=(await db.query(`SELECT direction,location_id,account_id,idempotency_key FROM financial_movements WHERE source_id='legacy-confirmed'`)).rows[0];assert.deepEqual([row.direction,row.location_id,row.account_id,row.idempotency_key],["IN",null,null,"manual_payment:legacy-confirmed:confirm"]);
+  const {POST}=await import("../../app/api/panel/pagos/route.ts");assert.equal((await POST(req("POST","/api/panel/pagos",admin,{action:"refund",id:"legacy-confirmed",reason:"Reembolso"}))).status,200);
+  const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements WHERE source_id='legacy-confirmed' ORDER BY direction`);assert.deepEqual(movements.rows.map(r=>[r.direction,r.amount_cents]),[["IN",2500],["OUT",2500]]);
+});
