@@ -419,14 +419,16 @@ export function CuentasSection({
             </div>
           </div>
 
-          <label className={styles.checkLabel}>
-            <input
-              type="checkbox"
-              checked={form.active}
-              onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))}
-            />
-            Cuenta activa
-          </label>
+          {creating && (
+            <label className={styles.checkLabel}>
+              <input
+                type="checkbox"
+                checked={form.active}
+                onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))}
+              />
+              Cuenta activa
+            </label>
+          )}
 
           {formError && <p className={styles.error} role="alert">{formError}</p>}
 

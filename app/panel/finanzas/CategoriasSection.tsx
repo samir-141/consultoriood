@@ -286,14 +286,16 @@ export function CategoriasSection({
                 onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}
               />
             </label>
-            <label className={styles.checkLabel}>
-              <input
-                type="checkbox"
-                checked={form.active}
-                onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))}
-              />
-              Categoría activa
-            </label>
+            {creating && (
+              <label className={styles.checkLabel}>
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))}
+                />
+                Categoría activa
+              </label>
+            )}
           </div>
 
           {formError && <p className={styles.error} role="alert">{formError}</p>}

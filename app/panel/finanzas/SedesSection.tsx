@@ -395,14 +395,16 @@ export function SedesSection({
             </label>
           </div>
 
-          <label className={styles.checkLabel}>
-            <input
-              type="checkbox"
-              checked={form.active}
-              onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))}
-            />
-            Sede activa
-          </label>
+          {creating && (
+            <label className={styles.checkLabel}>
+              <input
+                type="checkbox"
+                checked={form.active}
+                onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))}
+              />
+              Sede activa
+            </label>
+          )}
 
           {editingId && (
             <p className={styles.helperText} style={{ margin: 0 }}>
