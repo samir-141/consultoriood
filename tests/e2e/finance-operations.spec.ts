@@ -91,6 +91,12 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
   const closeSummary = page.getByRole("status").filter({ hasText: "Cierre registrado" });
   await expect(closeSummary).toContainText(money(-100));
+  await register.getByRole("button", { name: "Reabrir con motivo" }).click();
+  await page.getByLabel(/Motivo/).fill("Revisión autorizada de cierre");
+  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+  const repeatedReopen = await api.post("/api/panel/finanzas/caja", { headers: { origin }, data: { action: "reopen", locationId, accountId: cashId, businessDay: day, reason: "Intento repetido" } });
+  expect(repeatedReopen.status()).toBe(409);
 
   await page.getByRole("tab", { name: "Resumen" }).click();
   await expect(page.getByText(/15\.00/).first()).toBeVisible();

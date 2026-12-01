@@ -121,7 +121,7 @@ export const expenseSchema = `
       RAISE EXCEPTION 'Cash register facts are immutable' USING ERRCODE='23514';
     END IF;
     IF NOT ((OLD.status='OPEN' AND NEW.status='CLOSED' AND NEW.opened_by=OLD.opened_by) OR
-      (OLD.status='CLOSED' AND NEW.status='OPEN' AND NEW.opened_by IS DISTINCT FROM OLD.opened_by AND EXISTS(SELECT 1 FROM cash_register_events e WHERE e.register_id=OLD.id AND e.action='REOPENED'))) THEN
+      (OLD.status='CLOSED' AND NEW.status='OPEN' AND EXISTS(SELECT 1 FROM cash_register_events e WHERE e.register_id=OLD.id AND e.action='REOPENED'))) THEN
       RAISE EXCEPTION 'Invalid cash register transition' USING ERRCODE='23514';
     END IF;
     RETURN NEW;
