@@ -27,7 +27,7 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   const referenceIndex=await db.query(`SELECT pg_get_indexdef(indexrelid) AS definition FROM pg_index WHERE indexrelid='collection_payments_method_reference_idx'::regclass`);assert.match(referenceIndex.rows[0].definition,/status <> 'REJECTED'/);
   const checks=await db.query(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid='manual_payments'::regclass AND contype='c'`);assert.ok(checks.rows.some(r=>r.def.includes("YAPE")));
   await account(db);const {setUserLocations}=await import("../../lib/finance-store.ts");await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");const {POST}=await import("../../app/api/panel/cobros/route.ts");
-  const created=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(created.status,201);const payment=(await created.json()).payment;
+  const created=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(created.status,201);const payment=(await created.json()).payment;assert.match(payment.conceptLabel,/Evaluación dental · \d{2}\/\d{2}\/\d{4}/);
   const legacyPost=(await import("../../app/api/panel/pagos/route.ts")).POST;assert.equal((await legacyPost(req("POST","/api/panel/pagos",reception,{action:"register"}))).status,409);
   await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);await db.query(`UPDATE payment_methods SET active=false WHERE id='efectivo'`);
   const retry=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(retry.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM collection_payments`)).rows[0].n,1);

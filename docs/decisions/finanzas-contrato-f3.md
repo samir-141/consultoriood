@@ -33,15 +33,15 @@ Todas las rutas de escritura requieren Origin del mismo origen y responden no-ca
 ## Decisiones abiertas
 
 - Definir imputaciÃ³n de saldos de cita/plan a sede para filtros y cierre por sede; recomendaciÃ³n, agregar `location_id` al cargo antes de restringir esos pendientes.
-- La ocurrencia anual usa `day` como ordinal de dÃ­a del aÃ±o (1â€“366); validar con negocio si se prefiere mes y dÃ­a explÃ­citos.
+- Las recurrencias anuales usan `month` y `day`; el 29 de febrero se ajusta al 28 de febrero en aÃ±os no bisiestos.
 
-## Correcciones de auditoría F3 (contrato vigente)
+## F3 audit corrections (current contract)
 
-`GET /api/panel/finanzas/resumen` requiere `finance.dashboard` (se siembra solo para ADMIN); `finance.read` no concede acceso al tablero ni series. El payload agrega `income.grossCents` y `income.refundsCents`; `income.totalCents` y sus agrupaciones son netos. Agrega `pendingTotalsScope` (`GLOBAL` o `RESTRICTED_BY_LOCATION`): sin sede propia en citas/planes, `pendingReceivablesCents` y `pendingReviewCount` son `null` al filtrar sede o con alcance parcial. `balancesByAccount[].balanceCents` es `null` y `balanceRestricted:true` si hay movimiento salarial oculto; en otro caso `balanceRestricted:false`. Utilidad sigue `null` y se omiten los datos sensibles sin `payroll.read`.
+`GET /api/panel/finanzas/resumen` requiere `finance.dashboard` (se siembra solo para ADMIN); `finance.read` no concede acceso al tablero ni series. El payload agrega `income.grossCents` y `income.refundsCents`; `income.totalCents` y sus agrupaciones son netos. Agrega `pendingTotalsScope` (`GLOBAL` o `RESTRICTED_BY_LOCATION`): sin sede propia en citas/planes, `pendingReceivablesCents` y `pendingReviewCount` son `null` al filtrar sede o con alcance parcial. Sin `payroll.read`, todos los saldos se marcan `balanceRestricted:true` uniformemente y `balanceCents:null`, sin indicar cuentas con movimientos sensibles. Utilidad sigue `null` y se omiten los datos sensibles sin `payroll.read`.
 
-La sensibilidad de categorías solo puede cambiarla ADMIN o `payroll.read` y la auditoría registra `{sensitive:{before,after}}`. Accesos por id a egresos/comprobantes, reintento idempotente, plantillas y ocurrencias sensibles responden 404 sin `payroll.read`. Anular asienta la compensación en fecha Lima actual y exige caja abierta para efectivo; el mensaje de conflicto de cierre es genérico. ADMIN está exento de maker-checker.
+Category sensitivity can be changed only by ADMIN or payroll.read, and audit records before and after values. ID access to sensitive expenses, proofs, templates and occurrences returns 404 without payroll.read. Voiding records its compensating entry on the current Lima date and requires an open cash register for cash. ADMIN is exempt from maker-checker.
 
-Plantillas anuales usan `month` y `day`; el 29-feb ajusta al 28-feb en años no bisiestos. Materialización comienza como máximo 12 meses antes de hoy, continúa sin tope de 48 meses hacia delante hasta `through` y rechaza fechas futuras; las cuotas antiguas no generadas se omiten porque no existe monto histórico. `GET /recurrentes` tiene máximo explícito de 200 filas. La semilla sensible se controla por versión en `finance_migrations`, no por `updated_by`. Triggers protegen montos y claves de caja/ocurrencias; las transiciones requieren evento append-only. Citas/planes mantienen alcance global solo para ADMIN o alcance total; el modelo carece de sede histórica. Productos/lotes F4 y comisiones F5 entran por movimientos, categorías y conceptos abiertos, sin cambiar el wrapper.
+Annual templates use explicit month and day; February 29 adjusts to February 28 in non-leap years. Materialization never creates occurrences before template creation or validFrom, because the current amount is not a historical amount. GET /recurrentes returns at most 200 templates with hasMore and total. Cash close requires payroll.read; users without it receive the same 403 response for every close request, regardless of sensitive movement activity. Reopening preserves opened_at and opened_by; its append-only event records the new actor and reason.
 The threshold update writes an append-only `finance_audit_log` record in the same transaction with `{before,after}` cents; changing this setting remains ADMIN-only.
 
 ### Contrato para la pantalla F3b
@@ -62,7 +62,7 @@ Extracto del resumen para una cuenta con movimiento salarial oculto y alcance li
 }
 ```
 
-El permiso `finance.dashboard` habilita resumen y series. Con alcance global, los totales pendientes estan informados y `pendingTotalsScope` es `GLOBAL`; las cuentas sin movimientos sensibles llevan `balanceRestricted:false` y un entero en `balanceCents`.
+El permiso `finance.dashboard` habilita resumen y series. Con alcance global, los totales pendientes estan informados y `pendingTotalsScope` es `GLOBAL`; para quienes tienen `payroll.read`, `balanceRestricted:false` y `balanceCents` contiene el saldo completo.
 
 ## Aclaraciones de la revision final
 
