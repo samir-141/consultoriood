@@ -25,6 +25,8 @@ export type Payment = {
   createdAt?: string;
   reason?: string;
   enteredBy?: string;
+  reviewedAt?: string | null;
+  reviewerName?: string | null;
 };
 
 export type Balance = {

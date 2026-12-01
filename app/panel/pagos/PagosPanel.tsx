@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { parseSoles } from "@/lib/clinical-money";
 import { useStaff } from "../agenda/staff";
 import { useFinancePermissions } from "../panel-shell";
@@ -17,6 +17,28 @@ type Collection = Payment & { conceptType: "APPOINTMENT" | "PLAN" | "OTHER"; con
 type Legacy = { id: string; patientId: string; patientName: string; amountCents: number; method: string; reference: string; status: string; createdAt: string; locationId: string | null; accountId: string | null };
 type Draft = { amount: string; methodId: string; reference: string; conceptType: "APPOINTMENT" | "PLAN" | "OTHER"; targetId: string; conceptLabel: string; locationId: string; accountId: string; proof: File | null };
 type PendingAction = { payment: Payment; action: "approve" | "reject" | "refund" } | null;
+
+function ConfirmationDialog({ title, children, onClose, error }: Readonly<{ title:string;children:ReactNode;onClose:()=>void;error:string }>) {
+  const dialogRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const previous=document.activeElement as HTMLElement|null;
+    const root=dialogRef.current;
+    const focusable=()=>Array.from(root?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])')??[]);
+    focusable()[0]?.focus();
+    function onKeyDown(event:KeyboardEvent){
+      if(event.key==="Escape"){event.preventDefault();onClose();return;}
+      if(event.key==="Tab"){
+        const items=focusable();if(!items.length){event.preventDefault();return;}
+        const first=items[0],last=items[items.length-1];
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+      }
+    }
+    document.addEventListener("keydown",onKeyDown);
+    return ()=>{document.removeEventListener("keydown",onKeyDown);previous?.focus();};
+  },[onClose]);
+  return <div className={styles.previewBackdrop}><section ref={dialogRef} className={styles.confirmDialog} role="alertdialog" aria-modal="true" aria-labelledby="confirmacion-titulo" tabIndex={-1}><h2 id="confirmacion-titulo">{title}</h2>{error?<p className={styles.error} role="alert">{error}</p>:null}{children}</section></div>;
+}
 
 const emptyDraft: Draft = { amount: "", methodId: "", reference: "", conceptType: "OTHER", targetId: "", conceptLabel: "", locationId: "", accountId: "", proof: null };
 
@@ -65,6 +87,10 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
   const [reconcileAccount, setReconcileAccount] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const submitLockRef = useRef(false);
+  const registerIdempotencyKeyRef=useRef("");
+  const [dialogError,setDialogError]=useState("");
+  const closeActionDialog=useCallback(()=>{setPendingAction(null);setDialogError("");},[]);
+  const closeReconcileDialog=useCallback(()=>{setReconcileTarget(null);setDialogError("");},[]);
   const selectedMethod = methods.find((method) => method.id === draft.methodId);
   const referenceRequired = selectedMethod?.referenceRequired || selectedMethod?.kind === "DIGITAL";
   const locationAccounts = accounts.filter((account) => account.locationId === draft.locationId);
@@ -166,17 +192,19 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
       const payload: Record<string, unknown> = {
         action: "register", patientId: patientFilter, conceptType: draft.conceptType,
         locationId: draft.locationId, accountId: draft.accountId, methodId: draft.methodId,
-        amountCents: parseSoles(draft.amount), reference: draft.reference.trim(), idempotencyKey: crypto.randomUUID(),
+        amountCents: parseSoles(draft.amount), idempotencyKey: registerIdempotencyKeyRef.current || (registerIdempotencyKeyRef.current=crypto.randomUUID()),
       };
+      if (referenceRequired) payload.reference = draft.reference.trim();
       if (draft.conceptType === "APPOINTMENT") payload.appointmentId = draft.targetId.split(":")[1];
       if (draft.conceptType === "PLAN") payload.planId = draft.targetId.split(":")[1];
       if (draft.conceptType === "OTHER") payload.conceptLabel = draft.conceptLabel.trim();
-      if (draft.proof) {
+      if (selectedMethod?.proofRequired && draft.proof) {
         payload.proofName = draft.proof.name; payload.proofMime = draft.proof.type || "application/octet-stream";
         payload.proofBase64 = await fileToBase64(draft.proof);
       }
-      await apiRequest("/api/panel/cobros", { method: "POST", body: JSON.stringify(payload) });
+      await apiRequest("/api/panel/cobros", { method: "POST", headers:{"X-Payment-Action":"register"}, body: JSON.stringify(payload) });
       await refresh(); setShowReview(false); setDraft((current) => ({ ...emptyDraft, methodId: current.methodId, locationId: current.locationId, accountId: current.accountId }));
+      registerIdempotencyKeyRef.current="";
       setMessage("Cobro registrado como pendiente de revisión. Todavía no afecta el saldo ni la caja.");
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setSaving(false); submitLockRef.current = false; }
@@ -186,11 +214,11 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
     if (!pendingAction || saving || submitLockRef.current) return;
     const reason = pendingReason.trim();
     if (pendingAction.action !== "approve" && !reason) { setError("Indica el motivo para continuar."); return; }
-    submitLockRef.current = true; setSaving(true); setError(""); setMessage("");
+    submitLockRef.current = true; setSaving(true); setDialogError(""); setMessage("");
     try {
-      await apiRequest("/api/panel/cobros", { method: "POST", body: JSON.stringify({ action: pendingAction.action, id: pendingAction.payment.id, reason: reason || "Cobro revisado y aprobado." }) });
+      await apiRequest("/api/panel/cobros", { method: "POST", headers:{"X-Payment-Action":pendingAction.action}, body: JSON.stringify({ action: pendingAction.action, id: pendingAction.payment.id, reason: reason || "Cobro revisado y aprobado." }) });
       await refresh(); setPendingAction(null); setPendingReason(""); setMessage(pendingAction.action === "approve" ? "Cobro confirmado y registrado en la cuenta de destino." : pendingAction.action === "reject" ? "Cobro rechazado." : "Reembolso registrado.");
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) { setDialogError(errorMessage(cause)); }
     finally { setSaving(false); submitLockRef.current = false; }
   }
 
@@ -198,9 +226,10 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
     if (!reconcileTarget || !reconcileLocation || !reconcileAccount || saving || submitLockRef.current) return;
     submitLockRef.current = true; setSaving(true); setError("");
     try {
+      setDialogError("");
       await apiRequest("/api/panel/cobros/conciliacion", { method: "POST", body: JSON.stringify({ paymentId: reconcileTarget.id, locationId: reconcileLocation, accountId: reconcileAccount, idempotencyKey: crypto.randomUUID() }) });
       setLegacy((items) => items.filter((item) => item.id !== reconcileTarget.id)); setReconcileTarget(null); setMessage("Cobro histórico conciliado.");
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) { setDialogError(errorMessage(cause)); }
     finally { setSaving(false); submitLockRef.current = false; }
   }
 
@@ -213,7 +242,7 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
         throw new Error(typeof body?.error === "string" ? body.error : `No se pudo abrir el comprobante (${response.status}).`);
       }
       const blob = await response.blob();
-      if (!blob.type.startsWith("image/") && blob.type !== "application/pdf") throw new Error("El formato del comprobante no admite vista previa.");
+      if (!["image/png","image/jpeg","application/pdf"].includes(blob.type.toLowerCase())) throw new Error("El formato del comprobante no admite vista previa.");
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(URL.createObjectURL(blob));
     } catch (cause) { setError(errorMessage(cause)); }
@@ -226,9 +255,9 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
 
   const allPayments = useMemo(() => [...payments].sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()), [payments]);
   const filteredPayments = allPayments.filter((payment) => {
-    const date = payment.createdAt ? new Date(payment.createdAt).toISOString().slice(0, 10) : "";
+    const date = payment.createdAt ? new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(payment.createdAt)) : "";
     return (statusFilter === "ALL" || payment.status === statusFilter)
-      && (methodFilter === "ALL" || payment.method === methodFilter)
+      && (methodFilter === "ALL" || payment.method.toLocaleLowerCase("es-PE") === methodFilter.toLocaleLowerCase("es-PE"))
       && (accountFilter === "ALL" || payment.accountId === accountFilter)
       && (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
   });
@@ -274,8 +303,8 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
             {draft.conceptType === "OTHER" ? <label className={styles.field}><span>Detalle del concepto</span><input className={styles.input} value={draft.conceptLabel} maxLength={160} onChange={(event) => setDraft({ ...draft, conceptLabel: event.target.value })} placeholder="Producto, adelanto u otro cargo" required /></label> : <label className={styles.field}><span>Cargo del paciente y saldo pendiente</span><select className={styles.select} value={draft.targetId} onChange={(event) => { const target = event.target.value; const balance = availableCharges.find((item) => `${item.kind}:${item.id}` === target); setDraft({ ...draft, targetId: target, amount: balance ? (balance.balanceCents / 100).toFixed(2) : "" }); }} required><option value="">Selecciona un cargo</option>{availableCharges.filter((item) => item.kind === draft.conceptType).map((balance) => <option key={balance.id} value={`${balance.kind}:${balance.id}`}>{balance.label} · pendiente {formatMoney(balance.balanceCents)}</option>)}</select></label>}
             <div className={styles.twoColumns}><label className={styles.field}><span>Monto en soles</span><div className={styles.amountRow}><input className={styles.input} inputMode="decimal" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value })} placeholder="0.00" required />{draft.conceptType !== "OTHER" && draft.targetId ? <button type="button" className={styles.buttonQuiet} onClick={() => { const balance = availableCharges.find((item) => item.id === draft.targetId.split(":")[1]); if (balance) setDraft({ ...draft, amount: (balance.balanceCents / 100).toFixed(2) }); }}>Pagar saldo</button> : null}</div></label><label className={styles.field}><span>Método</span><select className={styles.select} value={draft.methodId} onChange={(event) => { const method = methods.find((item) => item.id === event.target.value); const account = accounts.find((item) => item.id === method?.defaultAccountId && item.locationId === draft.locationId) ?? accounts.find((item) => item.locationId === draft.locationId); setDraft({ ...draft, methodId: event.target.value, accountId: account?.id ?? "" }); }} required><option value="">Selecciona un método</option>{methods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select></label></div>
             <div className={styles.twoColumns}><label className={styles.field}><span>Sede</span><select className={styles.select} value={draft.locationId} onChange={(event) => { const account = accounts.find((item) => item.locationId === event.target.value && item.id === selectedMethod?.defaultAccountId) ?? accounts.find((item) => item.locationId === event.target.value); setDraft({ ...draft, locationId: event.target.value, accountId: account?.id ?? "" }); }} required><option value="">Selecciona una sede</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label><label className={styles.field}><span>Cuenta o caja de destino</span><select className={styles.select} value={draft.accountId} onChange={(event) => setDraft({ ...draft, accountId: event.target.value })} required><option value="">Selecciona una cuenta</option>{locationAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label></div>
-            <label className={styles.field}><span>Referencia{referenceRequired ? " (obligatoria)" : " (opcional)"}</span><input className={styles.input} value={draft.reference} onChange={(event) => setDraft({ ...draft, reference: event.target.value })} placeholder={referenceRequired ? "Número de operación" : "No aplica para efectivo"} required={referenceRequired ?? false} /></label>
-            {selectedMethod?.proofRequired || draft.proof ? <label className={styles.field}><span>Comprobante{selectedMethod?.proofRequired ? " (obligatorio)" : ""}</span><input className={styles.input} type="file" accept="application/pdf,image/png,image/jpeg" onChange={(event) => setDraft({ ...draft, proof: event.target.files?.[0] ?? null })} required={selectedMethod?.proofRequired ?? false} />{draft.proof ? <span className={styles.hint}>Adjunto: {draft.proof.name}</span> : null}</label> : <label className={styles.field}><span>Comprobante (opcional)</span><input className={styles.input} type="file" accept="application/pdf,image/png,image/jpeg" onChange={(event) => setDraft({ ...draft, proof: event.target.files?.[0] ?? null })} /></label>}
+            {referenceRequired ? <label className={styles.field}><span>Referencia obligatoria</span><input className={styles.input} value={draft.reference} onChange={(event) => setDraft({ ...draft, reference: event.target.value })} placeholder="Número de operación" required /></label> : null}
+            {selectedMethod?.proofRequired ? <label className={styles.field}><span>Comprobante obligatorio</span><input className={styles.input} type="file" accept="application/pdf,image/png,image/jpeg" onChange={(event) => setDraft({ ...draft, proof: event.target.files?.[0] ?? null })} required />{draft.proof ? <span className={styles.hint}>Adjunto: {draft.proof.name}</span> : null}</label> : null}
             {showReview ? <div className={styles.confirmBox} role="group" aria-label="Resumen del cobro"><strong>Revisa antes de registrar</strong><p>{patientName} · {draft.conceptType === "OTHER" ? draft.conceptLabel : availableCharges.find((item) => item.id === draft.targetId.split(":")[1])?.label}</p><p>{formatMoney(parseSoles(draft.amount) ?? 0)} · {selectedMethod?.name} · {accounts.find((item) => item.id === draft.accountId)?.name} · {locations.find((item) => item.id === draft.locationId)?.name}</p><p>El cobro quedará pendiente y no afectará el saldo hasta su aprobación.</p><div className={styles.actions}><button className={styles.button} type="button" disabled={saving} onClick={() => void confirmRegister()}>{saving ? "Registrando…" : "Confirmar registro"}</button><button className={styles.buttonSecondary} type="button" onClick={() => setShowReview(false)} disabled={saving}>Volver a editar</button></div></div> : <button className={styles.button} type="submit" disabled={!patientFilter || loading || saving || !methods.length || !locations.length || !accounts.length}>{saving ? "Guardando…" : "Revisar cobro"}</button>}
           </form>
         </section> : null}
@@ -286,20 +315,20 @@ export default function PagosPanel({ initialPatientId }: Readonly<{ initialPatie
         <div className={styles.filters}><label className={styles.field}><span>Estado</span><select className={styles.select} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">Todos</option><option value="PENDING">Pendientes de revisión</option><option value="CONFIRMED">Confirmados</option><option value="REJECTED">Rechazados</option><option value="REFUNDED">Reembolsados</option></select></label><label className={styles.field}><span>Método</span><select className={styles.select} value={methodFilter} onChange={(event) => setMethodFilter(event.target.value)}><option value="ALL">Todos</option>{methods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select></label><label className={styles.field}><span>Cuenta o caja</span><select className={styles.select} value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label className={styles.field}><span>Desde</span><input className={styles.input} type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label><label className={styles.field}><span>Hasta</span><input className={styles.input} type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></label></div>
         {filteredPayments.length === 0 ? <p className={styles.empty}>No hay cobros que coincidan con estos filtros.</p> : <ul className={styles.list}>{filteredPayments.map((payment) => {
           const collection = collections.find((item) => item.id === payment.id);
-          const methodName = methods.find((item) => item.id === (collection?.methodId ?? payment.method))?.name ?? payment.method;
+          const methodName = methods.find((item) => item.id.toLocaleLowerCase("es-PE") === (collection?.methodId ?? payment.method).toLocaleLowerCase("es-PE"))?.name ?? payment.method;
           const account = accounts.find((item) => item.id === payment.accountId);
           const location = locations.find((item) => item.id === payment.locationId);
           const canReview = payment.status === "PENDING" && canReviewPayments;
           const canApprove = canReview && (isAdmin || (collection !== undefined && collection.enteredBy !== user.id));
           const concept = payment.conceptLabel || (payment.conceptType === "APPOINTMENT" ? "Cita" : payment.conceptType === "PLAN" ? "Plan" : "Otro concepto");
-          return <li className={styles.item} key={payment.id}><div className={styles.itemHead}><strong>{concept}</strong><span className={`${styles.tag} ${statusClass(payment.status)}`}>{statusLabel(payment.status)}</span></div><div className={styles.paymentDetails}><span><b>Paciente:</b> {payment.patientName ?? "Sin nombre"}</span><span><b>Monto:</b> {formatMoney(payment.amountCents)}</span><span><b>Medio:</b> {methodName}</span><span><b>Destino:</b> {account ? `${account.name} · ${location?.name ?? "Sede"}` : "Cuenta por asignar"}</span><span><b>Referencia:</b> {payment.reference || "Sin referencia"}</span><span><b>Fecha:</b> {formatDate(payment.createdAt)}</span>{payment.reason ? <span><b>Motivo:</b> {payment.reason}</span> : null}</div><div className={styles.actions}>{payment.proofName ? <button type="button" className={styles.buttonQuiet} onClick={() => void previewProof(payment)}>Ver comprobante</button> : <span className={styles.hint}>Sin comprobante</span>}{canReview ? <>{canApprove ? <button type="button" className={styles.button} disabled={saving || loading} onClick={() => { setPendingAction({ payment, action: "approve" }); setPendingReason(""); }}>Aprobar cobro</button> : null}<button type="button" className={styles.buttonSecondary} disabled={saving || loading} onClick={() => { setPendingAction({ payment, action: "reject" }); setPendingReason(""); }}>Rechazar</button></> : null}{payment.status === "CONFIRMED" && isAdmin && canReviewPayments ? <button type="button" className={styles.buttonSecondary} disabled={saving || loading} onClick={() => { setPendingAction({ payment, action: "refund" }); setPendingReason(""); }}>Reembolsar</button> : null}</div></li>;
+          return <li className={styles.item} key={payment.id}><div className={styles.itemHead}><strong>{concept}</strong><span className={`${styles.tag} ${statusClass(payment.status)}`}>{statusLabel(payment.status)}</span></div><div className={styles.paymentDetails}><span><b>Paciente:</b> {payment.patientName ?? "Sin nombre"}</span><span><b>Monto:</b> {formatMoney(payment.amountCents)}</span><span><b>Medio:</b> {methodName}</span><span><b>Destino:</b> {account ? `${account.name} · ${location?.name ?? "Sede"}` : "Cuenta por asignar"}</span>{payment.reference ? <span><b>Referencia:</b> {payment.reference}</span> : null}<span><b>Registrado:</b> {formatDate(payment.createdAt)}</span>{payment.reviewedAt ? <span><b>Confirmado:</b> {formatDate(payment.reviewedAt)}</span> : null}{payment.reviewerName ? <span><b>Revisó:</b> {payment.reviewerName}</span> : null}{payment.reason ? <span><b>Motivo:</b> {payment.reason}</span> : null}</div><div className={styles.actions}>{payment.proofName ? <button type="button" className={styles.buttonQuiet} onClick={() => void previewProof(payment)}>Ver comprobante</button> : <span className={styles.hint}>Sin comprobante</span>}{canReview ? <>{canApprove ? <button type="button" className={styles.button} disabled={saving || loading} onClick={() => { setPendingAction({ payment, action: "approve" }); setPendingReason(""); setDialogError(""); }}>Aprobar cobro</button> : null}<button type="button" className={styles.buttonSecondary} disabled={saving || loading} onClick={() => { setPendingAction({ payment, action: "reject" }); setPendingReason(""); setDialogError(""); }}>Rechazar</button></> : null}{payment.status === "CONFIRMED" && isAdmin && canReviewPayments ? <button type="button" className={styles.buttonSecondary} disabled={saving || loading} onClick={() => { setPendingAction({ payment, action: "refund" }); setPendingReason(""); setDialogError(""); }}>Reembolsar</button> : null}</div></li>;
         })}</ul>}
       </section>
 
       {canReconcile ? <section className={styles.card} aria-labelledby="conciliacion-titulo"><div className={styles.sectionHead}><h2 id="conciliacion-titulo">Cobros históricos por asignar</h2><span className={styles.tag}>{legacy.length} pendientes</span></div>{legacy.length === 0 ? <p className={styles.empty}>No hay cobros históricos por conciliar.</p> : <ul className={styles.list}>{legacy.map((payment) => <li className={styles.item} key={payment.id}><div className={styles.itemHead}><strong>{payment.patientName}</strong><span className={styles.alertTag}>Cuenta por asignar</span></div><p className={styles.meta}>{formatMoney(payment.amountCents)} · {payment.method} · {formatDate(payment.createdAt)}</p><button type="button" className={styles.buttonSecondary} onClick={() => { setReconcileTarget(payment); setReconcileLocation(""); setReconcileAccount(""); }}>Conciliar</button></li>)}</ul>}</section> : null}
 
-      {pendingAction ? <div className={styles.confirmBox} role="alertdialog" aria-labelledby="accion-titulo"><strong id="accion-titulo">{pendingAction.action === "approve" ? "¿Aprobar este cobro?" : pendingAction.action === "reject" ? "¿Rechazar este cobro?" : "¿Registrar el reembolso?"}</strong><p>{pendingAction.payment.patientName} · {formatMoney(pendingAction.payment.amountCents)}. Esta acción quedará en el historial.</p><label className={styles.field}><span>Motivo{pendingAction.action !== "approve" ? " (obligatorio)" : " (opcional)"}</span><input className={styles.input} value={pendingReason} onChange={(event) => setPendingReason(event.target.value)} maxLength={500} /></label><div className={styles.actions}><button type="button" className={styles.button} disabled={saving || (pendingAction.action !== "approve" && !pendingReason.trim())} onClick={() => void runAction()}>{saving ? "Procesando…" : "Confirmar acción"}</button><button type="button" className={styles.buttonSecondary} disabled={saving} onClick={() => setPendingAction(null)}>Cancelar</button></div></div> : null}
-      {reconcileTarget ? <div className={styles.confirmBox} role="alertdialog" aria-labelledby="conciliar-titulo"><strong id="conciliar-titulo">Conciliar cobro histórico</strong><p>{reconcileTarget.patientName} · {formatMoney(reconcileTarget.amountCents)}</p><div className={styles.twoColumns}><label className={styles.field}><span>Sede</span><select className={styles.select} value={reconcileLocation} onChange={(event) => { setReconcileLocation(event.target.value); setReconcileAccount(""); }}><option value="">Selecciona sede</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label><label className={styles.field}><span>Cuenta o caja</span><select className={styles.select} value={reconcileAccount} onChange={(event) => setReconcileAccount(event.target.value)}><option value="">Selecciona cuenta</option>{reconciliationAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label></div><div className={styles.actions}><button type="button" className={styles.button} disabled={saving || !reconcileLocation || !reconcileAccount} onClick={() => void reconcile()}>Confirmar conciliación</button><button type="button" className={styles.buttonSecondary} onClick={() => setReconcileTarget(null)}>Cancelar</button></div></div> : null}
+      {pendingAction ? <ConfirmationDialog title={pendingAction.action === "approve" ? "¿Aprobar este cobro?" : pendingAction.action === "reject" ? "¿Rechazar este cobro?" : "¿Registrar el reembolso?"} onClose={closeActionDialog} error={dialogError}><p>{pendingAction.payment.patientName} · {formatMoney(pendingAction.payment.amountCents)}. Esta acción quedará en el historial.</p><label className={styles.field}><span>Motivo{pendingAction.action !== "approve" ? " (obligatorio)" : " (opcional)"}</span><input className={styles.input} value={pendingReason} onChange={(event) => setPendingReason(event.target.value)} maxLength={500} /></label><div className={styles.actions}><button type="button" className={styles.button} disabled={saving || (pendingAction.action !== "approve" && !pendingReason.trim())} onClick={() => void runAction()}>{saving ? "Procesando…" : "Confirmar acción"}</button><button type="button" className={styles.buttonSecondary} disabled={saving} onClick={closeActionDialog}>Cancelar</button></div></ConfirmationDialog> : null}
+      {reconcileTarget ? <ConfirmationDialog title="Conciliar cobro histórico" onClose={closeReconcileDialog} error={dialogError}><p>{reconcileTarget.patientName} · {formatMoney(reconcileTarget.amountCents)}</p><div className={styles.twoColumns}><label className={styles.field}><span>Sede</span><select className={styles.select} value={reconcileLocation} onChange={(event) => { setReconcileLocation(event.target.value); setReconcileAccount(""); }}><option value="">Selecciona sede</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label><label className={styles.field}><span>Cuenta o caja</span><select className={styles.select} value={reconcileAccount} onChange={(event) => setReconcileAccount(event.target.value)}><option value="">Selecciona cuenta</option>{reconciliationAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label></div><div className={styles.actions}><button type="button" className={styles.button} disabled={saving || !reconcileLocation || !reconcileAccount} onClick={() => void reconcile()}>Confirmar conciliación</button><button type="button" className={styles.buttonSecondary} onClick={closeReconcileDialog}>Cancelar</button></div></ConfirmationDialog> : null}
       {previewUrl ? <div className={styles.previewBackdrop} role="presentation" onClick={closePreview}><section className={styles.previewDialog} role="dialog" aria-modal="true" aria-label="Vista previa del comprobante" onClick={(event) => event.stopPropagation()}><div className={styles.sectionHead}><h2>Comprobante</h2><button type="button" className={styles.buttonSecondary} onClick={closePreview}>Cerrar</button></div><iframe title="Vista previa del comprobante privado" src={previewUrl} className={styles.previewFrame} /></section></div> : null}
     </main>
   );

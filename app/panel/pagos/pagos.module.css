@@ -60,6 +60,9 @@
 .alert { background: #fff3d6; color: #6f4a00; font-weight: 650; }
 .empty { margin: .25rem 0; color: var(--subtle, #4b6257); font-size: .9rem; }
 .confirmBox { display: grid; gap: .55rem; padding: 1rem; border: 2px solid var(--action, #235e50); border-radius: .75rem; background: var(--paper, #fffcf6); }
+.confirmDialog { display: grid; gap: .65rem; width: min(100%, 34rem); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.1rem; border: 2px solid var(--action, #235e50); border-radius: .9rem; background: var(--paper, #fffcf6); box-shadow: 0 1rem 3rem rgb(0 0 0 / .25); }
+.confirmDialog h2 { margin: 0; font-size: 1.2rem; }
+.confirmDialog:focus { outline: 3px solid var(--ring, #7b247f); outline-offset: 3px; }
 .confirmBox p { margin: 0; }
 .confirmBox .field { margin-top: .3rem; }
 .statusStack { display: grid; gap: .5rem; }

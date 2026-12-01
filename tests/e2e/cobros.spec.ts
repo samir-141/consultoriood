@@ -10,7 +10,7 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/panel(?:\/|$)/);
 }
 
-async function registerAppointmentCharge(page: Page, amount: string, method: string, expectedAccountId: string, reference = "") {
+async function registerAppointmentCharge(page: Page, amount: string, method: string, expectedAccountId: string, reference = "", retryFailedRefresh = false) {
   const form = page.locator("#registro-cobro");
   await form.getByRole("radio", { name: "Cita" }).check();
   await form.getByLabel("Cargo del paciente y saldo pendiente").selectOption({ index: 1 });
@@ -22,9 +22,36 @@ async function registerAppointmentCharge(page: Page, amount: string, method: str
   if (reference) await form.getByLabel(/Referencia/).fill(reference);
   await form.getByRole("button", { name: "Revisar cobro" }).click();
   await expect(form.getByRole("group", { name: "Resumen del cobro" })).toBeVisible();
-  await form.getByRole("button", { name: "Confirmar registro" }).click();
+  const keys: string[] = [];
+  let failFirstRefresh = retryFailedRefresh;
+  if (retryFailedRefresh) {
+    await page.route("**/api/panel/pagos?patientId=**", async (route) => {
+      if (failFirstRefresh) {
+        failFirstRefresh = false;
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Fallo temporal de actualización." }) });
+      } else await route.continue();
+    });
+    await page.route("**/api/panel/cobros", async (route) => {
+      if (route.request().method() === "POST") keys.push(route.request().postDataJSON().idempotencyKey);
+      await route.continue();
+    });
+  }
+  const confirm = form.getByRole("button", { name: "Confirmar registro" });
+  if (retryFailedRefresh) await confirm.evaluate((button) => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
+  else await confirm.click();
+  if (retryFailedRefresh) {
+    await expect(page.locator("p[role='alert']")).toContainText("Fallo temporal de actualización.");
+    expect(keys).toHaveLength(1);
+    await confirm.click();
+  }
   await expect(page.getByText("Cobro registrado como pendiente de revisión. Todavía no afecta el saldo ni la caja.")).toBeVisible();
+  if (retryFailedRefresh) {
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+    await page.unrouteAll({ behavior: "wait" });
+  }
 }
+
 
 async function approveFirstPending(page: Page) {
   await page.getByRole("button", { name: "Aprobar cobro" }).first().click();
@@ -72,7 +99,7 @@ test("F2 cobros: registra efectivo y digital, actualiza saldo, rechaza y limita 
   await admin.goto("/panel/pagos");
   await admin.getByLabel("Buscar por nombre, teléfono o DNI").fill("Paciente Ejemplo");
   await admin.getByRole("button", { name: /Paciente Ejemplo/ }).click();
-  await registerAppointmentCharge(admin, "10.00", "efectivo", cashId);
+  await registerAppointmentCharge(admin, "10.00", "efectivo", cashId, "", true);
   await approveFirstPending(admin);
   await expect(admin.getByText("Pagado y confirmado").locator("..")).toContainText(/10\.00/);
 
@@ -88,34 +115,51 @@ test("F2 cobros: registra efectivo y digital, actualiza saldo, rechaza y limita 
   await admin.getByRole("button", { name: "Confirmar acción" }).click();
   await expect(admin.getByText("Cobro rechazado.")).toBeVisible();
   await expect(admin.locator("body")).toContainText(/22\.50/);
-  await admin.screenshot({ path: "docs/research/img/pagos-cobros-desktop.png", fullPage: true });
-  await admin.setViewportSize({ width: 390, height: 844 });
-  await admin.screenshot({ path: "docs/research/img/pagos-cobros-mobile.png", fullPage: true });
-  await admin.setViewportSize({ width: 1280, height: 900 });
-
-  await admin.request.put(url("/api/panel/finanzas/permisos/RECEPCION"), {
-    data: { permissions: ["finance.read"] }, headers: originHeaders,
-  }).then((response) => expect(response.ok()).toBeTruthy());
-  await admin.request.put(url("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes"), {
-    data: { locationIds: [] }, headers: originHeaders,
-  }).then((response) => expect(response.ok()).toBeTruthy());
-
   const receptionContext = await browser.newContext();
   const reception = await receptionContext.newPage();
   await signIn(reception, "recepcion@demo.test");
   const initialResponse = await reception.goto("/panel/pagos");
   expect(initialResponse).not.toBeNull();
   const initialHtml = await initialResponse!.text();
-  expect(initialHtml).not.toContain("Aprobar cobro");
-  expect(initialHtml).not.toContain("Cuenta fuera de alcance");
-  await expect(reception.getByRole("button", { name: "Registrar cobro" })).toHaveCount(0);
-  await expect(reception.getByRole("button", { name: "Aprobar cobro" })).toHaveCount(0);
+  const adminPayments = await admin.request.get(url("/api/panel/cobros"));
+  const adminPaymentBody = await adminPayments.json();
+  expect(adminPaymentBody.payments.some((payment: { patientName: string }) => payment.patientName === "Paciente Ejemplo")).toBeTruthy();
+  expect(initialHtml).not.toContain("Paciente Ejemplo");
+  await expect(reception.getByRole("button", { name: "Registrar cobro" })).toBeVisible();
   const scopedOptions = await reception.request.get(url("/api/panel/cobros/opciones"));
   const optionsText = await scopedOptions.text();
   expect(scopedOptions.ok()).toBeTruthy();
   expect(optionsText).not.toContain(privateAccountId);
   expect(optionsText).not.toContain("Cuenta fuera de alcance");
+  const deniedReview = await reception.request.post(url("/api/panel/cobros"), { data: { action: "approve", id: "unknown", reason: "Prueba" }, headers: { ...originHeaders, "X-Payment-Action": "approve" } });
+  expect(deniedReview.status()).toBe(403);
+  await admin.request.put(url("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes"), { data: { locationIds: ["huamanga"] }, headers: originHeaders }).then((response) => expect(response.ok()).toBeTruthy());
+  const receptionistPayment = await reception.request.post(url("/api/panel/cobros"), { data: { action: "register", idempotencyKey: `maker-${suffix}`, patientId: "paciente-demo-1", conceptType: "OTHER", conceptLabel: "Cobro de prueba sintético", locationId: "huamanga", accountId: cashId, methodId: "efectivo", amountCents: 100 }, headers: { ...originHeaders, "X-Payment-Action": "register" } });
+  expect(receptionistPayment.status()).toBe(201);
+  const receptionistPaymentId = (await receptionistPayment.json()).payment.id;
+  await admin.request.put(url("/api/panel/finanzas/permisos/RECEPCION"), { data: { permissions: ["finance.read", "payments.collect", "payments.review"] }, headers: originHeaders }).then((response) => expect(response.ok()).toBeTruthy());
+  const selfApproval = await reception.request.post(url("/api/panel/cobros"), { data: { action: "approve", id: receptionistPaymentId, reason: "Autorrevisión de prueba" }, headers: { ...originHeaders, "X-Payment-Action": "approve" } });
+  expect(selfApproval.status()).toBe(403);
+  const adminApproval = await admin.request.post(url("/api/panel/cobros"), { data: { action: "approve", id: receptionistPaymentId, reason: "Revisión independiente" }, headers: { ...originHeaders, "X-Payment-Action": "approve" } });
+  expect(adminApproval.status()).toBe(200);
+  await admin.request.put(url("/api/panel/finanzas/permisos/RECEPCION"), { data: { permissions: ["finance.read", "payments.collect"] }, headers: originHeaders }).then((response) => expect(response.ok()).toBeTruthy());
+  await admin.request.put(url("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes"), { data: { locationIds: [privateLocationId] }, headers: originHeaders }).then((response) => expect(response.ok()).toBeTruthy());
+  const scopedCollections = await reception.request.get(url("/api/panel/cobros"));
+  expect((await scopedCollections.text())).not.toContain("Paciente Ejemplo");
+  const onlyForeignAccounts = await reception.request.get(url("/api/panel/cobros/opciones"));
+  const foreignOptionsText = await onlyForeignAccounts.text();
+  expect(foreignOptionsText).toContain(privateAccountId);
+  expect(foreignOptionsText).not.toContain(cashId);
+  await admin.request.put(url("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes"), { data: { locationIds: ["huamanga"] }, headers: originHeaders }).then((response) => expect(response.ok()).toBeTruthy());
 
+  const dentistContext = await browser.newContext();
+  const dentist = await dentistContext.newPage();
+  await signIn(dentist, "odontologia@demo.test");
+  for (const path of ["/api/panel/pagos", "/api/panel/cobros", "/api/panel/cobros/opciones", "/api/panel/pagos/unknown/comprobante"]) {
+    expect((await dentist.request.get(url(path))).status()).toBe(403);
+  }
+
+  await dentistContext.close();
   await receptionContext.close();
   await adminContext.close();
 });
