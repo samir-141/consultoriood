@@ -69,6 +69,7 @@ export function SedesSection({
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeactivate, setConfirmDeactivate] = useState<LocationItem | null>(null);
+  const [deactivateError, setDeactivateError] = useState("");
   const [replacementDefaultId, setReplacementDefaultId] = useState("");
   const [confirmMakeDefault, setConfirmMakeDefault] = useState<LocationItem | null>(null);
   const [form, setForm] = useState<LocationFormState>(emptyForm);
@@ -195,6 +196,7 @@ export function SedesSection({
   async function deactivate(location: LocationItem) {
     setBusyId(location.id);
     onError("");
+    setDeactivateError("");
     try {
       if (location.isDefault) {
         await apiJson(`/api/panel/finanzas/sedes/${encodeURIComponent(location.id)}`, {
@@ -211,7 +213,7 @@ export function SedesSection({
       await onReload();
       onNotify(`Sede "${location.name}" desactivada.`);
     } catch (cause) {
-      onError(errorMessage(cause));
+      setDeactivateError(errorMessage(cause));
     } finally {
       setBusyId(null);
     }
@@ -279,35 +281,51 @@ export function SedesSection({
       </div>
 
       {confirmDeactivate && (
-        <ConfirmBanner
-          title={`¿Desactivar la sede "${confirmDeactivate.name}"?`}
-          description={confirmDeactivate.isDefault
-            ? "La sede predeterminada no se puede desactivar mientras conserve ese estado. Elige otra sede activa para traspasarlo; la operación cambia la predeterminada y desactiva esta sede en un solo paso."
-            : "La sede pasará a estado inactivo pero no se eliminará ni perderá su historial ni sus cuentas registradas."}
-          confirmLabel="Confirmar desactivación"
-          busy={busyId === confirmDeactivate.id}
-          confirmDisabled={confirmDeactivate.isDefault && !replacementDefaultId}
-          extra={confirmDeactivate.isDefault ? (
-            <label className={styles.field}>
-              Nueva sede predeterminada
-              <select
-                value={replacementDefaultId}
-                onChange={(event) => setReplacementDefaultId(event.target.value)}
-                disabled={busyId !== null}
-              >
-                <option value="">Selecciona una sede activa</option>
-                {locations.filter((location) => location.active && location.id !== confirmDeactivate.id).map((location) => (
-                  <option key={location.id} value={location.id}>{location.name}</option>
-                ))}
-              </select>
-              {!locations.some((location) => location.active && location.id !== confirmDeactivate.id) && (
-                <span className={styles.helperText}>No hay otra sede activa. Activa o crea una sede antes de traspasar la predeterminada.</span>
+        (() => {
+          const activeAccountCount = accountsForLocation(confirmDeactivate.id).filter((account) => account.active).length;
+          const otherActiveLocations = locations.filter((location) => location.active && location.id !== confirmDeactivate.id);
+          return (
+            <ConfirmBanner
+              title={`¿Desactivar la sede "${confirmDeactivate.name}"?`}
+              description={activeAccountCount > 0
+                ? `No se puede desactivar: tiene ${activeAccountCount} cuenta(s) activa(s). Desactívalas o reasígnalas primero.`
+                : confirmDeactivate.isDefault
+                  ? "La sede predeterminada no se puede desactivar mientras conserve ese estado. Elige otra sede activa para traspasarlo; la operación cambia la predeterminada y desactiva esta sede en un solo paso."
+                  : "La sede pasará a estado inactivo pero no se eliminará ni perderá su historial ni sus cuentas registradas."}
+              confirmLabel="Confirmar desactivación"
+              busy={busyId === confirmDeactivate.id}
+              confirmDisabled={activeAccountCount > 0 || (confirmDeactivate.isDefault && !replacementDefaultId)}
+              extra={(
+                <>
+                  {confirmDeactivate.isDefault && (
+                    <label className={styles.field}>
+                      Nueva sede predeterminada
+                      <select
+                        value={replacementDefaultId}
+                        onChange={(event) => setReplacementDefaultId(event.target.value)}
+                        disabled={busyId !== null}
+                      >
+                        <option value="">Selecciona una sede activa</option>
+                        {otherActiveLocations.map((location) => (
+                          <option key={location.id} value={location.id}>{location.name}</option>
+                        ))}
+                      </select>
+                      {otherActiveLocations.length === 0 && (
+                        <span className={styles.helperText}>No hay otra sede activa. Activa o crea una sede antes de traspasar la predeterminada.</span>
+                      )}
+                    </label>
+                  )}
+                  {activeAccountCount > 0 && (
+                    <p className={styles.helperText}>Cuentas activas en esta sede: {activeAccountCount}.</p>
+                  )}
+                  {deactivateError && <p className={styles.error} role="alert">{deactivateError}</p>}
+                </>
               )}
-            </label>
-          ) : undefined}
-          onConfirm={() => void deactivate(confirmDeactivate)}
-          onCancel={() => { setConfirmDeactivate(null); setReplacementDefaultId(""); }}
-        />
+              onConfirm={() => void deactivate(confirmDeactivate)}
+              onCancel={() => { setConfirmDeactivate(null); setReplacementDefaultId(""); setDeactivateError(""); }}
+            />
+          );
+        })()
       )}
 
       {confirmMakeDefault && (
@@ -476,6 +494,7 @@ export function SedesSection({
                                 className={`${styles.dangerBtn} ${styles.compactBtn}`}
                                 disabled={busyId === location.id}
                                 onClick={() => {
+                                  setDeactivateError("");
                                   setReplacementDefaultId(location.isDefault
                                     ? locations.find((candidate) => candidate.active && candidate.id !== location.id)?.id ?? ""
                                     : "");

@@ -70,9 +70,33 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
 
     const confirmDialog = page.getByRole("alertdialog");
     await expect(confirmDialog).toContainText(`¿Desactivar la sede "${sedeName}"?`);
-    await expect(confirmDialog).toContainText("no se puede desactivar mientras conserve ese estado");
-    await expect(confirmDialog.getByLabel("Nueva sede predeterminada")).not.toHaveValue("");
-    await confirmDialog.getByRole("button", { name: "Confirmar desactivación" }).click();
+    await expect(confirmDialog).toContainText("No se puede desactivar: tiene 1 cuenta(s) activa(s)");
+    await expect(confirmDialog.getByRole("button", { name: "Confirmar desactivación" })).toBeDisabled();
+    await confirmDialog.getByRole("button", { name: "Cancelar" }).click();
+
+    // Primero se desactiva la cuenta para habilitar la baja de la sede.
+    await page.getByRole("tab", { name: "Cuentas y cajas", exact: true }).click();
+    await accountRow.getByRole("button", { name: "Desactivar" }).click();
+    const accountDialog = page.getByRole("alertdialog");
+    await accountDialog.getByRole("button", { name: "Confirmar desactivación" }).click();
+    await expect(page.getByRole("status")).toContainText(`Cuenta "${accountName}" desactivada.`);
+
+    await page.getByRole("tab", { name: "Sedes", exact: true }).click();
+    await sedeRow.getByRole("button", { name: "Desactivar" }).click();
+    const retryDialog = page.getByRole("alertdialog");
+    const conflictMessage = "La sede tiene cuentas activas; vuelve a cargar el estado antes de continuar.";
+    // El servidor puede rechazar una desactivación concurrente; el error debe seguir dentro del diálogo.
+    await page.route("**/api/panel/finanzas/sedes/*", async (route) => {
+      if (route.request().method() === "PATCH") {
+        await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: conflictMessage }) });
+      } else {
+        await route.continue();
+      }
+    });
+    await retryDialog.getByRole("button", { name: "Confirmar desactivación" }).click();
+    await expect(retryDialog.getByRole("alert")).toContainText(conflictMessage);
+    await page.unrouteAll();
+    await retryDialog.getByRole("button", { name: "Confirmar desactivación" }).click();
     await expect(page.getByRole("status")).toContainText(`Sede "${sedeName}" desactivada.`);
     await expect(sedeRow).toContainText("Inactiva");
 
