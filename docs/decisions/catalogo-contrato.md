@@ -15,7 +15,7 @@ Nombres iguales a `config/site.ts` (`description`, `duration`, `priceCents`) par
 ## Funciones
 | Función | Notas |
 |---|---|
-| `getPublicServices(): Promise<PublicService[]>` | Solo `active`, orden `sort_order, id`. Nunca lanza. |
+| `getPublicServices(): Promise<PublicService[]>` | Solo `active`, orden `sort_order, id`. Cae a config solo si falta la tabla o está vacía; otros errores de BD se propagan. |
 | `findPublicService(id, {includeInactive?, sql?}): Promise<PublicService\|null>` | `includeInactive` para reprogramar citas de un servicio dado de baja. Dentro de una transacción pasa `sql` (el tx): llamar `getDb()` dentro de un tx se bloquea. |
 | `getAdminServices(): Promise<AdminService[]>` | Todos, incluidos inactivos. **No autoriza**: el llamador debe exigir rol ADMIN/ODONTOLOGO. Mismo criterio de fallback/propagación que `getPublicServices`. |
 | `getServicePriceHistory(serviceId): Promise<ServicePriceChange[]>` | Más reciente primero. Puede lanzar si la BD falla. |
