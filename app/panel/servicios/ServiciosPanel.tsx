@@ -23,12 +23,16 @@ export default function ServiciosPanel() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function load() {
+  // `only`: tras guardar una tarjeta se refresca solo esa; las demás conservan lo que el usuario está editando.
+  async function load(only?: string) {
     try {
       const data = await apiRequest<Payload>("/api/panel/servicios");
-      setServices(data.services);
+      const keep = (id: string) => only !== undefined && id !== only;
+      setServices((current) => data.services.map((service) => keep(service.id) ? current.find((item) => item.id === service.id) ?? service : service));
       setHistories(data.histories);
-      setForms(Object.fromEntries(data.services.map((service) => [service.id, formFor(service)])));
+      setForms((current) => Object.fromEntries(data.services.map((service) => [
+        service.id, keep(service.id) && current[service.id] ? current[service.id] : formFor(service),
+      ])));
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setLoading(false); }
   }
@@ -47,8 +51,17 @@ export default function ServiciosPanel() {
     const form = forms[service.id];
     const priceCents = parseSoles(form.price);
     const duration = Number(form.duration);
+    setMessage("");
     if (priceCents === null || priceCents > 999_999_999) { setError("Ingresa un precio válido en soles, con hasta dos decimales."); return; }
     if (!Number.isInteger(duration) || duration < 1 || duration > 480) { setError("La duración debe ser un número entero entre 1 y 480 minutos."); return; }
+    // Solo se envía lo que cambió: un formulario viejo no pisa ediciones ajenas de otros campos.
+    const changed: Record<string, string | number | boolean> = {};
+    if (form.name !== service.name) changed.name = form.name;
+    if (form.description !== service.description) changed.description = form.description;
+    if (duration !== service.duration) changed.duration = duration;
+    if (priceCents !== service.priceCents) changed.priceCents = priceCents;
+    if (form.active !== service.active) changed.active = form.active;
+    if (!Object.keys(changed).length) { setError(""); setMessage("No hay cambios para guardar."); return; }
     const percent = service.priceCents === 0 ? (priceCents === 0 ? 0 : Infinity) : Math.abs(priceCents - service.priceCents) / service.priceCents * 100;
     const priceNeedsConfirm = percent > 30;
     const deactivationNeedsConfirm = service.active && !form.active;
@@ -60,10 +73,10 @@ export default function ServiciosPanel() {
     setSaving(service.id); setError(""); setMessage("");
     try {
       await apiRequest(`/api/panel/servicios/${encodeURIComponent(service.id)}`, {
-        method: "PATCH", body: JSON.stringify({ name: form.name, description: form.description, duration, priceCents, active: form.active }),
+        method: "PATCH", body: JSON.stringify(changed),
       });
       setMessage(`Se guardaron los cambios de ${form.name}.`);
-      await load();
+      await load(service.id);
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setSaving(""); }
   }
