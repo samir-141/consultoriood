@@ -180,3 +180,15 @@ test("F1 revisión: no se crean ni mueven cuentas hacia una sede inactiva", asyn
   const {PATCH}=await import("../../app/api/panel/finanzas/cuentas/[id]/route.ts");
   assert.equal((await PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-activa",admin,{locationId:"sede-off"}),{params:Promise.resolve({id:"cuenta-activa"})})).status,409);
 });
+
+test("F1 revisión: no se desactiva una sede con cuentas activas", async t => {
+  await setup(t); const admin=await cookie("admin@demo.test");
+  const {createLocation,createAccount}=await import("../../lib/finance-store.ts");
+  await createLocation({id:"sede-caja",name:"Sede con caja"},"demo-admin");
+  await createAccount({id:"cuenta-caja",locationId:"sede-caja",name:"Caja activa",type:"efectivo"},"demo-admin");
+  const locations=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
+  assert.equal((await locations.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-caja",admin),{params:Promise.resolve({id:"sede-caja"})})).status,409);
+  const accounts=await import("../../app/api/panel/finanzas/cuentas/[id]/route.ts");
+  assert.equal((await accounts.DELETE(req("DELETE","/api/panel/finanzas/cuentas/cuenta-caja",admin),{params:Promise.resolve({id:"cuenta-caja"})})).status,200);
+  assert.equal((await locations.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-caja",admin),{params:Promise.resolve({id:"sede-caja"})})).status,200);
+});
