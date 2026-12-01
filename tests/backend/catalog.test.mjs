@@ -253,20 +253,33 @@ test("T5: historiales por lote en una sola consulta, con tope por servicio", asy
   const db = await withDb(t);
   const { getServicePriceHistories, MAX_SERVICE_PRICE_HISTORY } = await import("../../lib/catalog-store.ts");
 
-  // 25 cambios con fechas crecientes: el más nuevo es hist-1 (hace 1 minuto).
+  // Más de 20 cambios en DOS servicios: un tope global (en vez de por servicio) dejaría a uno fuera.
   for (let i = 1; i <= 25; i += 1) {
     await db.query(
       `INSERT INTO service_price_history (id, service_id, old_price_cents, new_price_cents, changed_by, changed_at)
        VALUES ($1,$2,$3,$4,$5,$6)`,
-      [`hist-${i}`, "limpieza", 10000, 10000 + i, "u1", new Date(Date.now() - i * 60_000)],
+      [`hist-limpieza-${i}`, "limpieza", 10000, 10000 + i, "u1", new Date(Date.now() - i * 60_000)],
     );
   }
-  assert.equal(Number((await db.query("SELECT count(*)::int AS n FROM service_price_history WHERE service_id = 'limpieza'")).rows[0].n), 25);
+  for (let i = 1; i <= 23; i += 1) {
+    await db.query(
+      `INSERT INTO service_price_history (id, service_id, old_price_cents, new_price_cents, changed_by, changed_at)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [`hist-control-${i}`, "control", 20000, 20000 + i, "u1", new Date(Date.now() - i * 2 * 60_000)],
+    );
+  }
+  const count = async (serviceId) => Number((await db.query(
+    "SELECT count(*)::int AS n FROM service_price_history WHERE service_id = $1", [serviceId],
+  )).rows[0].n);
+  assert.equal(await count("limpieza"), 25);
+  assert.equal(await count("control"), 23);
 
   const histories = await getServicePriceHistories(["limpieza", "control", "evaluacion"]);
+  // Cada servicio recibe su propio tope, no uno compartido.
   assert.equal(histories.limpieza.length, MAX_SERVICE_PRICE_HISTORY);
+  assert.equal(histories.control.length, MAX_SERVICE_PRICE_HISTORY);
   assert.deepEqual(histories.limpieza.map((entry) => entry.newPriceCents), Array.from({ length: 20 }, (_, index) => 10001 + index));
-  assert.deepEqual(histories.control, []);
+  assert.deepEqual(histories.control.map((entry) => entry.newPriceCents), Array.from({ length: 20 }, (_, index) => 20001 + index));
   assert.deepEqual(histories.evaluacion, []);
   assert.equal(histories.limpieza[0].changedByName, null);
 });

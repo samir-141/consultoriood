@@ -40,7 +40,7 @@ async function patch(cookie, id, body) {
 }
 
 test("T3: solo ADMIN y ODONTOLOGO editan; el historial se devuelve y la entrada inválida da 400", async (t) => {
-  await withDb(t);
+  const db = await withDb(t);
   const receptionist = await cookieFor("recepcion@demo.test");
   const denied = await patch(receptionist, "limpieza", { priceCents: 14000 });
   assert.equal(denied.status, 403);
@@ -54,7 +54,20 @@ test("T3: solo ADMIN y ODONTOLOGO editan; el historial se devuelve y la entrada 
   }
   const admin = await cookieFor("admin@demo.test");
   assert.equal((await patch(admin, "limpieza", { duration: 0 })).status, 400);
-  const response = await GET(new Request(origin + "/api/panel/servicios", { headers: { cookie: admin } }));
+  // La ruta del panel debe resolver todos los historiales con UNA sola consulta, no una por servicio.
+  const query = db.query.bind(db);
+  let historyQueries = 0;
+  db.query = async (sql, ...rest) => {
+    if (typeof sql === "string" && sql.includes("service_price_history")) historyQueries += 1;
+    return query(sql, ...rest);
+  };
+  let response;
+  try {
+    response = await GET(new Request(origin + "/api/panel/servicios", { headers: { cookie: admin } }));
+  } finally {
+    delete db.query;
+  }
+  assert.equal(historyQueries, 1);
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.equal(data.histories.limpieza.length, 2);
