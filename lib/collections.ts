@@ -7,6 +7,7 @@ import { integerBetween, optionalId, optionalText, requiredId, requiredText } fr
 import { requirePermission, requireUser } from "@/lib/auth";
 import { getUserLocations } from "@/lib/finance-store";
 import { limaDate } from "@/lib/clinic-time";
+import { appointmentEligibilityPredicate } from "@/lib/appointment-eligibility";
 import { readPaymentBody, readPaymentProof, type PrivateFile } from "@/lib/clinical-files";
 
 type Staff = Awaited<ReturnType<typeof requireUser>>;
@@ -48,7 +49,7 @@ async function confirmedFor(tx:Transaction, kind:"APPOINTMENT"|"PLAN", target:st
 }
 async function validateTarget(tx:Transaction,patientId:string,conceptType:string,appointmentId:string|null,planId:string|null) {
   if(conceptType==="APPOINTMENT"){
-    const r=await tx.query<{label:string;total:number}>(`SELECT service_name || ' · ' || to_char(starts_at AT TIME ZONE 'America/Lima','DD/MM/YYYY') AS label,price_cents AS total FROM appointments WHERE id=$1 AND patient_id=$2 AND status NOT IN ('PENDING','EXPIRED','CANCELLED','RESCHEDULED','NO_SHOW') FOR SHARE`,[appointmentId,patientId]);
+    const r=await tx.query<{label:string;total:number}>(`SELECT service_name || ' · ' || to_char(starts_at AT TIME ZONE 'America/Lima','DD/MM/YYYY') AS label,price_cents AS total FROM appointments WHERE id=$1 AND patient_id=$2 AND ${appointmentEligibilityPredicate("appointments.status")} FOR SHARE`,[appointmentId,patientId]);
     if(!r.rows[0])throw new HttpError(400,"Selecciona una cita activa del paciente."); return {label:r.rows[0].label,total:r.rows[0].total};
   }
   if(conceptType==="PLAN"){
