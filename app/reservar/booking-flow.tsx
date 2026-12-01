@@ -226,11 +226,11 @@ export default function BookingFlow({
       goToStep(3);
     } catch (err) {
       if (err instanceof BookingError && (err.status === 409 || err.status === 410)) {
-        setServerError(bookingMessage(err));
         setSelectedSlot(null);
         monthHook.refresh();
         slotsHook.refresh();
         goToStep(1);
+        setServerError(bookingMessage(err));
       } else {
         setServerError(bookingMessage(err));
       }
