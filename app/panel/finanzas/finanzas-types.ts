@@ -3,7 +3,7 @@ import type { FinancePermission } from "@/lib/finance-schema";
 export type RoleName = "ADMIN" | "RECEPCION" | "ODONTOLOGO";
 export type AccountType = "efectivo" | "yape" | "plin" | "banco" | "pos" | "otro";
 export type CategoryType = "INGRESO" | "EGRESO";
-export type FinanzasTab = "sedes" | "cuentas" | "categorias" | "permisos" | "usuarios";
+export type FinanzasTab = "resumen" | "egresos" | "recurrentes" | "caja" | "sedes" | "cuentas" | "categorias" | "permisos" | "usuarios";
 
 export type LocationItem = {
   id: string;
