@@ -40,7 +40,8 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     await expect(page.locator("text=/posible espera/i").first()).toBeVisible();
   });
 
-  test("Flujo completo: Calendario -> Selector desplegable de horarios -> Datos -> Confirmación", async ({ page }) => {
+  test("Flujo completo: Calendario -> Selector desplegable de horarios -> Datos -> Confirmación", async ({ page, baseURL }) => {
+    const origin = new URL(baseURL ?? "http://127.0.0.1:3000").origin;
     const pageStart = Date.now();
     await page.goto("/reservar");
     const pageLoadTime = Date.now() - pageStart;
@@ -49,11 +50,16 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     // Paso 1: Calendario visible y selector desplegable al seleccionar fecha
     await expect(page.locator("h1")).toContainText("Paso 1");
 
-    const today = new Date();
-    const futureDate = new Date(today);
-    futureDate.setDate(today.getDate() + 5);
-    if (futureDate.getDay() === 0) {
-      futureDate.setDate(futureDate.getDate() + 1);
+    const todayLima = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Lima",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const futureDate = new Date(`${todayLima}T12:00:00Z`);
+    futureDate.setUTCDate(futureDate.getUTCDate() + 5);
+    if (futureDate.getUTCDay() === 0) {
+      futureDate.setUTCDate(futureDate.getUTCDate() + 1);
     }
     const futureDateStr = futureDate.toISOString().slice(0, 10);
 
@@ -68,7 +74,7 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     await firstAvailableSlot.click();
 
     // Al seleccionar un horario se marca y bloquea como elegido
-    await expect(page.locator("text=Horario seleccionado y bloqueado para ti:")).toBeVisible();
+    await expect(page.locator("text=Horario seleccionado (se reservará al confirmar en el siguiente paso):")).toBeVisible();
 
     // Continuar al paso 2 (Datos del paciente)
     const toPatientBtn = page.getByRole("button", { name: /completar mis datos/i });
@@ -91,6 +97,15 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     await expect(page.locator("text=Juan Carlos Quispe")).toBeVisible();
     await expect(page.locator("text=Edu Gómez Delgado")).toBeVisible();
     await expect(page.locator("text=Huamanga")).toBeVisible();
+
+    const manageHref = await page.locator("a[href^='/mi-cita/']").getAttribute("href");
+    if (manageHref) {
+      const token = manageHref.split("/mi-cita/")[1];
+      await page.request.post(`/api/reservas/${token}`, {
+        headers: { Origin: origin },
+        data: { action: "cancel" },
+      });
+    }
   });
 
   test("Lógica 45 min en intervalos de 30 min: bloquea 2 bloques consecutivos y cirugías/días libres bloquean la agenda", async ({ page }) => {
@@ -98,7 +113,7 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     const serviceSelect = page.locator("#service-select");
     await serviceSelect.selectOption("limpieza"); // 45 min
 
-    await expect(page.locator("text=se bloquearán")).toBeVisible();
+    await expect(page.locator("text=se reservarán")).toBeVisible();
     await expect(page.locator("text=2 bloques consecutivos")).toBeVisible();
 
     const firstSlot = page.locator("button:has-text('Disponible')").first();
@@ -121,7 +136,8 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
     await expect(page.locator("#today-title")).toContainText("Orden de pacientes hoy");
 
     await page.goto("/panel/mensajes");
-    await expect(page.locator("#future-bot-heading")).toContainText("Bot de WhatsApp con API Local");
+    await expect(page.getByRole("heading", { name: "Mensajes de citas y recordatorios" })).toBeVisible();
+    await expect(page.getByText(/cola de envíos de WhatsApp/i)).toBeVisible();
 
     await page.goto("/panel/agenda");
     await expect(page.getByRole("button", { name: /cirugía \/ día libre/i })).toBeVisible();
