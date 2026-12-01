@@ -87,19 +87,32 @@ function configAdminServices(): AdminService[] {
   }));
 }
 
+// Códigos SQLSTATE de "el esquema aún no existe": tabla (42P01), columna (42703) o esquema (3F000).
+const missingSchemaCodes = new Set(["42P01", "42703", "3F000"]);
+
+function isMissingSchema(error: unknown) {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && missingSchemaCodes.has(code);
+}
+
+/**
+ * El fallback a config/site.ts solo aplica si el catálogo todavía no existe (esquema/tabla ausentes)
+ * o está vacío. Cualquier otro error de BD se propaga: caer a config marcaría como activos servicios
+ * dados de baja y mostraría precios viejos ante una caída transitoria.
+ */
 async function readAll(executor?: Sql): Promise<AdminService[]> {
   try {
     const db = executor ?? await getDb();
     const { rows } = await db.query<ServiceRow>(`SELECT ${columns} FROM services ORDER BY sort_order, id`);
     return rows.length ? rows.map(toAdmin) : configAdminServices();
   } catch (error) {
-    // La reserva pública no debe caerse si el catálogo no se puede leer.
-    console.error("catalog: lectura de servicios falló, se usa config/site.ts", error);
+    if (!isMissingSchema(error)) throw error;
+    console.error("catalog: la tabla de servicios no existe todavía, se usa config/site.ts", error);
     return configAdminServices();
   }
 }
 
-/** Servicios activos para la API/páginas públicas. Nunca lanza; cae a config/site.ts. */
+/** Servicios activos para la API/páginas públicas. Cae a config/site.ts solo si el catálogo no existe o está vacío; otros errores de BD se propagan. */
 export async function getPublicServices(): Promise<PublicService[]> {
   return (await readAll()).filter((service) => service.active).map(toPublic);
 }
