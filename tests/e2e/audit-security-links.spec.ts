@@ -4,10 +4,29 @@ function sameOrigin(baseURL?: string) {
   return new URL(baseURL ?? "http://127.0.0.1:3000").origin;
 }
 
+function limaToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function futureLimaWeekday(workingDaysAhead: number) {
+  const d = new Date(`${limaToday()}T12:00:00Z`);
+  let remaining = workingDaysAhead;
+  while (remaining > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0) remaining -= 1;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
 test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/Recepción y parámetros", () => {
   test("Aislamiento de odontólogo: no ve leads PENDING/unassigned ni falla al abrir /panel/clinica con ID ajeno", async ({ page, request, baseURL }) => {
     const origin = sameOrigin(baseURL);
-    const day = "2026-12-29"; // Martes laborable futuro
+    const day = futureLimaWeekday(16); // Día hábil futuro en America/Lima
     // Buscar dinámicamente un horario libre para evitar 409 en reintentos
     const dispRes = await request.get(`/api/disponibilidad?date=${day}&serviceId=evaluacion&professionalId=odonto-a`);
     expect(dispRes.status()).toBe(200);
@@ -196,6 +215,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
 
   test("Fuzzing de parámetros en reservas, agenda, clínica, pagos y mensajes (sin 500)", async ({ request, baseURL }) => {
     const origin = sameOrigin(baseURL);
+    const validDay = futureLimaWeekday(10);
     // 1. Reservas públicas: fechas imposibles, bytes nulos, largos excedidos
     expect((await request.get("/api/reservas?fecha=2026-02-31")).status()).toBe(400);
     expect((await request.get("/api/reservas?mes=0001-01")).status()).toBe(400);
@@ -204,7 +224,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
       (await request.post("/api/reservas", {
         headers: { Origin: origin },
         data: {
-          date: "2026-12-15",
+          date: validDay,
           time: "10:00",
           name: "Test Nulo",
           phone: "966123123",
@@ -221,7 +241,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
       headers: { Origin: origin },
       data: { email: "admin@demo.test", password: "DemoDental!101" },
     });
-    expect((await request.get("/api/panel/agenda?date=2026-12-15&days=30")).status()).toBe(400);
+    expect((await request.get(`/api/panel/agenda?date=${validDay}&days=30`)).status()).toBe(400);
     expect((await request.post("/api/panel/agenda", { headers: { Origin: origin }, data: { action: "no_existe" } })).status()).toBe(400);
     expect(
       (await request.post("/api/panel/agenda", {
