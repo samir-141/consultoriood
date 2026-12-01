@@ -65,13 +65,16 @@ test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN"
 });
 
 test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asignado", async t => {
-  await setup(t); const admin=await cookie("admin@demo.test"), receptionist=await cookie("recepcion@demo.test");
+  const db=await setup(t); const admin=await cookie("admin@demo.test"), receptionist=await cookie("recepcion@demo.test");
   const {createLocation,createAccount,setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts");
   await createLocation({id:"sede-b",name:"Sede B"},"demo-admin");
   await createAccount({id:"cuenta-a",locationId:"huamanga",name:"Caja A",type:"efectivo"},"demo-admin");
   await createAccount({id:"cuenta-b",locationId:"sede-b",name:"Caja B",type:"efectivo"},"demo-admin");
-  await setUserLocations("demo-frontdesk",["huamanga"]);
+  await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
   await setRolePermissions("RECEPCION",["finance.read","accounts.manage","locations.manage"],"demo-admin");
+  const financeAudits=(await db.query("SELECT entity_type,actor_id FROM finance_audit_log WHERE entity_type IN ('role_permission','user_locations')")).rows;
+  assert.ok(financeAudits.some(row=>row.entity_type==="role_permission"&&row.actor_id==="demo-admin"));
+  assert.ok(financeAudits.some(row=>row.entity_type==="user_locations"&&row.actor_id==="demo-admin"));
   const {POST}=await import("../../app/api/panel/finanzas/cuentas/route.ts");
   assert.equal((await POST(req("POST","/api/panel/finanzas/cuentas",receptionist,{locationId:"huamanga",name:"Nueva A",type:"efectivo"}))).status,201);
   assert.equal((await POST(req("POST","/api/panel/finanzas/cuentas",receptionist,{locationId:"sede-b",name:"Nueva B",type:"efectivo"}))).status,403);
@@ -85,6 +88,18 @@ test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asigna
   assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/no-existe",admin),{params:Promise.resolve({id:"no-existe"})})).status,404);
   assert.equal((await accountRoute.GET(req("GET","/api/panel/finanzas/cuentas/cuenta-b",receptionist),{params:Promise.resolve({id:"cuenta-b"})})).status,403);
   assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK"}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
+});
+
+test("F1 revisión: sede por defecto solo se desactiva transfiriendo el default", async t => {
+  const db=await setup(t),admin=await cookie("admin@demo.test"),{createLocation}=await import("../../lib/finance-store.ts");
+  await createLocation({id:"sede-reemplazo",name:"Sede reemplazo"},"demo-admin");
+  const route=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
+  assert.equal((await route.DELETE(req("DELETE","/api/panel/finanzas/sedes/huamanga",admin),{params:Promise.resolve({id:"huamanga"})})).status,409);
+  const moved=await route.PATCH(req("PATCH","/api/panel/finanzas/sedes/huamanga",admin,{active:false,replacementDefaultId:"sede-reemplazo"}),{params:Promise.resolve({id:"huamanga"})});
+  assert.equal(moved.status,200);
+  const defaults=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.deepEqual(defaults.rows.map(row=>row.id),["sede-reemplazo"]);
+  const oldAudit=await db.query("SELECT changes FROM finance_audit_log WHERE entity_type='location' AND entity_id='huamanga' ORDER BY changed_at DESC LIMIT 1");
+  assert.equal(oldAudit.rows[0].changes.is_default,false);
 });
 
 test("F1 revisión: no se crean ni mueven cuentas hacia una sede inactiva", async t => {
