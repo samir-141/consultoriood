@@ -10,6 +10,27 @@ async function signInWithDemo(page: Page, roleButton: "Administración" | "Recep
 }
 
 test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorización", () => {
+  test("no muestra éxito de creación si falla la recarga del panel", async ({ page }) => {
+    await signInWithDemo(page, "Administración");
+    await page.goto("/panel/finanzas");
+    const suffix = Date.now().toString().slice(-6);
+    const sedeName = `Sede recarga E2E ${suffix}`;
+    const refreshError = "No se pudo actualizar la lista de sedes.";
+    await page.route("**/api/panel/finanzas/sedes", async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: refreshError }) });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.getByRole("button", { name: "+ Nueva sede" }).click();
+    await page.getByLabel("Nombre de la sede").fill(sedeName);
+    await page.getByRole("button", { name: "Crear sede" }).click();
+    await expect(page.getByRole("alert").first()).toContainText(refreshError);
+    await expect(page.getByRole("status")).not.toContainText(`Sede "${sedeName}" creada.`);
+    await page.unrouteAll();
+  });
+
   test("ADMIN crea una sede, le agrega una cuenta y la desactiva; verifica permisos y categorías", async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {

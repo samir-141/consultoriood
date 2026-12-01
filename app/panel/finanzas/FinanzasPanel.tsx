@@ -105,6 +105,7 @@ export default function FinanzasPanel({
       router.refresh();
     } catch (cause) {
       setError(errorMessage(cause));
+      throw cause;
     }
   }
 
