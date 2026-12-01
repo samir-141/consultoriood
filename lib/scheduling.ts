@@ -745,6 +745,7 @@ async function insertAppointment(sql: Sql, details: {
 
 export async function hold(input: Input, idempotencyKey: string | null = null) {
   const patient = patientFields(input);
+  // Lectura previa solo para fallar rápido; el servicio que se guarda se relee dentro de la transacción.
   const service = await svc(input.serviceId);
   const optIn = input.whatsappOptIn === true;
   const date = validatedDate(input.date);
@@ -782,7 +783,10 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
         throw new HttpError(409, "La referencia corresponde a otra reserva o a un turno que ya terminó.");
       }
     }
-    const timing = await chooseSlot(sql, input, service, now);
+    // Precio, duración y estado activo se leen aquí, dentro de la transacción de escritura que inserta la cita.
+    const current = await svc(input.serviceId, { sql });
+    candidates(preference, current);
+    const timing = await chooseSlot(sql, input, current, now);
     const expiresAt = confirmNow
       ? undefined
       : new Date(Math.min(now.getTime() + 10 * minutes, timing.start.getTime()));
@@ -814,7 +818,7 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
     }
     const appointment = await insertAppointment(sql, {
       patientId,
-      service,
+      service: current,
       timing,
       expiresAt,
       hash,
