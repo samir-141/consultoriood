@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 
+function sameOrigin(baseURL?: string) {
+  return new URL(baseURL ?? "http://127.0.0.1:3000").origin;
+}
+
 test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/Recepción y parámetros", () => {
-  test("Aislamiento de odontólogo: no ve leads PENDING/unassigned ni falla al abrir /panel/clinica con ID ajeno", async ({ page, request }) => {
+  test("Aislamiento de odontólogo: no ve leads PENDING/unassigned ni falla al abrir /panel/clinica con ID ajeno", async ({ page, request, baseURL }) => {
+    const origin = sameOrigin(baseURL);
     const day = "2026-12-29"; // Martes laborable futuro
     // Buscar dinámicamente un horario libre para evitar 409 en reintentos
     const dispRes = await request.get(`/api/disponibilidad?date=${day}&serviceId=evaluacion&professionalId=odonto-a`);
@@ -12,6 +17,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
 
     // 1. Reserva web pendiente sin confirmar para odonto-a
     const holdRes = await request.post("/api/reservas", {
+      headers: { Origin: origin },
       data: {
         date: day,
         time: freeSlot.time,
@@ -28,6 +34,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
       // Iniciar sesión como Odontólogo (odonto-a)
       const docContext = page.context();
       const loginDoc = await docContext.request.post("/api/sesion", {
+        headers: { Origin: origin },
         data: { email: "odontologia@demo.test", password: "DemoDental!101" },
       });
       expect(loginDoc.status()).toBe(200);
@@ -57,6 +64,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
 
       // Confirmar la reserva pendiente -> ahora sí se asigna a odonto-a y aparece en su agenda
       const confirmRes = await request.post(`/api/reservas/${holdJson.token}`, {
+        headers: { Origin: origin },
         data: { action: "confirm" },
       });
       expect(confirmRes.status()).toBe(200);
@@ -68,28 +76,35 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
       expect(confirmedRow.patientAssigned).toBe(true);
     } finally {
       // Limpiar reserva de prueba aunque falle un assert intermedio
-      await request.post(`/api/reservas/${holdJson.token}`, { data: { action: "cancel" } });
+      await request.post(`/api/reservas/${holdJson.token}`, {
+        headers: { Origin: origin },
+        data: { action: "cancel" },
+      });
     }
   });
 
-  test("Tabla unificada Admin/Recepción (/panel/citas), asignación de doctores y validaciones de parámetros", async ({ page, request }) => {
+  test("Tabla unificada Admin/Recepción (/panel/citas), asignación de doctores y validaciones de parámetros", async ({ page, request, baseURL }) => {
+    const origin = sameOrigin(baseURL);
     // Sin autenticación -> 401
     expect((await request.get("/api/panel/citas")).status()).toBe(401);
-    expect((await request.post("/api/panel/asignaciones", { data: {} })).status()).toBe(401);
+    expect((await request.post("/api/panel/asignaciones", { headers: { Origin: origin }, data: {} })).status()).toBe(401);
 
     // Odontólogo no accede a la tabla global de administración/secretaría
     await request.post("/api/sesion", {
+      headers: { Origin: origin },
       data: { email: "odontologia@demo.test", password: "DemoDental!101" },
     });
     expect((await request.get("/api/panel/citas")).status()).toBe(403);
     expect(
       (await request.post("/api/panel/asignaciones", {
+        headers: { Origin: origin },
         data: { action: "assign", patientId: "paciente-demo-1", professionalId: "odonto-a" },
       })).status(),
     ).toBe(403);
 
     // Recepción sí accede a /api/panel/citas y valida todos los parámetros
     const loginRec = await request.post("/api/sesion", {
+      headers: { Origin: origin },
       data: { email: "recepcion@demo.test", password: "DemoDental!101" },
     });
     expect(loginRec.status()).toBe(200);
@@ -113,6 +128,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // Crear paciente sin asignar y probar /api/panel/asignaciones
     const uniqueSuffix = Date.now().toString().slice(-6);
     const createdPacRes = await request.post("/api/panel/pacientes", {
+      headers: { Origin: origin },
       data: { name: `Paciente Tabla ${uniqueSuffix}`, phone: `999${uniqueSuffix}`, dni: `48${uniqueSuffix}` },
     });
     expect(createdPacRes.status()).toBe(201);
@@ -120,6 +136,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
 
     // DNI duplicado en alta -> 409
     const dupDniRes = await request.post("/api/panel/pacientes", {
+      headers: { Origin: origin },
       data: { name: "Paciente Duplicado", phone: `988${uniqueSuffix}`, dni: `48${uniqueSuffix}` },
     });
     expect(dupDniRes.status()).toBe(409);
@@ -127,27 +144,32 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // Asignación con validaciones
     expect(
       (await request.post("/api/panel/asignaciones", {
+        headers: { Origin: origin },
         data: { action: "invalid", patientId: patient.id, professionalId: "odonto-a" },
       })).status(),
     ).toBe(400);
     expect(
       (await request.post("/api/panel/asignaciones", {
+        headers: { Origin: origin },
         data: { action: "assign", patientId: "no-existe-id", professionalId: "odonto-a" },
       })).status(),
     ).toBe(404);
     expect(
       (await request.post("/api/panel/asignaciones", {
+        headers: { Origin: origin },
         data: { action: "assign", patientId: patient.id, professionalId: "no-existe" },
       })).status(),
     ).toBe(400);
 
     const assignOk = await request.post("/api/panel/asignaciones", {
+      headers: { Origin: origin },
       data: { action: "assign", patientId: patient.id, professionalId: "odonto-a" },
     });
     expect(assignOk.status()).toBe(200);
     expect((await assignOk.json()).assignedProfessionalIds).toContain("odonto-a");
 
     const unassignOk = await request.post("/api/panel/asignaciones", {
+      headers: { Origin: origin },
       data: { action: "unassign", patientId: patient.id, professionalId: "odonto-a" },
     });
     expect(unassignOk.status()).toBe(200);
@@ -159,6 +181,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
     const loginPageRec = await page.context().request.post("/api/sesion", {
+      headers: { Origin: origin },
       data: { email: "recepcion@demo.test", password: "DemoDental!101" },
     });
     expect(loginPageRec.status()).toBe(200);
@@ -166,18 +189,20 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     await expect(page.getByRole("heading", { name: "Citas, pacientes y doctores" })).toBeVisible();
     await expect(page.locator("table")).toBeVisible();
     await expect(page.locator("th", { hasText: "Paciente" })).toBeVisible();
-    await expect(page.locator("th", { hasText: "Doctor de la cita" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Doctor", exact: true })).toBeVisible();
     await expect(page.locator("th", { hasText: "Cargo clínico" })).toBeVisible();
     expect(consoleErrors).toEqual([]);
   });
 
-  test("Fuzzing de parámetros en reservas, agenda, clínica, pagos y mensajes (sin 500)", async ({ request }) => {
+  test("Fuzzing de parámetros en reservas, agenda, clínica, pagos y mensajes (sin 500)", async ({ request, baseURL }) => {
+    const origin = sameOrigin(baseURL);
     // 1. Reservas públicas: fechas imposibles, bytes nulos, largos excedidos
     expect((await request.get("/api/reservas?fecha=2026-02-31")).status()).toBe(400);
     expect((await request.get("/api/reservas?mes=0001-01")).status()).toBe(400);
     expect((await request.get(`/api/reservas?servicio=${"a".repeat(120)}`)).status()).toBe(400);
     expect(
       (await request.post("/api/reservas", {
+        headers: { Origin: origin },
         data: {
           date: "2026-12-15",
           time: "10:00",
@@ -193,18 +218,21 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
 
     // 3. Agenda: días inválidos, acción inválida, estado inválido
     await request.post("/api/sesion", {
+      headers: { Origin: origin },
       data: { email: "admin@demo.test", password: "DemoDental!101" },
     });
     expect((await request.get("/api/panel/agenda?date=2026-12-15&days=30")).status()).toBe(400);
-    expect((await request.post("/api/panel/agenda", { data: { action: "no_existe" } })).status()).toBe(400);
+    expect((await request.post("/api/panel/agenda", { headers: { Origin: origin }, data: { action: "no_existe" } })).status()).toBe(400);
     expect(
       (await request.post("/api/panel/agenda", {
+        headers: { Origin: origin },
         data: { action: "status", appointmentId: "cita-demo-1", status: "ESTADO_RARO" },
       })).status(),
     ).toBe(400);
 
     // 4. Historia clínica: fecha calendario imposible -> 400 (nunca 500), adjunto vacío -> 400 (no 413)
     const badHistoryRes = await request.post("/api/panel/clinica/paciente-demo-1", {
+      headers: { Origin: origin },
       data: {
         action: "history",
         history: { attentionDate: "2026-02-31" },
@@ -213,6 +241,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     expect(badHistoryRes.status()).toBe(400);
 
     const emptyAttachment = await request.post("/api/panel/clinica/paciente-demo-1/adjuntos", {
+      headers: { Origin: origin },
       multipart: {
         file: { name: "vacio.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) },
       },
@@ -220,11 +249,12 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     expect(emptyAttachment.status()).toBe(400);
 
     // 5. Mensajes: ID inexistente -> 404 (no 409)
-    expect((await request.post("/api/panel/mensajes", { data: { id: "mensaje-inexistente" } })).status()).toBe(404);
+    expect((await request.post("/api/panel/mensajes", { headers: { Origin: origin }, data: { id: "mensaje-inexistente" } })).status()).toBe(404);
 
     // 6. Pagos: rechaza abono contra cita CANCELLED (400)
     expect(
       (await request.post("/api/panel/pagos", {
+        headers: { Origin: origin },
         data: {
           action: "register",
           patientId: "paciente-demo-1",
