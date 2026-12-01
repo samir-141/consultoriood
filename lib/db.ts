@@ -5,6 +5,7 @@ import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { baseSchema } from "./schema";
 import { clinicalSchema } from "./clinical-schema";
 import { paymentSchema } from "./payment-schema";
+import { catalogSchema, seedCatalog } from "./catalog-schema";
 import { atLima, demoDay } from "./clinic-time";
 import { hashPassword } from "./password";
 import { isDemoEnabled } from "./demo-mode";
@@ -63,6 +64,8 @@ async function initialize() {
       await tx.exec(baseSchema);
       await tx.exec(clinicalSchema);
       await tx.exec(paymentSchema);
+      await tx.exec(catalogSchema);
+      await seedCatalog(tx);
       if (isDemoEnabled()) await seed(tx);
     });
     return db;
