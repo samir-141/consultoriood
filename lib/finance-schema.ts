@@ -38,14 +38,14 @@ export const financeSchema = `
     PRIMARY KEY(user_id, location_id)
   );
   CREATE TABLE IF NOT EXISTS finance_audit_log (
-    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('location','account','category','role_permission','user_locations','expense','recurring_template','cash_register')),
+    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('location','account','category','role_permission','user_locations','expense','recurring_template','cash_register','finance_setting')),
     entity_id text NOT NULL, action text NOT NULL CHECK(action IN ('created','updated','deactivated')),
     actor_id text NOT NULL, changed_at timestamptz NOT NULL DEFAULT now(), changes jsonb NOT NULL DEFAULT '{}'::jsonb
   );
   CREATE INDEX IF NOT EXISTS finance_audit_entity_idx ON finance_audit_log(entity_type, entity_id, changed_at DESC);
   ALTER TABLE finance_audit_log DROP CONSTRAINT IF EXISTS finance_audit_log_entity_type_check;
   ALTER TABLE finance_audit_log ADD CONSTRAINT finance_audit_log_entity_type_check
-    CHECK(entity_type IN ('location','account','category','role_permission','user_locations','expense','recurring_template','cash_register'));
+    CHECK(entity_type IN ('location','account','category','role_permission','user_locations','expense','recurring_template','cash_register','finance_setting'));
   CREATE OR REPLACE TRIGGER finance_audit_log_append_only BEFORE UPDATE OR DELETE ON finance_audit_log
     FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
   CREATE TABLE IF NOT EXISTS finance_migrations(migration_key text PRIMARY KEY, migrated_at timestamptz NOT NULL DEFAULT now());
