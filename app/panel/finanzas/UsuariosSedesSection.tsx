@@ -5,6 +5,10 @@ import { apiJson, errorMessage } from "./finanzas-api";
 import { ROLE_LABELS, type LocationItem, type StaffUserItem } from "./finanzas-types";
 import styles from "./finanzas.module.css";
 
+function sameIds(left: string[], right: string[]) {
+  return left.length === right.length && left.every((id) => right.includes(id));
+}
+
 export function UsuariosSedesSection({
   locations,
   staffUsers,
@@ -25,8 +29,18 @@ export function UsuariosSedesSection({
 
   const [lastSynced, setLastSynced] = useState(userLocationsByUser);
   if (lastSynced !== userLocationsByUser) {
+    const userIds = new Set([...Object.keys(lastSynced), ...Object.keys(userLocationsByUser)]);
+    const changedUsers = [...userIds].filter(
+      (userId) => !sameIds(lastSynced[userId] ?? [], userLocationsByUser[userId] ?? []),
+    );
     setLastSynced(userLocationsByUser);
-    setDrafts(userLocationsByUser);
+    if (changedUsers.length > 0) {
+      setDrafts((current) => {
+        const next = { ...current };
+        for (const userId of changedUsers) next[userId] = userLocationsByUser[userId] ?? [];
+        return next;
+      });
+    }
   }
 
   function toggleLocation(userId: string, locationId: string) {

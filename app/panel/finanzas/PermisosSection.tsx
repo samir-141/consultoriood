@@ -31,6 +31,10 @@ function buildRoleMap(rows: RolePermissionRow[]): Record<RoleName, Set<FinancePe
   return map;
 }
 
+function samePermissions(left: Set<FinancePermission>, right: Set<FinancePermission>) {
+  return left.size === right.size && [...left].every((permission) => right.has(permission));
+}
+
 export function PermisosSection({
   rolePermissions,
   onReload,
@@ -57,11 +61,18 @@ export function PermisosSection({
   // Sincroniza borradores cuando el servidor devuelve cambios frescos.
   const [lastSynced, setLastSynced] = useState(rolePermissions);
   if (lastSynced !== rolePermissions) {
+    const previousMap = buildRoleMap(lastSynced);
+    const changedRoles = ( ["RECEPCION", "ODONTOLOGO"] as const).filter(
+      (role) => !samePermissions(previousMap[role], savedMap[role]),
+    );
     setLastSynced(rolePermissions);
-    setDrafts({
-      RECEPCION: [...savedMap.RECEPCION],
-      ODONTOLOGO: [...savedMap.ODONTOLOGO],
-    });
+    if (changedRoles.length > 0) {
+      setDrafts((current) => {
+        const next = { ...current };
+        for (const role of changedRoles) next[role] = [...savedMap[role]];
+        return next;
+      });
+    }
   }
 
   function hasRoleChanges(role: EditableRole) {
