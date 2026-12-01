@@ -140,6 +140,23 @@ test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", asyn
   assert.deepEqual(audit.rows.map(row=>[row.entity_id,row.changes.isDefault]),[["huamanga",false],["sede-nueva",true]]);
 });
 
+test("F1 revisión: default rechaza destinos inválidos, no audita no-op y serializa cambios concurrentes", async t => {
+  const db=await setup(t),admin=await cookie("admin@demo.test");
+  const {createLocation}=await import("../../lib/finance-store.ts");
+  await createLocation({id:"sede-b",name:"Sede B"},"demo-admin");
+  await createLocation({id:"sede-c",name:"Sede C"},"demo-admin");
+  await createLocation({id:"sede-off",name:"Sede inactiva",active:false},"demo-admin");
+  const {PUT}=await import("../../app/api/panel/finanzas/sedes/[id]/predeterminada/route.ts");
+  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/desconocida/predeterminada",admin,{}),{params:Promise.resolve({id:"desconocida"})})).status,404);
+  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-off/predeterminada",admin,{}),{params:Promise.resolve({id:"sede-off"})})).status,409);
+  const before=Number((await db.query("SELECT count(*)::int AS n FROM finance_audit_log WHERE entity_type='location'")).rows[0].n);
+  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/huamanga/predeterminada",admin,{}),{params:Promise.resolve({id:"huamanga"})})).status,200);
+  const after=Number((await db.query("SELECT count(*)::int AS n FROM finance_audit_log WHERE entity_type='location'")).rows[0].n); assert.equal(after,before);
+  const responses=await Promise.all(["sede-b","sede-c"].map(id=>PUT(req("PUT",`/api/panel/finanzas/sedes/${id}/predeterminada`,admin,{}),{params:Promise.resolve({id})})));
+  assert.deepEqual(responses.map(response=>response.status),[200,200]);
+  const defaults=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.equal(defaults.rows.length,1); assert.ok(["sede-b","sede-c"].includes(defaults.rows[0].id));
+});
+
 test("F1 UI: lista usuarios solo para ADMIN y devuelve campos mínimos", async t => {
   await setup(t); const admin=await cookie("admin@demo.test"),receptionist=await cookie("recepcion@demo.test");
   const {setRolePermissions}=await import("../../lib/finance-store.ts");
@@ -162,4 +179,16 @@ test("F1 revisión: no se crean ni mueven cuentas hacia una sede inactiva", asyn
   await createAccount({id:"cuenta-activa",locationId:"huamanga",name:"Caja activa",type:"efectivo"},"demo-admin");
   const {PATCH}=await import("../../app/api/panel/finanzas/cuentas/[id]/route.ts");
   assert.equal((await PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-activa",admin,{locationId:"sede-off"}),{params:Promise.resolve({id:"cuenta-activa"})})).status,409);
+});
+
+test("F1 revisión: no se desactiva una sede con cuentas activas", async t => {
+  await setup(t); const admin=await cookie("admin@demo.test");
+  const {createLocation,createAccount}=await import("../../lib/finance-store.ts");
+  await createLocation({id:"sede-caja",name:"Sede con caja"},"demo-admin");
+  await createAccount({id:"cuenta-caja",locationId:"sede-caja",name:"Caja activa",type:"efectivo"},"demo-admin");
+  const locations=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
+  assert.equal((await locations.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-caja",admin),{params:Promise.resolve({id:"sede-caja"})})).status,409);
+  const accounts=await import("../../app/api/panel/finanzas/cuentas/[id]/route.ts");
+  assert.equal((await accounts.DELETE(req("DELETE","/api/panel/finanzas/cuentas/cuenta-caja",admin),{params:Promise.resolve({id:"cuenta-caja"})})).status,200);
+  assert.equal((await locations.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-caja",admin),{params:Promise.resolve({id:"sede-caja"})})).status,200);
 });
