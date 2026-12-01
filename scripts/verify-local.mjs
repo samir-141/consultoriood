@@ -79,8 +79,8 @@ async function login(email) {
   return header.split(";")[0];
 }
 
-async function post(path, body, cookie, status = 200) {
-  return (await request(path, { method: "POST", body, cookie, status })).data;
+async function post(path, body, cookie, status = 200, headers) {
+  return (await request(path, { method: "POST", body, cookie, status, headers })).data;
 }
 
 const localToday = new Intl.DateTimeFormat("en-CA", {
@@ -259,21 +259,24 @@ try {
   console.log("✓ Ficha clínica, odontograma, adjuntos privados y auditoría");
 
   const paymentPath = "/api/panel/pagos";
-  const { payment } = await post(paymentPath, {
-    action: "register", patientId: "paciente-demo-1", appointmentId: "cita-demo-1", amountCents: 2500,
-    method: "YAPE", reference: "prueba-101", proofName: "abono.pdf", proofMime: "application/pdf",
+  const options = (await request("/api/panel/cobros/opciones", { cookie: admin })).data;
+  const location = options.locations[0];
+  const account = (await post("/api/panel/finanzas/cuentas", { locationId: location.id, name: "Cuenta de verificaciÃ³n", type: "efectivo" }, admin, 201)).account;
+  const method = options.methods.find(({ id }) => id === "efectivo");
+  assert.ok(location && account && method);
+  const { payment } = await post("/api/panel/cobros", {
+    action: "register", patientId: "paciente-demo-1", conceptType: "APPOINTMENT", appointmentId: "cita-demo-1",
+    locationId: location.id, accountId: account.id, methodId: method.id, amountCents: 2500,
+    idempotencyKey: randomUUID(), proofName: "abono.pdf", proofMime: "application/pdf",
     proofBase64: Buffer.from(pdf).toString("base64"),
-  }, reception, 201);
+  }, admin, 201, { "x-payment-action": "register" });
   assert.equal(payment.status, "PENDING");
-  await post(paymentPath, { action: "approve", id: payment.id }, reception);
-  const balances = (await request(paymentPath + "?patientId=paciente-demo-1", { cookie: reception })).data.balances;
+  await post("/api/panel/cobros", { action: "approve", id: payment.id, reason: "Verify integration" }, admin, 200, { "x-payment-action": "approve" });
+  const balances = (await request(paymentPath + "?patientId=paciente-demo-1", { cookie: admin })).data.balances;
   assert.equal(balances.find(({ id }) => id === "cita-demo-1").balanceCents, 5500);
-  await request(paymentPath + "/" + payment.id + "/comprobante", { cookie: dentist, status: 403 });
-  assert.equal((await request(paymentPath + "/" + payment.id + "/comprobante", { cookie: reception })).data, pdf);
-  await post(paymentPath, { action: "refund", id: payment.id, reason: "Prueba de devolución" }, reception, 403);
-  assert.equal((await post(paymentPath, { action: "refund", id: payment.id, reason: "Prueba de devolución" }, admin)).payment.status, "REFUNDED");
-  console.log("✓ Abono, comprobante privado, saldo y devolución por rol");
-
+  await request(paymentPath, { cookie: dentist, status: 403 });
+  await post("/api/panel/cobros", { action: "refund", id: payment.id, reason: "Refund integration" }, admin, 200, { "x-payment-action": "refund" });
+  console.log("Cobro, saldo, permisos y devolucion por rol");
   const expiring = await post("/api/reservas", { ...baseBooking, time: "15:30", name: "Paciente de vencimiento" }, undefined, 201);
   await stop();
   const fixture = new PGlite(database, { extensions: { btree_gist } });

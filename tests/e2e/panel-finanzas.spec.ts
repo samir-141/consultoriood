@@ -304,6 +304,9 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
   });
 
   test("RECEPCION no ve la sección Finanzas, es redirigida en /panel/finanzas y recibe 403 en las rutas", async ({ page }) => {
+    // El servidor e2e confía explícitamente en esta cabecera para separar el bucket
+    // de este login del tráfico acumulado por el resto de la suite.
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": "198.51.100.32" });
     await signInWithDemo(page, "Recepción");
 
     // No ve el enlace en la navegación del panel

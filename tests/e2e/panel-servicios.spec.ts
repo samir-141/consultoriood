@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "198.51.100.33" });
+});
+
 test("ADMIN edita el precio de un servicio y consulta el historial", async ({ page }) => {
   await page.goto("/ingresar");
   await page.getByLabel("Correo").fill("admin@demo.test");
