@@ -112,13 +112,14 @@ test("SEC-04: x-forwarded-proto solo se honra con proxy confiable", (t) => {
   })), true);
 });
 
-test("SEC-07: el proxy redirige /panel sin sesión a /ingresar conservando el destino", () => {
+test("SEC-07: el proxy redirige /panel sin sesión a /ingresar sin parámetros", () => {
   assert.deepEqual(proxyConfig.matcher, "/panel/:path*");
   const response = proxy(new NextRequest("http://127.0.0.1:3421/panel/agenda?date=2026-12-01"));
   assert.equal(response.status, 307);
   const location = new URL(response.headers.get("location"));
   assert.equal(location.pathname, "/ingresar");
-  assert.equal(location.searchParams.get("next"), "/panel/agenda?date=2026-12-01");
+  assert.equal(location.search, "");
+  assert.equal(location.hash, "");
 });
 
 test("SEC-07: el proxy deja pasar una cookie con forma de token y rechaza una corrupta", () => {

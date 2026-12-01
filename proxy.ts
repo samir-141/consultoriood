@@ -12,9 +12,9 @@ export function proxy(request: NextRequest) {
   if (token && SESSION_TOKEN_PATTERN.test(token)) {
     return NextResponse.next();
   }
-  const login = new URL("/ingresar", request.url);
-  login.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
-  return NextResponse.redirect(login);
+  // Sin parámetros: la ruta y el query del panel pueden llevar identificadores de
+  // pacientes y no deben quedar en historial, registros ni cabeceras Referer.
+  return NextResponse.redirect(new URL("/ingresar", request.url));
 }
 
 export const config = {
