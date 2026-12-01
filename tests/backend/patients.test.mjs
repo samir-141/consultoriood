@@ -115,7 +115,8 @@ test("Base de clientes: reserva sin correo guarda DNI/síntomas y reutiliza clie
   }
   assert.ok(freeSlots.length >= 3, "Debe haber al menos 3 turnos libres en los próximos 14 días");
 
-  await hold({
+  // TASK-002: conserva la fecha de la primera cita para simular otro día entre reservas.
+  const firstBooking = await hold({
     serviceId: "evaluacion",
     date: freeSlots[0].date,
     time: freeSlots[0].time,
@@ -127,8 +128,11 @@ test("Base de clientes: reserva sin correo guarda DNI/síntomas y reutiliza clie
     whatsappOptIn: true,
     confirmNow: true,
   });
+  // TASK-002: simula el paso del tiempo para no activar el tope diario en esta prueba heredada.
+  await db.query("UPDATE appointments SET created_at = created_at - interval '1 day' WHERE id = $1", [firstBooking.appointment.id]);
 
-  await hold({
+  // TASK-002: guarda la segunda cita para poder simular un día distinto antes de la tercera.
+  const secondBooking = await hold({
     serviceId: "evaluacion",
     date: freeSlots[1].date,
     time: freeSlots[1].time,
@@ -140,11 +144,15 @@ test("Base de clientes: reserva sin correo guarda DNI/síntomas y reutiliza clie
     whatsappOptIn: true,
     confirmNow: true,
   });
+  // TASK-002: simula el paso del tiempo para no activar el tope diario en esta prueba heredada.
+  await db.query("UPDATE appointments SET created_at = created_at - interval '1 day' WHERE id = $1", [secondBooking.appointment.id]);
 
   const samePatientRows = await db.query("SELECT id, name, phone, email, dni FROM patients WHERE dni = $1", ["45524564"]);
   assert.equal(samePatientRows.rows.length, 1);
   assert.equal(samePatientRows.rows[0].email, null);
 
+  // TASK-002: la primera cita ya terminó para que la tercera no active el tope de citas activas.
+  await db.query("UPDATE appointments SET status = 'COMPLETED' WHERE id = $1", [firstBooking.appointment.id]);
   await hold({
     serviceId: "evaluacion",
     date: freeSlots[2].date,

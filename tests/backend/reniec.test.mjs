@@ -99,8 +99,14 @@ test("Base de clientes + SEC-01: solo el personal autenticado obtiene nombre y t
   const directory = await mkdtemp(path.join(base, "dental-reniec-db-"));
   const previousUrl = process.env.RENIEC_API_URL;
   const previousToken = process.env.RENIEC_API_TOKEN;
-  delete process.env.RENIEC_API_URL;
-  delete process.env.RENIEC_API_TOKEN;
+  const previousFetch = globalThis.fetch;
+  process.env.RENIEC_API_URL = "https://reniec.local.test/dni/{dni}";
+  process.env.RENIEC_API_TOKEN = "token-local-simulado";
+  let externalCalls = 0;
+  globalThis.fetch = async () => {
+    externalCalls += 1;
+    throw new Error("Una solicitud anónima no debe consultar al proveedor.");
+  };
   process.env.DENTAL_DATA_DIR = directory;
   process.env.NODE_ENV = "test";
   process.env.DENTAL_DEMO_MODE = "true";
@@ -118,6 +124,7 @@ test("Base de clientes + SEC-01: solo el personal autenticado obtiene nombre y t
     else process.env.RENIEC_API_URL = previousUrl;
     if (previousToken === undefined) delete process.env.RENIEC_API_TOKEN;
     else process.env.RENIEC_API_TOKEN = previousToken;
+    globalThis.fetch = previousFetch;
     await rm(directory, { recursive: true, force: true });
   });
 
@@ -130,13 +137,10 @@ test("Base de clientes + SEC-01: solo el personal autenticado obtiene nombre y t
     dniProvided: true,
   });
 
-  // Visitante anónimo nunca recibe teléfono ni datos internos de PostgreSQL.
+  // La petición anónima se rechaza antes de consultar el proveedor.
   const anonRes = await getDniLookup(new Request("http://127.0.0.1:3323/api/reniec?dni=75582020"));
-  assert.equal(anonRes.status, 200);
-  const anonBody = await anonRes.json();
-  assert.equal(anonBody.ok, false);
-  assert.equal(anonBody.phone, undefined);
-  assert.equal(anonBody.source, undefined);
+  assert.equal(anonRes.status, 401);
+  assert.equal(externalCalls, 0);
 
   // Personal autenticado sí recibe nombre y teléfono desde la BD interna de clientes.
   const loginRes = await login(new Request("http://127.0.0.1:3323/api/sesion"), "recepcion@demo.test", "DemoDental!101");

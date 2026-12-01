@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import { PublicIcon } from "@/app/components/public-icon";
-import { lookupDniReniec } from "@/app/components/reniec-lookup";
 import {
   BookingError,
   bookingMessage,
@@ -84,50 +83,6 @@ const emptyForm: PatientForm = {
   whatsappOptIn: true,
 };
 
-const LOCAL_PATIENT_STORAGE_KEY = "dental.reservar.patients.v1";
-
-type StoredDevicePatient = {
-  dni: string;
-  name: string;
-  phone: string;
-  updatedAt: number;
-};
-
-function readStoredPatientByDni(dni: string): StoredDevicePatient | null {
-  if (typeof window === "undefined" || !/^\d{8}$/.test(dni)) return null;
-  try {
-    const raw = window.localStorage.getItem(LOCAL_PATIENT_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, StoredDevicePatient> | null;
-    const entry = parsed?.[dni];
-    if (!entry || typeof entry.name !== "string" || typeof entry.phone !== "string") return null;
-    return entry;
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredPatientByDni(entry: { dni: string; name: string; phone: string }) {
-  if (typeof window === "undefined" || !/^\d{8}$/.test(entry.dni)) return;
-  try {
-    const raw = window.localStorage.getItem(LOCAL_PATIENT_STORAGE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Record<string, StoredDevicePatient>) : {};
-    const record: Record<string, StoredDevicePatient> =
-      parsed && typeof parsed === "object" && !Array.isArray(parsed) ? { ...parsed } : {};
-    record[entry.dni] = {
-      dni: entry.dni,
-      name: entry.name.trim(),
-      phone: entry.phone.trim(),
-      updatedAt: Date.now(),
-    };
-    const keys = Object.keys(record).sort((a, b) => (record[b]?.updatedAt ?? 0) - (record[a]?.updatedAt ?? 0));
-    const trimmed = Object.fromEntries(keys.slice(0, 10).map((key) => [key, record[key]]));
-    window.localStorage.setItem(LOCAL_PATIENT_STORAGE_KEY, JSON.stringify(trimmed));
-  } catch {
-    // Ignorar errores de cuota o modo privado en localStorage.
-  }
-}
-
 export default function BookingFlow({
   catalog,
   initialServiceId,
@@ -182,8 +137,6 @@ export default function BookingFlow({
   // Formulario del paciente
   const [patient, setPatient] = useState<PatientForm>(emptyForm);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [reniecBusy, setReniecBusy] = useState(false);
-  const [reniecNote, setReniecNote] = useState("");
 
   // Cita creada
   const [hold, setHold] = useState<Hold | null>(null);
@@ -196,20 +149,8 @@ export default function BookingFlow({
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const reservationAttempt = useRef<{ payload: string; key: string } | null>(null);
-  const reniecSeqRef = useRef(0);
-  const reniecAbortRef = useRef<AbortController | null>(null);
   // Candado sincrono para evitar doble POST en el mismo frame (FE-05).
   const submitLockRef = useRef(false);
-
-  // Cualquier edición manual de DNI o nombre invalida y aborta la consulta RENIEC en vuelo (FE-02).
-  function invalidateReniecLookup() {
-    reniecSeqRef.current += 1;
-    if (reniecAbortRef.current) {
-      reniecAbortRef.current.abort();
-      reniecAbortRef.current = null;
-    }
-    setReniecBusy(false);
-  }
 
   const currentService = catalog.services.find((s) => s.id === serviceId) ?? catalog.services[0];
   const assignedDoctor = catalog.professionals.find((p) => p.id === professionalId) ?? catalog.professionals[0];
@@ -225,75 +166,6 @@ export default function BookingFlow({
   function goToStep(next: BookingStep) {
     setServerError("");
     setStep(next);
-  }
-
-  async function consultReniec(rawDni: string, overwriteName: boolean) {
-    const clean = rawDni.replace(/\D/g, "").slice(0, 8);
-    if (clean.length !== 8) {
-      setReniecNote("Ingresa un DNI de 8 dígitos para autocompletar el nombre.");
-      return;
-    }
-    const localStored = readStoredPatientByDni(clean);
-    if (localStored) {
-      setPatient((prev) => ({
-        ...prev,
-        dni: clean,
-        name: overwriteName || !prev.name.trim() ? localStored.name : prev.name,
-        phone: overwriteName || !prev.phone.trim() ? localStored.phone : prev.phone,
-      }));
-      setFormErrors((prev) => {
-        if (!prev.name && !prev.phone) return prev;
-        const next = { ...prev };
-        delete next.name;
-        delete next.phone;
-        return next;
-      });
-      setReniecNote("✓ Nombre y teléfono completados automáticamente.");
-      return;
-    }
-    // Anula cualquier consulta en vuelo antes de iniciar una nueva.
-    if (reniecAbortRef.current) reniecAbortRef.current.abort();
-    const controller = new AbortController();
-    reniecAbortRef.current = controller;
-    const seq = ++reniecSeqRef.current;
-    setReniecBusy(true);
-    setReniecNote("");
-    try {
-      const res = await lookupDniReniec(clean, controller.signal);
-      if (controller.signal.aborted || seq !== reniecSeqRef.current) return;
-      if (res.ok && res.fullName) {
-        setPatient((prev) => ({
-          ...prev,
-          dni: clean,
-          name: overwriteName || !prev.name.trim() ? res.fullName! : prev.name,
-          phone: res.phone && (overwriteName || !prev.phone.trim()) ? res.phone : prev.phone,
-        }));
-        if (res.phone) {
-          setFormErrors((prev) => {
-            if (!prev.name && !prev.phone) return prev;
-            const next = { ...prev };
-            delete next.name;
-            delete next.phone;
-            return next;
-          });
-        }
-        setReniecNote(
-          res.phone ? "✓ Nombre y teléfono completados automáticamente." : "✓ Nombre completado automáticamente.",
-        );
-      } else {
-        setReniecNote(res.message ?? res.error ?? "No se encontró ese DNI; escribe tu nombre manualmente.");
-      }
-    } catch {
-      if (!controller.signal.aborted && seq === reniecSeqRef.current) {
-        setReniecNote("No pudimos verificar el DNI ahora; escribe tu nombre manualmente.");
-      }
-    } finally {
-      // Solo la petición dueña del ref actual puede liberar el estado de ocupado.
-      if (reniecAbortRef.current === controller) {
-        reniecAbortRef.current = null;
-        setReniecBusy(false);
-      }
-    }
   }
 
   // Validación en cliente del Paso 2
@@ -349,19 +221,16 @@ export default function BookingFlow({
       }
 
       const result = await postBooking<Hold>("/api/reservas", data, reservationAttempt.current.key);
-      if (data.dni && /^\d{8}$/.test(data.dni)) {
-        saveStoredPatientByDni({ dni: data.dni, name: data.name, phone: data.phone });
-      }
       setHold(result);
       setAppointment(result.appointment);
       goToStep(3);
     } catch (err) {
       if (err instanceof BookingError && (err.status === 409 || err.status === 410)) {
-        setServerError(bookingMessage(err));
         setSelectedSlot(null);
         monthHook.refresh();
         slotsHook.refresh();
         goToStep(1);
+        setServerError(bookingMessage(err));
       } else {
         setServerError(bookingMessage(err));
       }
@@ -747,50 +616,24 @@ export default function BookingFlow({
                   <label htmlFor="patient-dni" className={styles.formLabel}>
                     DNI (opcional)
                   </label>
-                  <div className={styles.reniecInputRow}>
-                    <input
-                      id="patient-dni"
-                      name="dni"
-                      type="text"
-                      inputMode="numeric"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="next"
-                      maxLength={8}
-                      aria-describedby={reniecNote ? "patient-dni-status" : undefined}
-                      placeholder="Ej. 45678901"
-                      value={patient.dni}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, "").slice(0, 8);
-                        invalidateReniecLookup();
-                        setPatient((prev) => ({ ...prev, dni: val }));
-                        if (val.length === 8 && (!patient.name.trim() || !patient.phone.trim())) {
-                          void consultReniec(val, false);
-                        }
-                      }}
-                      className={styles.textInput}
-                    />
-                    <button
-                      type="button"
-                      className="button-secondary"
-                      aria-label="Autocompletar nombre con DNI"
-                      disabled={reniecBusy || patient.dni.replace(/\D/g, "").length !== 8}
-                      onClick={() => void consultReniec(patient.dni, true)}
-                    >
-                      {reniecBusy ? "Buscando…" : "Autocompletar"}
-                    </button>
-                  </div>
-                  {reniecNote && (
-                    <span
-                      id="patient-dni-status"
-                      role="status"
-                      aria-live="polite"
-                      className={reniecNote.startsWith("✓") ? styles.reniecSuccessMsg : styles.reniecMutedMsg}
-                    >
-                      {reniecNote}
-                    </span>
-                  )}
+                  <input
+                    id="patient-dni"
+                    name="dni"
+                    type="text"
+                    inputMode="numeric"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    enterKeyHint="next"
+                    maxLength={8}
+                    placeholder="Ej. 45678901"
+                    value={patient.dni}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "").slice(0, 8);
+                      setPatient((prev) => ({ ...prev, dni: val }));
+                    }}
+                    className={styles.textInput}
+                  />
                 </div>
 
                 <div className={styles.formField}>
@@ -852,7 +695,6 @@ export default function BookingFlow({
                   value={patient.name}
                   onChange={(e) => {
                     const nextName = e.target.value;
-                    invalidateReniecLookup();
                     setPatient({ ...patient, name: nextName });
                     if (formErrors.name && nextName.trim().length >= 2) {
                       setFormErrors((prev) => {
@@ -865,7 +707,7 @@ export default function BookingFlow({
                   className={`${styles.textInput} ${formErrors.name ? styles.inputError : ""}`}
                 />
                 {formErrors.name && (
-                  <span id="patient-name-error" className={styles.fieldErrorMsg}>
+                  <span id="patient-name-error" role="alert" className={styles.fieldErrorMsg}>
                     {formErrors.name}
                   </span>
                 )}
