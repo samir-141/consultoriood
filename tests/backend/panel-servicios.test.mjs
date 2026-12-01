@@ -59,4 +59,11 @@ test("T3: solo ADMIN y ODONTOLOGO editan; el historial se devuelve y la entrada 
   const data = await response.json();
   assert.equal(data.histories.limpieza.length, 2);
   assert.deepEqual(new Set(data.histories.limpieza.map((entry) => entry.changedBy)), new Set(["demo-admin", "demo-dentist"]));
+  // La UI recibe el nombre para mostrarlo, sin email ni hash del usuario.
+  assert.deepEqual(
+    new Set(data.histories.limpieza.map((entry) => entry.changedByName)),
+    new Set(["Administración Clínica", "Edu Gómez Delgado"]),
+  );
+  const serialized = JSON.stringify(data.histories);
+  assert.ok(!serialized.includes("@demo.test") && !serialized.includes("password_hash"));
 });

@@ -221,3 +221,52 @@ test("T4: hold relee precio y duración dentro de la transacción de escritura",
     name: "Otra Paciente", phone: "900000333", confirmNow: true,
   }), isStatus(400));
 });
+
+test("T5: el historial resuelve el nombre del usuario sin exponer otros datos", async (t) => {
+  const db = await withDb(t);
+  const { updateService, getServicePriceHistory } = await import("../../lib/catalog-store.ts");
+
+  await db.query(
+    "INSERT INTO users (id, name, email, role, password_hash) VALUES ($1,$2,$3,'ADMIN',$4)",
+    ["u-hist", "Dra. Ana Torres", "ana@example.test", "hash-secreto"],
+  );
+  await updateService("limpieza", { priceCents: 13000 }, "u-hist");
+
+  const [entry] = await getServicePriceHistory("limpieza");
+  assert.equal(entry.changedBy, "u-hist");
+  assert.equal(entry.changedByName, "Dra. Ana Torres");
+  // Solo se agrega el nombre: ni email, ni hash, ni rol.
+  assert.deepEqual(Object.keys(entry).sort(), [
+    "changedAt", "changedBy", "changedByName", "id", "newPriceCents", "oldPriceCents", "serviceId",
+  ]);
+  const serialized = JSON.stringify(entry);
+  assert.ok(!serialized.includes("ana@example.test") && !serialized.includes("hash-secreto"));
+
+  // Usuario eliminado: se conserva el id y el nombre queda en null (la UI muestra un texto neutro).
+  await db.query("DELETE FROM users WHERE id = $1", ["u-hist"]);
+  const [orphan] = await getServicePriceHistory("limpieza");
+  assert.equal(orphan.changedBy, "u-hist");
+  assert.equal(orphan.changedByName, null);
+});
+
+test("T5: historiales por lote en una sola consulta, con tope por servicio", async (t) => {
+  const db = await withDb(t);
+  const { getServicePriceHistories, MAX_SERVICE_PRICE_HISTORY } = await import("../../lib/catalog-store.ts");
+
+  // 25 cambios con fechas crecientes: el más nuevo es hist-1 (hace 1 minuto).
+  for (let i = 1; i <= 25; i += 1) {
+    await db.query(
+      `INSERT INTO service_price_history (id, service_id, old_price_cents, new_price_cents, changed_by, changed_at)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [`hist-${i}`, "limpieza", 10000, 10000 + i, "u1", new Date(Date.now() - i * 60_000)],
+    );
+  }
+  assert.equal(Number((await db.query("SELECT count(*)::int AS n FROM service_price_history WHERE service_id = 'limpieza'")).rows[0].n), 25);
+
+  const histories = await getServicePriceHistories(["limpieza", "control", "evaluacion"]);
+  assert.equal(histories.limpieza.length, MAX_SERVICE_PRICE_HISTORY);
+  assert.deepEqual(histories.limpieza.map((entry) => entry.newPriceCents), Array.from({ length: 20 }, (_, index) => 10001 + index));
+  assert.deepEqual(histories.control, []);
+  assert.deepEqual(histories.evaluacion, []);
+  assert.equal(histories.limpieza[0].changedByName, null);
+});
