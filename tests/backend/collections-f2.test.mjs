@@ -53,3 +53,16 @@ test("F2a balances combine historical manual and new confirmed collections witho
   const listed=await (await import("../../app/api/panel/pagos/route.ts")).GET(req("GET","/api/panel/pagos",reception));const balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,3000);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE source_type='MANUAL_PAYMENT' AND source_id='old-pay'`)).rows[0].n,0);
 });
+
+test("F2a plan collections register, approve, reject overpayment, and refund",async t=>{
+  const db=await setup(t),admin=await cookie("admin@demo.test");await account(db);
+  await db.query(`INSERT INTO treatment_plans(id,patient_id,author_id,title,status) VALUES('plan-f2','paciente-demo-1','demo-dentist','Plan F2','IN_PROGRESS')`);
+  await db.query(`INSERT INTO treatment_plan_items(id,plan_id,position,procedure,price_cents,status) VALUES('item-f2-a','plan-f2',1,'Primera parte',3000,'PENDING'),('item-f2-b','plan-f2',2,'Segunda parte',2000,'PENDING')`);
+  const {POST}=await import("../../app/api/panel/cobros/route.ts"),planPayload={action:"register",patientId:"paciente-demo-1",conceptType:"PLAN",planId:"plan-f2",locationId:"huamanga",accountId:"cash-main",methodId:"efectivo",amountCents:3000,idempotencyKey:"plan-part-1"};
+  const created=await POST(req("POST","/api/panel/cobros",admin,planPayload));assert.equal(created.status,201);const id=(await created.json()).payment.id;
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id,reason:"Conforme"}))).status,200);
+  const extra=await POST(req("POST","/api/panel/cobros",admin,{...planPayload,idempotencyKey:"plan-part-2",amountCents:3000}));assert.equal(extra.status,201);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id:(await extra.json()).payment.id,reason:"Sobrepago"}))).status,409);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"refund",id,reason:"Devolución"}))).status,200);
+  const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements WHERE source_id=$1 ORDER BY direction`,[id]);assert.deepEqual(movements.rows.map(r=>[r.direction,r.amount_cents]),[["IN",3000],["OUT",3000]]);
+});

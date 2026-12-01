@@ -49,8 +49,10 @@ async function validateTarget(tx:Transaction,patientId:string,conceptType:string
     if(!r.rows[0])throw new HttpError(400,"Selecciona una cita activa del paciente."); return {label:r.rows[0].label,total:r.rows[0].total};
   }
   if(conceptType==="PLAN"){
-    const r=await tx.query<{label:string;total:number}>(`SELECT p.title AS label,COALESCE(sum(i.price_cents),0)::int AS total FROM treatment_plans p LEFT JOIN treatment_plan_items i ON i.plan_id=p.id WHERE p.id=$1 AND p.patient_id=$2 AND p.status NOT IN ('DRAFT','CANCELLED') GROUP BY p.id FOR SHARE`,[planId,patientId]);
-    if(!r.rows[0])throw new HttpError(400,"Selecciona un plan vigente del paciente."); return r.rows[0];
+    const plan=await tx.query<{label:string}>(`SELECT title AS label FROM treatment_plans WHERE id=$1 AND patient_id=$2 AND status NOT IN ('DRAFT','CANCELLED') FOR SHARE`,[planId,patientId]);
+    if(!plan.rows[0])throw new HttpError(400,"Selecciona un plan vigente del paciente.");
+    const total=await tx.query<{total:number}>(`SELECT COALESCE(sum(price_cents),0)::int AS total FROM treatment_plan_items WHERE plan_id=$1`,[planId]);
+    return {label:plan.rows[0].label,total:total.rows[0].total};
   }
   return null;
 }
