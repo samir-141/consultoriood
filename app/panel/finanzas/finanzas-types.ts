@@ -139,6 +139,14 @@ export const PERMISSION_META: Record<
     label: "Gestionar cuentas y cajas",
     description: "Crear, editar y activar o desactivar cuentas receptoras por sede.",
   },
+  "payments.collect": {
+    label: "Registrar cobros",
+    description: "Registrar cobros para las sedes asignadas.",
+  },
+  "payments.review": {
+    label: "Revisar cobros",
+    description: "Confirmar o rechazar cobros de las sedes asignadas.",
+  },
 };
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {

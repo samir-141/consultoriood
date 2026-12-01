@@ -7,6 +7,7 @@ import { clinicalSchema } from "./clinical-schema";
 import { paymentSchema } from "./payment-schema";
 import { catalogSchema, seedCatalog } from "./catalog-schema";
 import { financeSchema, seedFinance } from "./finance-schema";
+import { collectionSchema, seedCollectionFinance } from "./collection-schema";
 import { atLima, demoDay } from "./clinic-time";
 import { hashPassword } from "./password";
 import { isDemoEnabled } from "./demo-mode";
@@ -67,9 +68,11 @@ async function initialize() {
       await tx.exec(paymentSchema);
       await tx.exec(catalogSchema);
       await tx.exec(financeSchema);
+      await tx.exec(collectionSchema);
       await seedCatalog(tx);
       if (isDemoEnabled()) await seed(tx);
       await seedFinance(tx);
+      await seedCollectionFinance(tx);
     });
     return db;
   } catch (error) {

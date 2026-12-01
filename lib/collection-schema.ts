@@ -1,0 +1,100 @@
+import type { Sql } from "./db";
+
+// F2a adds a parallel collection ledger. Legacy manual_payments constraints and history stay intact.
+export const collectionSchema = `
+  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS location_id text REFERENCES clinic_locations(id);
+  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS account_id text REFERENCES financial_accounts(id);
+  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS method_id text;
+  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS concept_type text;
+  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS concept_label text;
+
+  CREATE TABLE IF NOT EXISTS payment_methods (
+    id text PRIMARY KEY, name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 80),
+    kind text NOT NULL CHECK(kind IN ('CASH','DIGITAL','CARD','OTHER')),
+    reference_required boolean NOT NULL DEFAULT false, proof_required boolean NOT NULL DEFAULT false,
+    default_account_id text REFERENCES financial_accounts(id), active boolean NOT NULL DEFAULT true,
+    sort_order integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(), updated_by text REFERENCES users(id)
+  );
+  CREATE TABLE IF NOT EXISTS collection_payments (
+    id text PRIMARY KEY, patient_id text NOT NULL REFERENCES patients(id), entered_by text NOT NULL REFERENCES users(id),
+    appointment_id text REFERENCES appointments(id), plan_id text REFERENCES treatment_plans(id),
+    concept_type text NOT NULL CHECK(concept_type IN ('APPOINTMENT','PLAN','OTHER')),
+    concept_label text NOT NULL CHECK(length(btrim(concept_label)) BETWEEN 1 AND 160),
+    location_id text NOT NULL REFERENCES clinic_locations(id), account_id text NOT NULL REFERENCES financial_accounts(id),
+    method_id text NOT NULL REFERENCES payment_methods(id), amount_cents integer NOT NULL CHECK(amount_cents BETWEEN 1 AND 999999999),
+    reference text NOT NULL DEFAULT '', reference_key text NOT NULL DEFAULT '', idempotency_key text NOT NULL UNIQUE,
+    status text NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','CONFIRMED','REJECTED','REFUNDED')),
+    reason text NOT NULL DEFAULT '', proof_name text, proof_mime text CHECK(proof_mime IN ('application/pdf','image/png','image/jpeg')),
+    proof_content bytea CHECK(octet_length(proof_content) BETWEEN 1 AND 10485760), proof_hash text,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    CHECK((concept_type='APPOINTMENT' AND appointment_id IS NOT NULL AND plan_id IS NULL) OR
+      (concept_type='PLAN' AND plan_id IS NOT NULL AND appointment_id IS NULL) OR
+      (concept_type='OTHER' AND appointment_id IS NULL AND plan_id IS NULL)),
+    CHECK((proof_name IS NULL AND proof_mime IS NULL AND proof_hash IS NULL AND proof_content IS NULL) OR
+      (proof_name IS NOT NULL AND proof_mime IS NOT NULL AND proof_hash IS NOT NULL AND proof_content IS NOT NULL)),
+    UNIQUE(method_id, reference_key, idempotency_key)
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS collection_payments_method_reference_idx
+    ON collection_payments(method_id,reference_key) WHERE reference_key <> '';
+  CREATE INDEX IF NOT EXISTS collection_payments_patient_idx ON collection_payments(patient_id,created_at DESC);
+  CREATE INDEX IF NOT EXISTS collection_payments_appointment_idx ON collection_payments(appointment_id) WHERE appointment_id IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS collection_payments_plan_idx ON collection_payments(plan_id) WHERE plan_id IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS collection_payment_events (
+    id text PRIMARY KEY, payment_id text NOT NULL REFERENCES collection_payments(id), actor_id text NOT NULL REFERENCES users(id),
+    status text NOT NULL CHECK(status IN ('PENDING','CONFIRMED','REJECTED','REFUNDED')), reason text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(payment_id,status)
+  );
+  CREATE OR REPLACE TRIGGER collection_payment_events_append_only BEFORE UPDATE OR DELETE ON collection_payment_events
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE TABLE IF NOT EXISTS financial_movements (
+    id text PRIMARY KEY, direction text NOT NULL CHECK(direction IN ('IN','OUT')),
+    amount_cents integer NOT NULL CHECK(amount_cents BETWEEN 1 AND 999999999), currency text NOT NULL DEFAULT 'PEN',
+    location_id text REFERENCES clinic_locations(id), account_id text REFERENCES financial_accounts(id),
+    source_type text NOT NULL CHECK(source_type IN ('MANUAL_PAYMENT','COLLECTION_PAYMENT')),
+    source_id text NOT NULL, event_key text NOT NULL, status text NOT NULL CHECK(status='CONFIRMED'),
+    actor_id text NOT NULL REFERENCES users(id), occurred_at timestamptz NOT NULL DEFAULT now(),
+    idempotency_key text NOT NULL UNIQUE, memo text NOT NULL DEFAULT '',
+    UNIQUE(source_type,source_id,event_key)
+  );
+  CREATE TABLE IF NOT EXISTS finance_movement_links (
+    source_type text NOT NULL CHECK(source_type IN ('MANUAL_PAYMENT','COLLECTION_PAYMENT')), source_id text NOT NULL,
+    event_key text NOT NULL, movement_id text NOT NULL UNIQUE REFERENCES financial_movements(id),
+    linked_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(source_type,source_id,event_key)
+  );
+  CREATE TABLE IF NOT EXISTS legacy_payment_assignments (
+    id text PRIMARY KEY, payment_id text NOT NULL REFERENCES manual_payments(id),
+    location_id text NOT NULL REFERENCES clinic_locations(id), account_id text NOT NULL REFERENCES financial_accounts(id),
+    actor_id text NOT NULL REFERENCES users(id), assigned_at timestamptz NOT NULL DEFAULT now(),
+    idempotency_key text NOT NULL UNIQUE
+  );
+  CREATE TABLE IF NOT EXISTS payment_audit_log (
+    id text PRIMARY KEY, entity_type text NOT NULL CHECK(entity_type IN ('payment_method','collection_payment')),
+    entity_id text NOT NULL, action text NOT NULL, actor_id text NOT NULL REFERENCES users(id),
+    changed_at timestamptz NOT NULL DEFAULT now(), changes jsonb NOT NULL DEFAULT '{}'::jsonb
+  );
+  ALTER TABLE payment_audit_log DROP CONSTRAINT IF EXISTS payment_audit_log_entity_type_check;
+  ALTER TABLE payment_audit_log ADD CONSTRAINT payment_audit_log_entity_type_check
+    CHECK(entity_type IN ('payment_method','collection_payment','legacy_reconciliation'));
+  CREATE OR REPLACE TRIGGER financial_movements_append_only BEFORE UPDATE OR DELETE ON financial_movements
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE OR REPLACE TRIGGER legacy_payment_assignments_append_only BEFORE UPDATE OR DELETE ON legacy_payment_assignments
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE INDEX IF NOT EXISTS payment_audit_entity_idx ON payment_audit_log(entity_type,entity_id,changed_at DESC);
+  CREATE OR REPLACE TRIGGER payment_audit_log_append_only BEFORE UPDATE OR DELETE ON payment_audit_log
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+`;
+
+export async function seedCollectionFinance(sql: Sql) {
+  const methods = [
+    ["efectivo", "Efectivo", "CASH", false, false, 10],
+    ["yape", "Yape", "DIGITAL", true, false, 20],
+    ["plin", "Plin", "DIGITAL", true, false, 30],
+    ["transferencia", "Transferencia", "DIGITAL", true, true, 40],
+    ["tarjeta-pos", "Tarjeta / POS", "CARD", false, true, 50],
+  ] as const;
+  for (const [id,name,kind,referenceRequired,proofRequired,sortOrder] of methods) {
+    await sql.query(`INSERT INTO payment_methods(id,name,kind,reference_required,proof_required,sort_order)
+      VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`,[id,name,kind,referenceRequired,proofRequired,sortOrder]);
+  }
+}

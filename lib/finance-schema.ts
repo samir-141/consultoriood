@@ -25,10 +25,12 @@ export const financeSchema = `
   );
   CREATE TABLE IF NOT EXISTS role_permissions (
     role text NOT NULL CHECK(role IN ('ADMIN','RECEPCION','ODONTOLOGO')),
-    permission text NOT NULL CHECK(permission IN ('finance.read','finance.manage','expense.manage','payroll.read','commission.read','locations.manage','accounts.manage')),
+    permission text NOT NULL CHECK(permission IN ('finance.read','finance.manage','expense.manage','payroll.read','commission.read','locations.manage','accounts.manage','payments.collect','payments.review')),
     enabled boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now(), updated_by text,
     PRIMARY KEY(role, permission)
   );
+  ALTER TABLE role_permissions DROP CONSTRAINT IF EXISTS role_permissions_permission_check;
+  ALTER TABLE role_permissions ADD CONSTRAINT role_permissions_permission_check CHECK(permission IN ('finance.read','finance.manage','expense.manage','payroll.read','commission.read','locations.manage','accounts.manage','payments.collect','payments.review'));
   CREATE TABLE IF NOT EXISTS user_locations (
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     location_id text NOT NULL REFERENCES clinic_locations(id), created_at timestamptz NOT NULL DEFAULT now(),
@@ -47,11 +49,11 @@ export const financeSchema = `
     FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
 `;
 
-export const FINANCE_PERMISSIONS = ["finance.read", "finance.manage", "expense.manage", "payroll.read", "commission.read", "locations.manage", "accounts.manage"] as const;
+export const FINANCE_PERMISSIONS = ["finance.read", "finance.manage", "expense.manage", "payroll.read", "commission.read", "locations.manage", "accounts.manage", "payments.collect", "payments.review"] as const;
 export type FinancePermission = (typeof FINANCE_PERMISSIONS)[number];
 const defaults: Record<string, readonly FinancePermission[]> = {
   ADMIN: FINANCE_PERMISSIONS,
-  RECEPCION: ["finance.read"],
+  RECEPCION: ["finance.read", "payments.collect", "payments.review"],
   ODONTOLOGO: ["finance.read", "commission.read"],
 };
 

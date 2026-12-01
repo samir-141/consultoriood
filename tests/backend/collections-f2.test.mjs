@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+const origin="http://127.0.0.1:3324";
+async function setup(t){
+  const dir=await mkdtemp(path.join(tmpdir(),"dental-f2-"));process.env.DENTAL_DATA_DIR=dir;process.env.NODE_ENV="test";process.env.DENTAL_DEMO_MODE="true";
+  const {getDb}=await import("../../lib/db.ts"),db=await getDb();t.after(async()=>{await db.close();delete globalThis.dentalDatabase101;await rm(dir,{recursive:true,force:true});});return db;
+}
+async function cookie(email){const {login}=await import("../../lib/auth.ts"),r=await login(new Request(origin+"/api/sesion"),email,"DemoDental!101");return r.headers.get("set-cookie").split(";")[0];}
+function req(method,url,auth,body){return new Request(origin+url,{method,headers:{cookie:auth,origin, ...(body===undefined?{}:{"content-type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)})});}
+async function account(db,id="cash-main",location="huamanga"){await db.query(`INSERT INTO financial_accounts(id,location_id,name,type) VALUES($1,$2,'Caja de prueba','efectivo')`,[id,location]);}
+function payload(extra={}){return {action:"register",idempotencyKey:"req-1",patientId:"paciente-demo-1",conceptType:"APPOINTMENT",appointmentId:"cita-demo-1",locationId:"huamanga",accountId:"cash-main",methodId:"efectivo",amountCents:1000,...extra};}
+
+test("F2a migration is additive/idempotent; cash, idempotency, status movements, refund, reference rules and scope",async t=>{
+  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),{collectionSchema,seedCollectionFinance}=await import("../../lib/collection-schema.ts");
+  await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key) VALUES('pre-f2','paciente-demo-1','demo-admin',100,'PLIN','histórico','historico')`);
+  await db.transaction(tx=>tx.exec(collectionSchema));await db.transaction(tx=>tx.exec(collectionSchema));await seedCollectionFinance(db);await seedCollectionFinance(db);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM manual_payments WHERE id='pre-f2'`)).rows[0].n,1);
+  const methods=await db.query(`SELECT count(*)::int AS n FROM payment_methods`);assert.equal(methods.rows[0].n,5);
+  const checks=await db.query(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid='manual_payments'::regclass AND contype='c'`);assert.ok(checks.rows.some(r=>r.def.includes("YAPE")));
+  await account(db);const {setUserLocations}=await import("../../lib/finance-store.ts");await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");const {POST}=await import("../../app/api/panel/cobros/route.ts");
+  const created=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(created.status,201);const payment=(await created.json()).payment;
+  const legacyPost=(await import("../../app/api/panel/pagos/route.ts")).POST;assert.equal((await legacyPost(req("POST","/api/panel/pagos",reception,{action:"register"}))).status,409);
+  const retry=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(retry.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM collection_payments`)).rows[0].n,1);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
+  const {GET}=await import("../../app/api/panel/pagos/route.ts");let listed=await GET(req("GET","/api/panel/pagos",reception));let balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,0);
+  const rejected=await POST(req("POST","/api/panel/cobros",reception,{action:"reject",id:payment.id,reason:"No coincide"}));assert.equal(rejected.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
+  const second=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-2",amountCents:2000})));assert.equal(second.status,201);const secondId=(await second.json()).payment.id;
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE direction='IN'`)).rows[0].n,1);
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,1);
+  const refund=await POST(req("POST","/api/panel/cobros",admin,{action:"refund",id:secondId,reason:"Devolución al paciente"}));assert.equal(refund.status,200);
+  const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements ORDER BY occurred_at`);assert.deepEqual(movements.rows.map(x=>[x.direction,x.amount_cents]),[["IN",2000],["OUT",2000]]);
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-3",methodId:"yape"})))).status,400);
+  await db.query(`INSERT INTO clinic_locations(id,name,is_default,sort_order) VALUES('sede-b','Sede B',false,20)`);await account(db,"cash-b","sede-b");
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-4",locationId:"sede-b",accountId:"cash-b"})))).status,403);
+  const {GET:reconcileList,POST:reconcile}=await import("../../app/api/panel/cobros/conciliacion/route.ts");
+  assert.equal((await reconcileList(req("GET","/api/panel/cobros/conciliacion",admin))).status,200);
+  const assigned=await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2",locationId:"huamanga",accountId:"cash-main",idempotencyKey:"reconcile-pre-f2"}));assert.equal(assigned.status,201);
+  assert.equal((await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2",locationId:"huamanga",accountId:"cash-main",idempotencyKey:"reconcile-pre-f2"}))).status,200);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM legacy_payment_assignments WHERE payment_id='pre-f2'`)).rows[0].n,1);
+});
+
+test("F2a balances combine historical manual and new confirmed collections without counting pending/rejected",async t=>{
+  const db=await setup(t),reception=await cookie("recepcion@demo.test");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  await db.query(`INSERT INTO manual_payments(id,patient_id,appointment_id,entered_by,amount_cents,method,reference,reference_key,status) VALUES('old-pay','paciente-demo-1','cita-demo-1','demo-admin',1200,'YAPE','old-voucher','old-voucher','CONFIRMED')`);
+  const {POST}=await import("../../app/api/panel/cobros/route.ts");const p=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"sum-test",amountCents:1800})));const id=(await p.json()).payment.id;
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id,reason:"OK"}))).status,200);
+  const listed=await (await import("../../app/api/panel/pagos/route.ts")).GET(req("GET","/api/panel/pagos",reception));const balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,3000);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE source_type='MANUAL_PAYMENT' AND source_id='old-pay'`)).rows[0].n,0);
+});
