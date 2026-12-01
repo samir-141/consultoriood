@@ -49,8 +49,13 @@ export type ServicePriceChange = {
   oldPriceCents: number;
   newPriceCents: number;
   changedBy: string | null;
+  /** Nombre de quien hizo el cambio; null si el usuario ya no existe (no se exponen email, hash ni otros campos). */
+  changedByName: string | null;
   changedAt: Date;
 };
+
+/** Tope de entradas que devuelve el panel por servicio: basta para la UI y evita traer historiales completos. */
+export const MAX_SERVICE_PRICE_HISTORY = 20;
 
 type ServiceRow = {
   id: string; name: string; description: string; duration: number; priceCents: number;
@@ -59,6 +64,11 @@ type ServiceRow = {
 
 const columns = `id, name, short_description AS description, duration_minutes AS duration,
   price_cents AS "priceCents", active, sort_order AS "sortOrder", updated_at AS "updatedAt", updated_by AS "updatedBy"`;
+
+// Lista explícita: solo el nombre del usuario, nunca email/hash/rol.
+const priceHistoryColumns = `h.id, h.service_id AS "serviceId", h.old_price_cents AS "oldPriceCents",
+  h.new_price_cents AS "newPriceCents", h.changed_by AS "changedBy", u.name AS "changedByName",
+  h.changed_at AS "changedAt"`;
 
 // icon/intent/visit son contenido de presentación (no editable): se toman de config por id.
 function presentation(id: string) {
@@ -139,11 +149,35 @@ export async function getAdminServices(): Promise<AdminService[]> {
 export async function getServicePriceHistory(serviceId: string): Promise<ServicePriceChange[]> {
   const db = await getDb();
   const { rows } = await db.query<ServicePriceChange>(`
-    SELECT id, service_id AS "serviceId", old_price_cents AS "oldPriceCents",
-      new_price_cents AS "newPriceCents", changed_by AS "changedBy", changed_at AS "changedAt"
-    FROM service_price_history WHERE service_id = $1 ORDER BY changed_at DESC, id DESC
+    SELECT ${priceHistoryColumns}
+    FROM service_price_history h LEFT JOIN users u ON u.id = h.changed_by
+    WHERE h.service_id = $1 ORDER BY h.changed_at DESC, h.id DESC
   `, [serviceId]);
   return rows;
+}
+
+/**
+ * Historiales de varios servicios en UNA sola consulta, los más recientes primero y con tope por
+ * servicio (evita la N+1 del panel). Devuelve una entrada vacía para los servicios sin cambios.
+ */
+export async function getServicePriceHistories(
+  serviceIds: string[], limit = MAX_SERVICE_PRICE_HISTORY,
+): Promise<Record<string, ServicePriceChange[]>> {
+  const histories: Record<string, ServicePriceChange[]> = Object.fromEntries(serviceIds.map((id) => [id, []]));
+  if (!serviceIds.length) return histories;
+  const db = await getDb();
+  const { rows } = await db.query<ServicePriceChange>(`
+    SELECT ${priceHistoryColumns}
+    FROM (
+      SELECT *, row_number() OVER (PARTITION BY service_id ORDER BY changed_at DESC, id DESC) AS rn
+      FROM service_price_history WHERE service_id = ANY($1::text[])
+    ) h
+    LEFT JOIN users u ON u.id = h.changed_by
+    WHERE h.rn <= $2
+    ORDER BY h.service_id, h.rn
+  `, [serviceIds, limit]);
+  for (const row of rows) (histories[row.serviceId] ??= []).push(row);
+  return histories;
 }
 
 const allowedChanges: readonly string[] = ["name", "description", "duration", "priceCents", "active", "sortOrder"];

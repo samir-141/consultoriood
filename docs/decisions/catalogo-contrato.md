@@ -8,7 +8,7 @@ type PublicService = { id; name; description: string; duration: number /*min*/; 
   icon: "evaluacion"|"limpieza"|"control"|null; intent: string; visit: string }   // lista explícita
 type AdminService = PublicService & { active: boolean; sortOrder: number; updatedAt: Date|null; updatedBy: string|null }
 type ServiceChanges = { name?; description?; duration?; priceCents?; active?; sortOrder? }   // parcial
-type ServicePriceChange = { id; serviceId; oldPriceCents; newPriceCents; changedBy: string|null; changedAt: Date }
+type ServicePriceChange = { id; serviceId; oldPriceCents; newPriceCents; changedBy: string|null; changedByName: string|null; changedAt: Date }
 ```
 Nombres iguales a `config/site.ts` (`description`, `duration`, `priceCents`) para migrar páginas sin cambios. `icon/intent/visit` son contenido de presentación no editable, tomado de config por id (`null`/`""` si el servicio es nuevo). La BD guarda `short_description`, `duration_minutes`, `price_cents`. Futuras columnas de costo/margen **no** entran en `PublicService` salvo que se agreguen a mano en `toPublic`.
 
@@ -18,7 +18,8 @@ Nombres iguales a `config/site.ts` (`description`, `duration`, `priceCents`) par
 | `getPublicServices(): Promise<PublicService[]>` | Solo `active`, orden `sort_order, id`. Cae a config solo si falta la tabla o está vacía; otros errores de BD se propagan. |
 | `findPublicService(id, {includeInactive?, sql?}): Promise<PublicService\|null>` | `includeInactive` para reprogramar citas de un servicio dado de baja. Dentro de una transacción pasa `sql` (el tx): llamar `getDb()` dentro de un tx se bloquea. |
 | `getAdminServices(): Promise<AdminService[]>` | Todos, incluidos inactivos. **No autoriza**: el llamador debe exigir rol ADMIN/ODONTOLOGO. Mismo criterio de fallback/propagación que `getPublicServices`. |
-| `getServicePriceHistory(serviceId): Promise<ServicePriceChange[]>` | Más reciente primero. Puede lanzar si la BD falla. |
+| `getServicePriceHistory(serviceId): Promise<ServicePriceChange[]>` | Más reciente primero. `LEFT JOIN users` aporta `changedByName` (null si el usuario ya no existe); nunca expone email/hash. Puede lanzar si la BD falla. |
+| `getServicePriceHistories(serviceIds, limit = 20)` | Historiales de varios servicios en **una** consulta (`row_number()` por servicio) con tope por servicio; el panel usa esta variante en lugar de una consulta por servicio. Devuelve `[]` para servicios sin cambios. |
 | `updateService(id, changes, userId): Promise<AdminService>` | Una transacción (`SELECT … FOR UPDATE` + `UPDATE` + historial). Escribe historial **solo** si `price_cents` cambió. Devuelve el servicio actualizado. |
 
 `userId` = `user.id` de la sesión (se guarda en `updated_by`/`changed_by`, sin FK).
