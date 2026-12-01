@@ -24,6 +24,7 @@ La primera operación que requiere persistencia inicializa PostgreSQL embebido m
 - **Administración.** Consulta la auditoría clínica y registra devoluciones. La bandeja de mensajes de Recepción y Administración permite simular confirmaciones y recordatorios con enlace.
 
 Entra desde `/ingresar`. Todas las cuentas usan la contraseña de demostración `DemoDental!101`.
+En producción, las cuentas de demostración solo se habilitan con `DENTAL_DEMO_MODE=true`; usa ese modo únicamente en un entorno aislado de pruebas. El modo permite ingresar manualmente con las cuentas listadas, pero los accesos rápidos que autocompletan la contraseña no aparecen en producción. Al terminar la prueba, desactiva la variable o configúrala como `false` y reinicia la aplicación; las identidades demo dejarán de autenticar.
 
 | Rol | Cuenta de ejemplo |
 | --- | --- |

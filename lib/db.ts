@@ -22,6 +22,20 @@ export const demoAccounts = [
   { id: "demo-dentist", name: "Edu Gómez Delgado", email: "odontologia@clinicagd.pe", role: "ODONTOLOGO", professional: "odonto-a" },
 ] as const;
 
+async function seedDemoAccounts(sql: Sql) {
+  for (const user of demoAccounts) {
+    const existing = await sql.query(
+      "SELECT 1 FROM users WHERE id = $1 OR lower(email) = lower($2) LIMIT 1",
+      [user.id, user.email],
+    );
+    if (existing.rows.length) continue;
+    await sql.query(
+      "INSERT INTO users (id, name, email, role, professional_id, password_hash) VALUES ($1,$2,$3,$4,$5,$6)",
+      [user.id, user.name, user.email, user.role, user.professional, hashPassword("DemoDental!101")],
+    );
+  }
+}
+
 async function seed(sql: Sql) {
   const existing = await sql.query("SELECT 1 FROM users LIMIT 1");
   if (existing.rows.length) {
@@ -30,14 +44,10 @@ async function seed(sql: Sql) {
     await sql.query("UPDATE users SET name = 'Lucía Mendoza', email = 'recepcion@clinicagd.pe' WHERE id = 'demo-frontdesk' AND (name IN ('Recepción Demo', 'Asistente de Recepción') OR email = 'recepcion@demo.test')");
     await sql.query("UPDATE users SET name = 'Administración Clínica', email = 'admin@clinicagd.pe' WHERE id = 'demo-admin' AND (name = 'Administración Demo' OR email = 'admin@demo.test')");
     await sql.query("UPDATE appointments SET professional_name = 'Edu Gómez Delgado' WHERE professional_id = 'odonto-a' AND professional_name = 'Odontóloga A'");
+    await seedDemoAccounts(sql);
     return;
   }
-  for (const user of demoAccounts) {
-    await sql.query(
-      "INSERT INTO users (id, name, email, role, professional_id, password_hash) VALUES ($1,$2,$3,$4,$5,$6)",
-      [user.id, user.name, user.email, user.role, user.professional, hashPassword("DemoDental!101")],
-    );
-  }
+  await seedDemoAccounts(sql);
   if (process.env.NODE_ENV === "test" || process.env.DENTAL_DEMO_MODE === "true") {
     await sql.exec(`
       INSERT INTO patients (id, name, phone, email, birth_date) VALUES

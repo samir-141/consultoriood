@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUserFromToken, sanitizePanelRedirect, SESSION_COOKIE } from "@/lib/auth";
-import { isDemoEnabled } from "@/lib/demo-mode";
+import { isDemoQuickAccessEnabled } from "@/lib/demo-mode";
 import { SignInForm } from "./SignInForm";
 
 const demoAccounts = [
@@ -24,6 +24,6 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     redirect(nextPath);
   }
 
-  const demo = isDemoEnabled() ? { accounts: demoAccounts, password: "DemoDental!101" } : null;
+  const demo = isDemoQuickAccessEnabled() ? { accounts: demoAccounts, password: "DemoDental!101" } : null;
   return <SignInForm nextPath={nextPath} demo={demo} />;
 }
