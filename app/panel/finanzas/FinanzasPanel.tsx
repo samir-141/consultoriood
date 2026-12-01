@@ -44,6 +44,7 @@ export default function FinanzasPanel({
   const [categories, setCategories] = useState<CategoryItem[]>(initialCategories);
   const [rolePermissions, setRolePermissions] = useState<RolePermissionRow[]>(initialRolePermissions);
   const [staffUsers, setStaffUsers] = useState<StaffUserItem[]>([]);
+  const [staffUsersLoaded, setStaffUsersLoaded] = useState(false);
   const [userLocationsByUser, setUserLocationsByUser] = useState<Record<string, string[]>>({});
 
   const canManageLocations = isAdmin || myPermissions.includes("locations.manage");
@@ -100,8 +101,12 @@ export default function FinanzasPanel({
       .then(({ users }) => {
         setStaffUsers(users);
         setUserLocationsByUser(Object.fromEntries(users.map((user) => [user.id, user.locationIds])));
+        setStaffUsersLoaded(true);
       })
-      .catch((cause) => setError(errorMessage(cause)));
+      .catch((cause) => {
+        setError(errorMessage(cause));
+        setStaffUsersLoaded(true);
+      });
   }, [isAdmin]);
 
   async function reloadAll() {
@@ -120,6 +125,7 @@ export default function FinanzasPanel({
         const usersRes = await apiJson<{ users: StaffUserItem[] }>("/api/panel/finanzas/permisos/usuarios");
         setStaffUsers(usersRes.users);
         setUserLocationsByUser(Object.fromEntries(usersRes.users.map((user) => [user.id, user.locationIds])));
+        setStaffUsersLoaded(true);
       }
       if (!isAdmin) {
         setMyPermissions(
@@ -250,6 +256,7 @@ export default function FinanzasPanel({
 
         {activeTab === "usuarios" && isAdmin && (
           <UsuariosSedesSection
+            key={staffUsersLoaded ? "usuarios-listos" : "usuarios-cargando"}
             locations={locations}
             staffUsers={staffUsers}
             userLocationsByUser={userLocationsByUser}
