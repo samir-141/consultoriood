@@ -15,6 +15,7 @@ const destinations: { href: string; label: string; roles: Role[] }[] = [
   { href: "/panel/citas", label: "Citas y doctores", roles: ["ADMIN", "RECEPCION"] },
   { href: "/panel/pacientes", label: "Pacientes", roles: everyone },
   { href: "/panel/clinica", label: "Clínica", roles: ["ADMIN", "ODONTOLOGO"] },
+  { href: "/panel/servicios", label: "Servicios", roles: ["ADMIN", "ODONTOLOGO"] },
   { href: "/panel/pagos", label: "Pagos", roles: ["ADMIN", "RECEPCION"] },
   { href: "/panel/mensajes", label: "Mensajes", roles: ["ADMIN", "RECEPCION"] },
 ];
