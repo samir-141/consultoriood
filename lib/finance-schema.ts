@@ -53,7 +53,7 @@ export const FINANCE_PERMISSIONS = ["finance.read", "finance.manage", "expense.m
 export type FinancePermission = (typeof FINANCE_PERMISSIONS)[number];
 const defaults: Record<string, readonly FinancePermission[]> = {
   ADMIN: FINANCE_PERMISSIONS,
-  RECEPCION: ["finance.read", "payments.collect", "payments.review"],
+  RECEPCION: ["finance.read", "payments.collect"],
   ODONTOLOGO: ["finance.read", "commission.read"],
 };
 
@@ -83,6 +83,8 @@ export async function seedFinance(sql: Sql) {
       await sql.query(`INSERT INTO role_permissions(role,permission,enabled) VALUES($1,$2,$3) ON CONFLICT(role,permission) DO NOTHING`, [role, permission, permissions.includes(permission)]);
     }
   }
+  // Revoca solo la semilla previa no configurada; los cambios asignados por ADMIN conservan updated_by.
+  await sql.query(`UPDATE role_permissions SET enabled=false WHERE role='RECEPCION' AND permission='payments.review' AND updated_by IS NULL`);
   // El administrador puede ver todas las sedes aunque no tenga filas de asignación.
   await sql.query(`INSERT INTO user_locations(user_id,location_id) SELECT u.id,l.id FROM users u CROSS JOIN clinic_locations l WHERE u.role='ADMIN' ON CONFLICT DO NOTHING`);
 }

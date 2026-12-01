@@ -22,6 +22,7 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   await db.query(`INSERT INTO financial_accounts(id,location_id,name,type,active) VALUES('cash-inactive','huamanga','Caja inactiva','efectivo',false)`);
   await db.transaction(tx=>tx.exec(collectionSchema));await db.transaction(tx=>tx.exec(collectionSchema));await seedCollectionFinance(db);await seedCollectionFinance(db);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM manual_payments WHERE id='pre-f2'`)).rows[0].n,1);
+  const deadColumns=await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='manual_payments' AND column_name=ANY($1::text[])`,[['location_id','account_id','method_id','concept_type','concept_label']]);assert.deepEqual(deadColumns.rows,[]);
   const methods=await db.query(`SELECT count(*)::int AS n FROM payment_methods`);assert.equal(methods.rows[0].n,5);
   const referenceIndex=await db.query(`SELECT pg_get_indexdef(indexrelid) AS definition FROM pg_index WHERE indexrelid='collection_payments_method_reference_idx'::regclass`);assert.match(referenceIndex.rows[0].definition,/status <> 'REJECTED'/);
   const checks=await db.query(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid='manual_payments'::regclass AND contype='c'`);assert.ok(checks.rows.some(r=>r.def.includes("YAPE")));
@@ -36,18 +37,18 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);await db.query(`UPDATE payment_methods SET active=true WHERE id='efectivo'`);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
   const {GET}=await import("../../app/api/panel/pagos/route.ts");let listed=await GET(req("GET","/api/panel/pagos",reception));let balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,0);
-  const rejected=await POST(req("POST","/api/panel/cobros",reception,{action:"reject",id:payment.id,reason:"No coincide"}));assert.equal(rejected.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
+  const rejected=await POST(req("POST","/api/panel/cobros",admin,{action:"reject",id:payment.id,reason:"No coincide"}));assert.equal(rejected.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
   const second=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-2",amountCents:2000})));assert.equal(second.status,201);const secondId=(await second.json()).payment.id;
-  await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);
-  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
+  await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE direction='IN'`)).rows[0].n,1);
   const linkId=(await db.query(`SELECT movement_id FROM finance_movement_links WHERE source_id=$1 AND event_key='confirm'`,[secondId])).rows[0].movement_id;
   await assert.rejects(()=>db.query(`UPDATE finance_movement_links SET event_key='changed' WHERE movement_id=$1`,[linkId]));
   await assert.rejects(()=>db.query(`DELETE FROM finance_movement_links WHERE movement_id=$1`,[linkId]));
-  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,1);
   const refund=await POST(req("POST","/api/panel/cobros",admin,{action:"refund",id:secondId,reason:"Devolución al paciente"}));assert.equal(refund.status,200);
-  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);
   const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements ORDER BY occurred_at`);assert.deepEqual(movements.rows.map(x=>[x.direction,x.amount_cents]),[["IN",2000],["OUT",2000]]);
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-3",methodId:"yape"})))).status,400);
   await db.query(`UPDATE payment_methods SET reference_required=false WHERE id='yape'`);
@@ -68,10 +69,10 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
 });
 
 test("F2a balances combine historical manual and new confirmed collections without counting pending/rejected",async t=>{
-  const db=await setup(t),reception=await cookie("recepcion@demo.test");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  const db=await setup(t),reception=await cookie("recepcion@demo.test"),admin=await cookie("admin@demo.test");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
   await db.query(`INSERT INTO manual_payments(id,patient_id,appointment_id,entered_by,amount_cents,method,reference,reference_key,status) VALUES('old-pay','paciente-demo-1','cita-demo-1','demo-admin',1200,'YAPE','old-voucher','old-voucher','CONFIRMED')`);
   const {POST}=await import("../../app/api/panel/cobros/route.ts");const p=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"sum-test",amountCents:1800})));const id=(await p.json()).payment.id;
-  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id,reason:"OK"}))).status,200);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id,reason:"OK"}))).status,200);
   const listed=await (await import("../../app/api/panel/pagos/route.ts")).GET(req("GET","/api/panel/pagos",reception));const balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,3000);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE source_type='MANUAL_PAYMENT' AND source_id='old-pay'`)).rows[0].n,0);
 });
@@ -118,4 +119,14 @@ test("cobro and legacy payment handlers authenticate and check Origin before con
     const unauth=observedPost(url,null),unauthResponse=await handler(unauth.request);assert.equal(unauthResponse.status,401);assert.equal(unauth.consumed(),false);
     const crossSite=observedPost(url,admin,"https://attacker.test"),originResponse=await handler(crossSite.request);assert.equal(originResponse.status,403);assert.equal(crossSite.consumed(),false);
   }
+});
+
+test("RECEPCION collects by default but cannot review; explicit review grant still forbids self approval",async t=>{
+  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  const perms=await db.query(`SELECT permission,enabled FROM role_permissions WHERE role='RECEPCION' AND permission IN ('payments.collect','payments.review') ORDER BY permission`);assert.deepEqual(perms.rows.map(r=>[r.permission,r.enabled]),[["payments.collect",true],["payments.review",false]]);
+  const {POST}=await import("../../app/api/panel/cobros/route.ts"),created=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"maker-checker"})));assert.equal(created.status,201);const id=(await created.json()).payment.id;
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id,reason:"Mismo registrador"}))).status,403);
+  await (await import("../../lib/finance-store.ts")).setRolePermissions("RECEPCION",["finance.read","payments.collect","payments.review"],"demo-admin");
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id,reason:"Mismo registrador"}))).status,403);
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id,reason:"Revisión admin"}))).status,200);
 });

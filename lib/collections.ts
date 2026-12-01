@@ -9,8 +9,8 @@ import { getUserLocations } from "@/lib/finance-store";
 import { readPaymentBody, readPaymentProof, type PrivateFile } from "@/lib/clinical-files";
 
 type Staff = Awaited<ReturnType<typeof requireUser>>;
-type Collection = { id:string;patientId:string;patientName:string;appointmentId:string|null;planId:string|null;conceptType:string;conceptLabel:string;locationId:string;accountId:string;methodId:string;amountCents:number;reference:string;status:"PENDING"|"CONFIRMED"|"REJECTED"|"REFUNDED";reason:string;createdAt:Date;proofName:string|null };
-const projection = `c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId",c.method_id AS "methodId",c.amount_cents AS "amountCents",c.reference,c.status,c.reason,c.created_at AS "createdAt",c.proof_name AS "proofName"`;
+type Collection = { id:string;patientId:string;patientName:string;enteredBy:string;appointmentId:string|null;planId:string|null;conceptType:string;conceptLabel:string;locationId:string;accountId:string;methodId:string;amountCents:number;reference:string;status:"PENDING"|"CONFIRMED"|"REJECTED"|"REFUNDED";reason:string;createdAt:Date;proofName:string|null };
+const projection = `c.id,c.patient_id AS "patientId",p.name AS "patientName",c.entered_by AS "enteredBy",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId",c.method_id AS "methodId",c.amount_cents AS "amountCents",c.reference,c.status,c.reason,c.created_at AS "createdAt",c.proof_name AS "proofName"`;
 const methodSelect = `id,name,kind,reference_required AS "referenceRequired",proof_required AS "proofRequired",default_account_id AS "defaultAccountId",active,sort_order AS "sortOrder"`;
 
 export async function listCollectionOptions(request:Request) {
@@ -98,6 +98,7 @@ async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visi
   const id=requiredId(body.id,"el cobro"),action=body.action;if(!["approve","reject","refund"].includes(String(action)))throw new HttpError(400,"Revisa la acción.");if(action==="refund"&&user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede reembolsar.");
   const reason=action==="approve"?optionalText(body.reason,"el motivo",500):requiredText(body.reason,"el motivo",500),destination=({approve:"CONFIRMED",reject:"REJECTED",refund:"REFUNDED"} as const)[action as "approve"|"reject"|"refund"];
   const {rows}=await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.id=$1 FOR UPDATE OF c`,[id]);const payment=rows[0];if(!payment)throw new HttpError(404,"No se encontró el cobro.");if(visible!==null&&!visible.includes(payment.locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
+  if(action==="approve"&&user.role!=="ADMIN"&&payment.enteredBy===user.id)throw new HttpError(403,"Quien registra un cobro no puede aprobarlo.");
   if(action==="approve"&&payment.status==="REFUNDED")throw new HttpError(409,"Un cobro reembolsado no se puede volver a aprobar.");
   const prior=await tx.query<{reason:string}>(`SELECT reason FROM collection_payment_events WHERE payment_id=$1 AND status=$2`,[id,destination]);if(prior.rows[0]){if(prior.rows[0].reason!==reason)throw new HttpError(409,"La operación ya se registró con otro motivo.");return privateJson({payment:{...payment,status:destination,reason}});}
   if(payment.status!==(action==="refund"?"CONFIRMED":"PENDING"))throw new HttpError(409,"El estado del cobro no admite esta operación.");
