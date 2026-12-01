@@ -121,6 +121,14 @@ export const PERMISSION_META: Record<
     label: "Gestionar egresos",
     description: "Registrar y administrar egresos operativos cuando el módulo esté activo.",
   },
+  "expense.approve": {
+    label: "Aprobar egresos",
+    description: "Aprobar egresos sujetos a maker-checker.",
+  },
+  "cash.close": {
+    label: "Gestionar caja",
+    description: "Abrir, cerrar y reabrir cajas de efectivo.",
+  },
   "payroll.read": {
     label: "Ver sueldos y planilla",
     description: "Acceso a información salarial y pagos de planilla del personal.",

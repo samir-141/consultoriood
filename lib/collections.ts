@@ -6,6 +6,7 @@ import { privateJson } from "@/lib/clinical-files";
 import { integerBetween, optionalId, optionalText, requiredId, requiredText } from "@/lib/clinical-validation";
 import { requirePermission, requireUser } from "@/lib/auth";
 import { getUserLocations } from "@/lib/finance-store";
+import { limaDate } from "@/lib/clinic-time";
 import { readPaymentBody, readPaymentProof, type PrivateFile } from "@/lib/clinical-files";
 
 type Staff = Awaited<ReturnType<typeof requireUser>>;
@@ -35,6 +36,7 @@ async function appendMovement(tx:Transaction, sourceType:"COLLECTION_PAYMENT"|"M
   const movementId=rows[0]?.id ?? (await tx.query<{id:string}>(`SELECT id FROM financial_movements WHERE idempotency_key=$1`,[key])).rows[0].id;
   await tx.query(`INSERT INTO finance_movement_links(source_type,source_id,event_key,movement_id) VALUES($1,$2,$3,$4) ON CONFLICT(source_type,source_id,event_key) DO NOTHING`,[sourceType,sourceId,eventKey,movementId]);
 }
+async function requireCashOpen(tx:Transaction,locationId:string,accountId:string){const a=await tx.query<{type:string}>(`SELECT type FROM financial_accounts WHERE id=$1`,[accountId]);if(a.rows[0]?.type!=="efectivo")return;const opened=await tx.query(`SELECT 1 FROM cash_registers WHERE location_id=$1 AND account_id=$2 AND business_day=$3::date AND status='OPEN'`,[locationId,accountId,limaDate()]);if(!opened.rows.length)throw new HttpError(409,"La caja no está abierta para esta sede, cuenta y día.");}
 async function addEvent(tx:Transaction,id:string,user:Staff,status:string,reason:string) {
   await tx.query(`INSERT INTO collection_payment_events(id,payment_id,actor_id,status,reason) VALUES($1,$2,$3,$4,$5)`,[randomUUID(),id,user.id,status,reason]);
 }
@@ -102,6 +104,7 @@ async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visi
     const account=await tx.query(`SELECT 1 FROM financial_accounts a JOIN clinic_locations l ON l.id=a.location_id WHERE a.id=$1 AND a.location_id=$2 AND a.active=true AND l.active=true`,[payment.accountId,payment.locationId]);
     if(!account.rows.length)throw new HttpError(409,"La cuenta o sede del cobro está inactiva.");
   }
+  if(action==="approve"||action==="refund")await requireCashOpen(tx,payment.locationId,payment.accountId);
   if(action==="approve"&&payment.conceptType!=="OTHER"){
     const column=payment.conceptType==="APPOINTMENT"?"appointments":"treatment_plans",targetId=payment.appointmentId??payment.planId!;await tx.query(`SELECT id FROM ${column} WHERE id=$1 FOR UPDATE`,[targetId]);
     const total=payment.conceptType==="APPOINTMENT"?(await tx.query<{total:number}>(`SELECT price_cents AS total FROM appointments WHERE id=$1`,[targetId])).rows[0]?.total:Number((await tx.query<{total:string}>(`SELECT COALESCE(sum(price_cents),0)::text AS total FROM treatment_plan_items WHERE plan_id=$1`,[targetId])).rows[0].total);
