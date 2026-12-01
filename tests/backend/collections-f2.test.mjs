@@ -17,6 +17,8 @@ function payload(extra={}){return {action:"register",idempotencyKey:"req-1",pati
 test("F2a migration is additive/idempotent; cash, idempotency, status movements, refund, reference rules and scope",async t=>{
   const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),{collectionSchema,seedCollectionFinance}=await import("../../lib/collection-schema.ts");
   await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key) VALUES('pre-f2','paciente-demo-1','demo-admin',100,'PLIN','histórico','historico')`);
+  await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key) VALUES('pre-f2-off','paciente-demo-1','demo-admin',100,'PLIN','histórico-off','historico-off')`);
+  await db.query(`INSERT INTO financial_accounts(id,location_id,name,type,active) VALUES('cash-inactive','huamanga','Caja inactiva','efectivo',false)`);
   await db.transaction(tx=>tx.exec(collectionSchema));await db.transaction(tx=>tx.exec(collectionSchema));await seedCollectionFinance(db);await seedCollectionFinance(db);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM manual_payments WHERE id='pre-f2'`)).rows[0].n,1);
   const methods=await db.query(`SELECT count(*)::int AS n FROM payment_methods`);assert.equal(methods.rows[0].n,5);
@@ -24,16 +26,20 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   await account(db);const {setUserLocations}=await import("../../lib/finance-store.ts");await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");const {POST}=await import("../../app/api/panel/cobros/route.ts");
   const created=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(created.status,201);const payment=(await created.json()).payment;
   const legacyPost=(await import("../../app/api/panel/pagos/route.ts")).POST;assert.equal((await legacyPost(req("POST","/api/panel/pagos",reception,{action:"register"}))).status,409);
+  await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);await db.query(`UPDATE payment_methods SET active=false WHERE id='efectivo'`);
   const retry=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(retry.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM collection_payments`)).rows[0].n,1);
+  await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);await db.query(`UPDATE payment_methods SET active=true WHERE id='efectivo'`);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
   const {GET}=await import("../../app/api/panel/pagos/route.ts");let listed=await GET(req("GET","/api/panel/pagos",reception));let balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,0);
   const rejected=await POST(req("POST","/api/panel/cobros",reception,{action:"reject",id:payment.id,reason:"No coincide"}));assert.equal(rejected.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
   const second=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-2",amountCents:2000})));assert.equal(second.status,201);const secondId=(await second.json()).payment.id;
+  await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE direction='IN'`)).rows[0].n,1);
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,1);
   const refund=await POST(req("POST","/api/panel/cobros",admin,{action:"refund",id:secondId,reason:"Devolución al paciente"}));assert.equal(refund.status,200);
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);
   const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements ORDER BY occurred_at`);assert.deepEqual(movements.rows.map(x=>[x.direction,x.amount_cents]),[["IN",2000],["OUT",2000]]);
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-3",methodId:"yape"})))).status,400);
   await db.query(`INSERT INTO clinic_locations(id,name,is_default,sort_order) VALUES('sede-b','Sede B',false,20)`);await account(db,"cash-b","sede-b");
@@ -42,6 +48,9 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   assert.equal((await reconcileList(req("GET","/api/panel/cobros/conciliacion",admin))).status,200);
   const assigned=await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2",locationId:"huamanga",accountId:"cash-main",idempotencyKey:"reconcile-pre-f2"}));assert.equal(assigned.status,201);
   assert.equal((await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2",locationId:"huamanga",accountId:"cash-main",idempotencyKey:"reconcile-pre-f2"}))).status,200);
+  assert.equal((await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2",locationId:"sede-b",accountId:"cash-b",idempotencyKey:"reconcile-pre-f2"}))).status,409);
+  assert.equal((await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2",locationId:"huamanga",accountId:"cash-main",idempotencyKey:"reconcile-pre-f2-again"}))).status,409);
+  assert.equal((await reconcile(req("POST","/api/panel/cobros/conciliacion",admin,{paymentId:"pre-f2-off",locationId:"huamanga",accountId:"cash-inactive",idempotencyKey:"reconcile-inactive"}))).status,400);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM legacy_payment_assignments WHERE payment_id='pre-f2'`)).rows[0].n,1);
 });
 

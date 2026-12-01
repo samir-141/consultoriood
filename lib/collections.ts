@@ -64,17 +64,24 @@ async function register(tx:Transaction,user:Staff,body:Record<string,unknown>,pr
   const appointmentId=optionalId(body.appointmentId,"la cita"),planId=optionalId(body.planId,"el plan"),amountCents=integerBetween(body.amountCents,"el monto en centavos",1,999999999);
   if(conceptType==="APPOINTMENT"?(!appointmentId||!!planId):conceptType==="PLAN"?(!planId||!!appointmentId):!!(planId||appointmentId))throw new HttpError(400,"La referencia del concepto no coincide con su tipo.");
   if(visible!==null&&!visible.includes(locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
+  const otherLabel=String(conceptType)==="OTHER"?requiredText(body.conceptLabel,"el detalle del concepto",160):null;
+  const reference=optionalText(body.reference,"la referencia",120),referenceKey=reference.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+  const replay=await tx.query<Collection&{proofHash:string|null}>(`SELECT ${projection},c.proof_hash AS "proofHash" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.idempotency_key=$1`,[idempotencyKey]);
+  if(replay.rows[0]){
+    const {proofHash:storedProofHash,...payment}=replay.rows[0];
+    if(payment.patientId!==patientId||payment.locationId!==locationId||payment.accountId!==accountId||payment.methodId!==methodId||payment.amountCents!==amountCents||payment.conceptType!==conceptType||(otherLabel!==null&&payment.conceptLabel!==otherLabel)||payment.appointmentId!==appointmentId||payment.planId!==planId||payment.reference!==reference||storedProofHash!==proofHash)throw new HttpError(409,"La clave ya se usÃ³ con datos distintos.");
+    return privateJson({payment});
+  }
   const loc=await tx.query(`SELECT 1 FROM clinic_locations WHERE id=$1 AND active=true`,[locationId]); if(!loc.rows.length)throw new HttpError(404,"La sede no existe o está inactiva.");
   const account=await tx.query(`SELECT 1 FROM financial_accounts WHERE id=$1 AND location_id=$2 AND active=true`,[accountId,locationId]);if(!account.rows.length)throw new HttpError(400,"Elige una cuenta activa de la sede seleccionada.");
   const patient=await tx.query(`SELECT 1 FROM patients WHERE id=$1`,[patientId]);if(!patient.rows.length)throw new HttpError(404,"No se encontró al paciente.");
   const method=await tx.query<{referenceRequired:boolean;proofRequired:boolean;name:string}>(`SELECT name,reference_required AS "referenceRequired",proof_required AS "proofRequired" FROM payment_methods WHERE id=$1 AND active=true`,[methodId]);if(!method.rows[0])throw new HttpError(400,"El medio de pago no está disponible.");
-  const reference=optionalText(body.reference,"la referencia",120),referenceKey=reference.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
   if(method.rows[0].referenceRequired&&!reference)throw new HttpError(400,"Este medio de pago requiere referencia."); if(method.rows[0].proofRequired&&!proof)throw new HttpError(400,"Este medio requiere comprobante.");
   if(referenceKey&&["YAPE","PLIN","TRANSFERENCIA"].includes(methodId.toUpperCase())){
     const duplicate=await tx.query(`SELECT 1 FROM manual_payments WHERE method=$1 AND reference_key=$2`,[methodId.toUpperCase(),referenceKey]);if(duplicate.rows.length)throw new HttpError(409,"La referencia ya fue registrada en el historial de pagos.");
   }
   const target=await validateTarget(tx,patientId,String(conceptType),appointmentId,planId);
-  const label=String(conceptType)==="OTHER"?requiredText(body.conceptLabel,"el detalle del concepto",160):target!.label;
+  const label=String(conceptType)==="OTHER"?otherLabel!:target!.label;
   const existing=await tx.query<Collection&{proofHash:string|null}>(`SELECT ${projection},c.proof_hash AS "proofHash" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.idempotency_key=$1`,[idempotencyKey]);
   if(existing.rows[0]){
     const {proofHash:storedProofHash,...r}=existing.rows[0];if(r.patientId!==patientId||r.locationId!==locationId||r.accountId!==accountId||r.methodId!==methodId||r.amountCents!==amountCents||r.conceptType!==conceptType||r.conceptLabel!==label||r.appointmentId!==appointmentId||r.planId!==planId||r.reference!==reference||storedProofHash!==proofHash)throw new HttpError(409,"La clave ya se usó con datos distintos.");
@@ -91,8 +98,13 @@ async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visi
   const id=requiredId(body.id,"el cobro"),action=body.action;if(!["approve","reject","refund"].includes(String(action)))throw new HttpError(400,"Revisa la acción.");if(action==="refund"&&user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede reembolsar.");
   const reason=action==="approve"?optionalText(body.reason,"el motivo",500):requiredText(body.reason,"el motivo",500),destination=({approve:"CONFIRMED",reject:"REJECTED",refund:"REFUNDED"} as const)[action as "approve"|"reject"|"refund"];
   const {rows}=await tx.query<Collection>(`SELECT ${projection} FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE c.id=$1 FOR UPDATE OF c`,[id]);const payment=rows[0];if(!payment)throw new HttpError(404,"No se encontró el cobro.");if(visible!==null&&!visible.includes(payment.locationId))throw new HttpError(403,"Tu cuenta no tiene acceso a esa sede.");
+  if(action==="approve"&&payment.status==="REFUNDED")throw new HttpError(409,"Un cobro reembolsado no se puede volver a aprobar.");
   const prior=await tx.query<{reason:string}>(`SELECT reason FROM collection_payment_events WHERE payment_id=$1 AND status=$2`,[id,destination]);if(prior.rows[0]){if(prior.rows[0].reason!==reason)throw new HttpError(409,"La operación ya se registró con otro motivo.");return privateJson({payment:{...payment,status:destination,reason}});}
   if(payment.status!==(action==="refund"?"CONFIRMED":"PENDING"))throw new HttpError(409,"El estado del cobro no admite esta operación.");
+  if(action==="approve"){
+    const account=await tx.query(`SELECT 1 FROM financial_accounts a JOIN clinic_locations l ON l.id=a.location_id WHERE a.id=$1 AND a.location_id=$2 AND a.active=true AND l.active=true`,[payment.accountId,payment.locationId]);
+    if(!account.rows.length)throw new HttpError(409,"La cuenta o sede del cobro está inactiva.");
+  }
   if(action==="approve"&&payment.conceptType!=="OTHER"){
     const column=payment.conceptType==="APPOINTMENT"?"appointments":"treatment_plans",targetId=payment.appointmentId??payment.planId!;await tx.query(`SELECT id FROM ${column} WHERE id=$1 FOR UPDATE`,[targetId]);
     const total=payment.conceptType==="APPOINTMENT"?(await tx.query<{total:number}>(`SELECT price_cents AS total FROM appointments WHERE id=$1`,[targetId])).rows[0]?.total:Number((await tx.query<{total:string}>(`SELECT COALESCE(sum(price_cents),0)::text AS total FROM treatment_plan_items WHERE plan_id=$1`,[targetId])).rows[0].total);
@@ -146,8 +158,10 @@ export async function assignLegacyPayment(request:Request) {
   const user=await requirePermission(request,"finance.manage");if(user.role!=="ADMIN")throw new HttpError(403,"Solo administración puede conciliar cobros históricos.");const body=await readJson(request),paymentId=requiredId(body.paymentId,"el cobro"),locationId=requiredId(body.locationId,"la sede"),accountId=requiredId(body.accountId,"la cuenta"),idempotencyKey=requiredText(body.idempotencyKey,"la clave de idempotencia",120),db=await getDb();
   return db.transaction(async tx=>{
     const payment=await tx.query<{status:string}>(`SELECT status FROM manual_payments WHERE id=$1 FOR UPDATE`,[paymentId]);if(!payment.rows[0])throw new HttpError(404,"No se encontró el cobro histórico.");
-    const account=await tx.query(`SELECT 1 FROM financial_accounts WHERE id=$1 AND location_id=$2`,[accountId,locationId]);if(!account.rows.length)throw new HttpError(400,"La cuenta no pertenece a la sede seleccionada.");
-    const prior=await tx.query<{id:string}>(`SELECT id FROM legacy_payment_assignments WHERE idempotency_key=$1`,[idempotencyKey]);if(prior.rows[0])return privateJson({assignmentId:prior.rows[0].id});
+    const prior=await tx.query<{id:string;paymentId:string;locationId:string;accountId:string}>(`SELECT id,payment_id AS "paymentId",location_id AS "locationId",account_id AS "accountId" FROM legacy_payment_assignments WHERE idempotency_key=$1`,[idempotencyKey]);
+    if(prior.rows[0]){const existing=prior.rows[0];if(existing.paymentId!==paymentId||existing.locationId!==locationId||existing.accountId!==accountId)throw new HttpError(409,"La clave de conciliación ya se usó con otros datos.");return privateJson({assignmentId:existing.id});}
+    const alreadyAssigned=await tx.query(`SELECT 1 FROM legacy_payment_assignments WHERE payment_id=$1 LIMIT 1`,[paymentId]);if(alreadyAssigned.rows.length)throw new HttpError(409,"El cobro histórico ya fue conciliado.");
+    const account=await tx.query(`SELECT 1 FROM financial_accounts WHERE id=$1 AND location_id=$2 AND active=true`,[accountId,locationId]);if(!account.rows.length)throw new HttpError(400,"La cuenta activa no pertenece a la sede seleccionada.");
     const id=randomUUID();await tx.query(`INSERT INTO legacy_payment_assignments(id,payment_id,location_id,account_id,actor_id,idempotency_key) VALUES($1,$2,$3,$4,$5,$6)`,[id,paymentId,locationId,accountId,user.id,idempotencyKey]);
     await audit(tx,"legacy_reconciliation",paymentId,"assigned",user.id,{locationId,accountId});
     return privateJson({assignmentId:id},201);
