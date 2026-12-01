@@ -22,6 +22,7 @@ const env = {
   DENTAL_DEMO_MODE: "true",
   DENTAL_DATA_DIR: join(temporary, "postgres"),
   PLAYWRIGHT_BASE_URL: baseURL,
+  TRUSTED_PROXY_HEADERS: "true",
 };
 const next = join(root, "node_modules", "next", "dist", "bin", "next");
 const playwright = join(root, "node_modules", "@playwright", "test", "cli.js");

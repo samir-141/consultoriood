@@ -264,6 +264,9 @@ try {
   const account = (await post("/api/panel/finanzas/cuentas", { locationId: location.id, name: "Cuenta de verificaciÃ³n", type: "efectivo" }, admin, 201)).account;
   const method = options.methods.find(({ id }) => id === "efectivo");
   assert.ok(location && account && method);
+  await post("/api/panel/finanzas/caja", {
+    action: "open", locationId: location.id, accountId: account.id, businessDay: localToday, openingCents: 0,
+  }, admin, 201);
   const { payment } = await post("/api/panel/cobros", {
     action: "register", patientId: "paciente-demo-1", conceptType: "APPOINTMENT", appointmentId: "cita-demo-1",
     locationId: location.id, accountId: account.id, methodId: method.id, amountCents: 2500,
