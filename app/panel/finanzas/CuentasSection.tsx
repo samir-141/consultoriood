@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuditPanel, ConfirmBanner, StatusBadge } from "./FinanceShared";
-import { apiJson, errorMessage, hasFullDigitsRun } from "./finanzas-api";
+import { apiJson, errorMessage, exceedsDetailDigitLimit } from "./finanzas-api";
 import {
   ACCOUNT_TYPE_LABELS,
   ACCOUNT_TYPE_OPTIONS,
@@ -74,7 +74,9 @@ export function CuentasSection({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeactivate, setConfirmDeactivate] = useState<AccountItem | null>(null);
   const [form, setForm] = useState<AccountFormState>(() =>
-    emptyAccountForm(initialCreateLocationId ?? locations[0]?.id ?? ""),
+    emptyAccountForm(
+      initialCreateLocationId ?? locations.find((loc) => loc.active)?.id ?? "",
+    ),
   );
   const [formError, setFormError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -88,6 +90,10 @@ export function CuentasSection({
   }, [creating, editingId]);
 
   const locationMap = new Map(locations.map((loc) => [loc.id, loc]));
+  const activeLocations = locations.filter((loc) => loc.active);
+  const originalEditingLocationId = editingId
+    ? accounts.find((item) => item.id === editingId)?.locationId ?? null
+    : null;
 
   const visibleAccounts = accounts.filter((account) => {
     if (locationFilter !== "ALL" && account.locationId !== locationFilter) return false;
@@ -97,8 +103,10 @@ export function CuentasSection({
   });
 
   function openCreate() {
+    const filteredLocation =
+      locationFilter !== "ALL" ? locationMap.get(locationFilter) : undefined;
     const initialLoc =
-      locationFilter !== "ALL" ? locationFilter : locations[0]?.id ?? "";
+      filteredLocation?.active ? filteredLocation.id : activeLocations[0]?.id ?? "";
     setEditingId(null);
     setCreating(true);
     setForm(emptyAccountForm(initialLoc));
@@ -131,16 +139,16 @@ export function CuentasSection({
     const sortOrder = Number(form.sortOrder);
 
     if (!form.locationId) {
-      setFormError("Selecciona la sede a la que pertenece la cuenta.");
+      setFormError("Selecciona la sede activa a la que pertenece la cuenta.");
       return;
     }
     if (!name) {
       setFormError("Ingresa el nombre de la cuenta o caja.");
       return;
     }
-    if (detail && hasFullDigitsRun(detail)) {
+    if (detail && exceedsDetailDigitLimit(detail)) {
       setFormError(
-        "Por seguridad, nunca ingreses números completos (9 o más dígitos seguidos). Usa un detalle enmascarado como ****1234.",
+        "Usa solo un detalle enmascarado con máximo 6 dígitos en total (ej. ****1234). Nunca ingreses números completos.",
       );
       return;
     }
@@ -323,9 +331,13 @@ export function CuentasSection({
                 value={form.locationId}
                 onChange={(event) => setForm((current) => ({ ...current, locationId: event.target.value }))}
               >
-                <option value="">Selecciona una sede…</option>
+                <option value="">Selecciona una sede activa…</option>
                 {locations.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
+                  <option
+                    key={loc.id}
+                    value={loc.id}
+                    disabled={!loc.active && loc.id !== originalEditingLocationId}
+                  >
                     {loc.name}{loc.active ? "" : " (Inactiva)"}
                   </option>
                 ))}
@@ -379,7 +391,7 @@ export function CuentasSection({
                 onChange={(event) => setForm((current) => ({ ...current, detail: event.target.value }))}
               />
               <small id="account-detail-help">
-                Nunca ingreses números completos de cuenta, CCI, tarjetas ni claves. Usa solo referencia corta o últimos dígitos.
+                Nunca ingreses números completos de cuenta, CCI, tarjetas ni claves. Máximo 6 dígitos en total (ej. ****1234).
               </small>
             </label>
             <div className={styles.formGrid}>

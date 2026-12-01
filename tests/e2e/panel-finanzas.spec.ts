@@ -44,9 +44,9 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await page.getByLabel("Tipo de cuenta o caja").selectOption("yape");
     await page.getByLabel("Nombre visible").fill(accountName);
     await page.getByLabel("Titular (opcional)").fill("Clínica Dental Demo");
-    await page.getByLabel("Detalle visible (enmascarado)").fill("9876543210");
+    await page.getByLabel("Detalle visible (enmascarado)").fill("4557 8801 2345 6789");
     await page.getByRole("button", { name: "Crear cuenta" }).click();
-    await expect(page.locator("p[role='alert']")).toContainText(/nunca ingreses números completos/i);
+    await expect(page.locator("p[role='alert']")).toContainText(/máximo 6 dígitos/i);
 
     await page.getByLabel("Detalle visible (enmascarado)").fill("****4321");
     await page.getByRole("button", { name: "Crear cuenta" }).click();

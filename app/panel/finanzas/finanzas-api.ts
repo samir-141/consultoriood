@@ -13,8 +13,8 @@ export function formatLimaDate(value?: string | null): string {
   }).format(date);
 }
 
-export function hasFullDigitsRun(value: string): boolean {
-  return /\d{9,}/.test(value);
+export function exceedsDetailDigitLimit(value: string): boolean {
+  return (value.match(/\d/g)?.length ?? 0) > 6;
 }
 
 /** Envía solicitudes al panel financiero con cookies del mismo origen y extrae errores legibles. */
