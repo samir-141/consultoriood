@@ -138,8 +138,10 @@ test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", asyn
   assert.deepEqual(audit.rows.map(row=>[row.entity_id,row.changes.isDefault]),[["huamanga",false],["sede-nueva",true]]);
 });
 
-test("F1 UI: lista usuarios con campos mínimos y requiere locations.manage", async t => {
+test("F1 UI: lista usuarios solo para ADMIN y devuelve campos mínimos", async t => {
   await setup(t); const admin=await cookie("admin@demo.test"),receptionist=await cookie("recepcion@demo.test");
+  const {setRolePermissions}=await import("../../lib/finance-store.ts");
+  await setRolePermissions("RECEPCION",["finance.read","locations.manage"],"demo-admin");
   const {GET}=await import("../../app/api/panel/finanzas/permisos/usuarios/route.ts");
   assert.equal((await GET(req("GET","/api/panel/finanzas/permisos/usuarios",receptionist))).status,403);
   const response=await GET(req("GET","/api/panel/finanzas/permisos/usuarios",admin)); assert.equal(response.status,200);
