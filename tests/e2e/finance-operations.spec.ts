@@ -153,10 +153,22 @@ test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acc
   const privateAccountId = `f3-salary-${Date.now()}`;
   expect((await api.post("/api/panel/finanzas/cuentas", { headers: { origin }, data: { id: privateAccountId, locationId, name: "Cuenta sintetica de prueba", type: "yape" } })).status()).toBe(201);
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const privateCashId = `f3-cash-private-${Date.now()}`;
+  expect((await api.post("/api/panel/finanzas/cuentas", { headers: { origin }, data: { id: privateCashId, locationId, name: "Caja privada sintetica", type: "efectivo" } })).status()).toBe(201);
+  expect((await api.post("/api/panel/finanzas/caja", { headers: { origin }, data: { action: "open", locationId, accountId: privateCashId, businessDay: day, openingCents: 0 } })).status()).toBe(201);
   const privateCents = 987654;
-  expect((await api.post("/api/panel/finanzas/egresos", { headers: { origin }, data: { locationId, accountId: privateAccountId, categoryId: salary!.id, amountCents: privateCents, spentOn: day, concept: "Concepto sensible sintetico", idempotencyKey: `f3-private-${Date.now()}` } })).status()).toBe(201);
+  const privateExpenseResponse = await api.post("/api/panel/finanzas/egresos", { headers: { origin }, data: { locationId, accountId: privateAccountId, categoryId: salary!.id, amountCents: privateCents, spentOn: day, concept: "Concepto sensible sintetico", idempotencyKey: `f3-private-${Date.now()}`, proofName: "nomina-sintetica.pdf", proofMime: "application/pdf", proofBase64: Buffer.from("%PDF-1.7 synthetico").toString("base64") } });
+  expect(privateExpenseResponse.status()).toBe(201);
+  const privateExpenseId = (await privateExpenseResponse.json()).expense.id;
+  const templateResponse = await api.post("/api/panel/finanzas/recurrentes", { headers: { origin, "Idempotency-Key": `salary-template-${Date.now()}` }, data: { locationId, accountId: privateAccountId, categoryId: salary!.id, amountCents: privateCents, concept: "Plantilla salarial sintetica", periodicity: "MONTHLY", day: Number(day.slice(-2)), validFrom: day } });
+  expect(templateResponse.status()).toBe(201);
+  const privateTemplateId = (await templateResponse.json()).template.id;
+  expect((await api.post("/api/panel/finanzas/recurrentes", { headers: { origin, "x-recurring-action": "generate-due" }, data: { through: day } })).status()).toBe(200);
+  const adminTemplates = (await (await api.get("/api/panel/finanzas/recurrentes")).json()).templates as Array<{ id: string; occurrences: Array<{ id: string }> }>;
+  const privateOccurrenceId = adminTemplates.find(x => x.id === privateTemplateId)?.occurrences[0]?.id;
+  expect(privateOccurrenceId).toBeTruthy();
   expect((await api.put("/api/panel/finanzas/permisos/usuarios/demo-frontdesk/sedes", { headers: { origin }, data: { locationIds: [locationId] } })).ok()).toBeTruthy();
-  for (const [role, permissions] of [["RECEPCION", ["finance.read", "finance.dashboard"]], ["ODONTOLOGO", ["commission.read"]]] as const) {
+  for (const [role, permissions] of [["RECEPCION", ["finance.read", "finance.dashboard", "cash.close", "expense.manage"]], ["ODONTOLOGO", ["commission.read"]]] as const) {
     const response = await admin.request.put(`/api/panel/finanzas/permisos/${role}`, { headers: { origin }, data: { permissions } });
     expect(response.ok()).toBeTruthy();
   }
@@ -171,7 +183,7 @@ test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acc
     expect(json.profitVisible).toBe(false);
     expect(JSON.stringify(json)).not.toMatch(/sueldo|salario|payroll|987654|9876\.54|Concepto sensible sintetico/i);
   } else expect(summary.status()).toBe(403);
-  const redRoutes = ["/api/panel/finanzas/egresos", "/api/panel/finanzas/caja", "/api/panel/finanzas/recurrentes", "/api/panel/finanzas/categorias", "/api/panel/finanzas/resumen?from=" + day + "&to=" + day];
+  const redRoutes = ["/api/panel/finanzas/cuentas", "/api/panel/finanzas/egresos", "/api/panel/finanzas/caja", "/api/panel/finanzas/recurrentes", "/api/panel/finanzas/categorias", "/api/panel/finanzas/resumen?from=" + day + "&to=" + day];
   for (const route of redRoutes) {
     const response = await receptionApi.get(route);
     expect(response.status(), route).toBe(200);
@@ -179,8 +191,15 @@ test("F3 UI: RECEPCION no recibe utilidad ni datos sensibles, ODONTOLOGO sin acc
   }
   const restrictedCash = await receptionApi.get("/api/panel/finanzas/caja?date=" + day);
   expect(JSON.stringify(await restrictedCash.json())).not.toMatch(/movementCents\":\d/);
-  const reopenDenied = await receptionApi.post("/api/panel/finanzas/caja", { headers: { origin }, data: { action: "reopen", locationId, accountId: privateAccountId, businessDay: day, reason: "Prueba sin permiso" } });
-  expect(reopenDenied.status()).toBe(403);  await reception.goto("/panel/finanzas");
+  const expenseHidden = await receptionApi.get(`/api/panel/finanzas/egresos/${privateExpenseId}`); expect(expenseHidden.status()).toBe(404);
+  const proofHidden = await receptionApi.get(`/api/panel/finanzas/egresos/${privateExpenseId}/comprobante`); expect(proofHidden.status()).toBe(404);
+  const categoryHidden = await receptionApi.get(`/api/panel/finanzas/categorias/${salary!.id}`); expect(categoryHidden.status()).toBe(404);
+  const templateHidden = await receptionApi.patch(`/api/panel/finanzas/recurrentes/${privateTemplateId}`, { headers: { origin }, data: { active: false } }); expect(templateHidden.status()).toBe(404);
+  const occurrenceHidden = await receptionApi.post(`/api/panel/finanzas/recurrentes/ocurrencias/${privateOccurrenceId}`, { headers: { origin }, data: { action: "omit", reason: "Solicitud sintetica" } }); expect(occurrenceHidden.status()).toBe(404);
+  const generatedForReception = await receptionApi.post("/api/panel/finanzas/recurrentes", { headers: { origin, "x-recurring-action": "generate-due" }, data: { through: day } }); expect(generatedForReception.status()).toBe(200);
+  expect(JSON.stringify(await generatedForReception.json())).not.toMatch(/sueldo|salario|privateTemplateId|987654/i);
+  const closeHidden = await receptionApi.post("/api/panel/finanzas/caja", { headers: { origin }, data: { action: "close", locationId, accountId: privateCashId, businessDay: day, countedCents: 0 } }); expect(closeHidden.status()).toBe(403);
+  await reception.goto("/panel/finanzas");
   await expect(reception.getByText(/Informaci/)).toBeVisible();
   const html = await reception.locator("body").innerText();
   expect(html).not.toMatch(/sueldo|salario|987654|9876\.54|Concepto sensible|utilidad\s*[:\n]\s*S\//i);
