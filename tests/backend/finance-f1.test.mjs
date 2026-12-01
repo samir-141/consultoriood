@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+const origin = "http://127.0.0.1:3323";
+async function setup(t) {
+  const base = path.join(tmpdir(), "opencode"); await mkdir(base, { recursive: true });
+  const directory = await mkdtemp(path.join(base, "dental-finance-f1-"));
+  process.env.DENTAL_DATA_DIR = directory; process.env.NODE_ENV = "test"; process.env.DENTAL_DEMO_MODE = "true";
+  const { getDb } = await import("../../lib/db.ts"); const db = await getDb();
+  t.after(async () => { await db.close(); delete globalThis.dentalDatabase101; await rm(directory, { recursive: true, force: true }); });
+  return db;
+}
+async function cookie(email) { const { login } = await import("../../lib/auth.ts"); const r = await login(new Request(origin + "/api/sesion"), email, "DemoDental!101"); return r.headers.get("set-cookie").split(";")[0]; }
+function req(method, url, auth, body, reqOrigin = origin) { return new Request(origin + url, { method, headers: { cookie: auth, origin: reqOrigin, ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
+
+test("F1: semillas financieras idempotentes, editables y con una sola sede por defecto", async t => {
+  const db = await setup(t); const { seedFinance } = await import("../../lib/finance-schema.ts");
+  const initial = await db.query("SELECT count(*)::int AS count FROM clinic_locations WHERE is_default"); assert.equal(initial.rows[0].count, 1);
+  await db.query("UPDATE financial_categories SET name='Ingreso personalizado' WHERE id='ingreso-producto'");
+  await seedFinance(db); await seedFinance(db);
+  const locations = await db.query("SELECT count(*)::int AS count FROM clinic_locations"); assert.equal(locations.rows[0].count, 1);
+  const categories = await db.query("SELECT count(*)::int AS count FROM financial_categories"); assert.equal(categories.rows[0].count, 9);
+  const changed = await db.query("SELECT name FROM financial_categories WHERE id='ingreso-producto'"); assert.equal(changed.rows[0].name, "Ingreso personalizado");
+});
+
+test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN", async t => {
+  const db = await setup(t); const admin = await cookie("admin@demo.test"), receptionist = await cookie("recepcion@demo.test");
+  const { POST: createLocation } = await import("../../app/api/panel/finanzas/sedes/route.ts");
+  const created = await createLocation(req("POST", "/api/panel/finanzas/sedes", admin, { id: "sede-test", name: "Sede prueba", address: "Av. Uno", phone: "999", active: true }));
+  assert.equal(created.status, 201); const location = (await created.json()).location;
+  const { PATCH: patchLocation, DELETE: deleteLocation, GET: history } = await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
+  const changed = await patchLocation(req("PATCH", "/api/panel/finanzas/sedes/sede-test", admin, { name: "Sede editada" }), { params: Promise.resolve({ id: "sede-test" }) });
+  assert.equal(changed.status, 200);
+  const deactivated = await deleteLocation(req("DELETE", "/api/panel/finanzas/sedes/sede-test", admin), { params: Promise.resolve({ id: "sede-test" }) });
+  assert.equal((await deactivated.json()).location.active, false);
+  const audit = await history(req("GET", "/api/panel/finanzas/sedes/sede-test", admin), { params: Promise.resolve({ id: "sede-test" }) });
+  const historyRows = (await audit.json()).history;
+  assert.deepEqual(historyRows.map(row => row.action).sort(), ["created", "deactivated", "updated"]);
+  assert.ok(historyRows.every(row => row.actorId === "demo-admin"));
+  assert.equal(location.updatedBy, "demo-admin");
+
+  const { POST: createAccount } = await import("../../app/api/panel/finanzas/cuentas/route.ts");
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "sede-test", name: "Caja", type: "bitcoin", detail: "1234" }))).status, 400);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "sede-test", name: "Cuenta", type: "banco", detail: "1234567890123456" }))).status, 400);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "sede-test", name: "Caja", type: "efectivo", detail: "****1234" }))).status, 201);
+  const { POST: createCategory } = await import("../../app/api/panel/finanzas/categorias/route.ts");
+  assert.equal((await createCategory(req("POST", "/api/panel/finanzas/categorias", admin, { type: "OTRO", name: "Mala" }))).status, 400);
+
+  const { requirePermission } = await import("../../lib/auth.ts");
+  await assert.rejects(() => requirePermission(new Request(origin + "/api/panel/finanzas/sedes", { headers: { cookie: receptionist } }), "expense.manage"), e => e.status === 403);
+  const { POST: blockedCreate } = await import("../../app/api/panel/finanzas/sedes/route.ts");
+  assert.equal((await blockedCreate(req("POST", "/api/panel/finanzas/sedes", receptionist, { name: "No" }))).status, 403);
+  assert.equal((await blockedCreate(req("POST", "/api/panel/finanzas/sedes", admin, { name: "No", id: "no-origin" }, "https://evil.example"))).status, 403);
+  await db.query("UPDATE role_permissions SET enabled=false WHERE role='ADMIN'");
+  assert.equal((await requirePermission(new Request(origin + "/api/panel/finanzas/sedes", { headers: { cookie: admin } }), "payroll.read")).role, "ADMIN");
+  const { setRolePermissions } = await import("../../lib/finance-store.ts");
+  await assert.rejects(() => setRolePermissions("ADMIN", [], "demo-admin"), e => e.status === 400);
+});
