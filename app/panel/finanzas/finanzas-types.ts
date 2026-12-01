@@ -113,6 +113,10 @@ export const PERMISSION_META: Record<
     label: "Consultar finanzas básicas",
     description: "Ver sedes asignadas, cuentas, categorías y permisos propios.",
   },
+  "finance.dashboard": {
+    label: "Consultar resumen financiero",
+    description: "Ver ingresos, egresos, saldos y series del tablero financiero.",
+  },
   "finance.manage": {
     label: "Gestionar categorías",
     description: "Crear, renombrar y activar o desactivar categorías de ingreso y egreso.",
