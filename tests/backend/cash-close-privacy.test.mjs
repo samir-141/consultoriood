@@ -16,7 +16,7 @@ test("cash close without payroll.read is uniformly denied with or without a sens
   const { setRolePermissions, setUserLocations } = await import("../../lib/finance-store.ts");
   await setRolePermissions("RECEPCION", ["cash.close"], "demo-admin"); await setUserLocations("demo-frontdesk", ["huamanga"], "demo-admin");
   await db.query(`INSERT INTO financial_accounts(id,location_id,name,type) VALUES('cash-with-salary','huamanga','Caja con asiento','efectivo'),('cash-without-salary','huamanga','Caja sin asiento','efectivo')`);
-  const admin = await login("admin@demo.test"), reception = await login("recepcion@demo.test"), day = (await import("../../lib/clinic-time.ts")).limaDate();
+  const admin = await login("admin@clinicagd.pe"), reception = await login("recepcion@clinicagd.pe"), day = (await import("../../lib/clinic-time.ts")).limaDate();
   const cash = await import("../../app/api/panel/finanzas/caja/route.ts");
   for (const accountId of ["cash-with-salary", "cash-without-salary"]) assert.equal((await cash.POST(post("/api/panel/finanzas/caja", admin, { action: "open", locationId: "huamanga", accountId, businessDay: day, openingCents: 0 }))).status, 201);
   const expenses = await import("../../app/api/panel/finanzas/egresos/route.ts");

@@ -135,7 +135,7 @@ test("QA-S01 sesiones, redirecciones seguras, cookie inválida y controles CSRF/
 
   const crossSiteHeader = await request.post("/api/sesion", {
     headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
-    data: { email: "recepcion@demo.test", password: "invalid" },
+    data: { email: "recepcion@clinicagd.pe", password: "invalid" },
   });
   expect(crossSiteHeader.status()).toBe(403);
 
@@ -562,12 +562,12 @@ test("QA-SEC02 cuentas demo no deben habilitarse en producción sin opt-in expl�
 
     await page.goto(prodOrigin + "/ingresar");
     await expect(page.getByRole("heading", { name: "Acceso del equipo" })).toBeVisible();
-    await expect(page.locator("summary", { hasText: "Accesos de demostración" })).toHaveCount(0);
+    await expect(page.locator("summary", { hasText: "Accesos rápidos del equipo" })).toHaveCount(0);
 
     const loginRes = await fetch(prodOrigin + "/api/sesion", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: prodOrigin },
-      body: JSON.stringify({ email: "recepcion@demo.test", password: "DemoDental!101" }),
+      body: JSON.stringify({ email: "recepcion@clinicagd.pe", password: "DemoDental!101" }),
     });
     expect(loginRes.status).toBe(401);
   } finally {

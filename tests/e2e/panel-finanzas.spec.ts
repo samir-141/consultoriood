@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function signInWithDemo(page: Page, roleButton: "Administración" | "Recepción" | "Odontología") {
   await page.goto("/ingresar");
   await expect(page.getByRole("heading", { name: "Acceso del equipo" })).toBeVisible();
-  await page.locator("summary", { hasText: "Accesos de demostración" }).click();
+  await page.locator("summary", { hasText: "Accesos rápidos del equipo" }).click();
   await page.getByRole("button", { name: roleButton, exact: true }).click();
   await page.getByRole("button", { name: /ingresar al panel/i }).click();
   await page.waitForURL(/\/panel$/);
@@ -138,18 +138,18 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     const locationName = locationsBody.locations.find((location: { active: boolean }) => location.active).name as string;
     await page.getByRole("tab", { name: "Usuarios y sedes", exact: true }).click();
 
-    const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Asistente de Recepción" }) });
+    const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Lucía Mendoza" }) });
     const dentistUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Edu Gómez Delgado" }) });
     await receptionUser.getByLabel(locationName).check();
     await dentistUser.getByLabel(locationName).check();
     await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
-    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
+    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Lucía Mendoza actualizadas.");
     await expect(dentistUser.getByLabel(locationName)).toBeChecked();
     await expect(dentistUser.getByRole("button", { name: "Guardar sedes" })).toBeEnabled();
 
     await receptionUser.getByLabel(locationName).uncheck();
     await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
-    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
+    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Lucía Mendoza actualizadas.");
   });
 
   test("no muestra éxito de creación si falla la recarga del panel", async ({ page }) => {
@@ -298,10 +298,10 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await page.getByRole("tab", { name: "Usuarios y sedes", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Asignación de usuarios a sedes" })).toBeVisible();
     await expect(page.locator("article").filter({ hasText: "Administración Clínica" })).toContainText("Todas las sedes");
-    const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Asistente de Recepción" }) });
+    const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Lucía Mendoza" }) });
     await receptionUser.getByLabel(sedeName).check();
     await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
-    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
+    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Lucía Mendoza actualizadas.");
     await expect(receptionUser).toContainText("1 asignada(s)");
 
     expect(consoleErrors).toEqual([]);

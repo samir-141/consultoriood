@@ -40,9 +40,9 @@ $replacements = [ordered]@{
   'visual.test@example.test' = '[FIXTURE_EMAIL]'
   'bad@demo.test' = '[FIXTURE_INVALID_EMAIL]'
   'WrongPass123' = '[FIXTURE_INVALID_PASSWORD]'
-  'admin@demo.test' = '[FIXTURE_ROLE_EMAIL]'
-  'recepcion@demo.test' = '[FIXTURE_ROLE_EMAIL]'
-  'odontologia@demo.test' = '[FIXTURE_ROLE_EMAIL]'
+  'admin@clinicagd.pe' = '[FIXTURE_ROLE_EMAIL]'
+  'recepcion@clinicagd.pe' = '[FIXTURE_ROLE_EMAIL]'
+  'odontologia@clinicagd.pe' = '[FIXTURE_ROLE_EMAIL]'
   'DemoDental!101' = '[FIXTURE_ROLE_PASSWORD]'
   'YAPE-DEMO-3324' = '[FIXTURE_OPERATION]'
   '966111222' = '[FIXTURE_PHONE]'
@@ -78,7 +78,7 @@ try {
     if ($textExtensions -notcontains [IO.Path]::GetExtension($entry.FullName).ToLowerInvariant()) { continue }
     $reader = New-Object IO.StreamReader($entry.Open())
     try { $content = $reader.ReadToEnd() } finally { $reader.Dispose() }
-    foreach ($pattern in @('[a-f0-9]{64}', 'mi-cita/[A-Za-z0-9_-]{16,}', '71234567', '966111222', 'visual\.test@example\.test', 'bad@demo\.test', 'WrongPass123', 'admin@demo\.test', 'recepcion@demo\.test', 'odontologia@demo\.test', 'DemoDental!101', 'Paciente Auditoria', 'LUCIA FERNANDA', 'YAPE-DEMO-3324', 'set-cookie', 'authorization')) {
+    foreach ($pattern in @('[a-f0-9]{64}', 'mi-cita/[A-Za-z0-9_-]{16,}', '71234567', '966111222', 'visual\.test@example\.test', 'bad@demo\.test', 'WrongPass123', 'admin@clinicagd\.pe', 'recepcion@clinicagd\.pe', 'odontologia@clinicagd\.pe', 'DemoDental!101', 'Paciente Auditoria', 'LUCIA FERNANDA', 'YAPE-DEMO-3324', 'set-cookie', 'authorization')) {
       $count = @([regex]::Matches($content, $pattern, 'IgnoreCase')).Count
       if ($count -gt 0) { $hits[$pattern] = [int]$hits[$pattern] + $count }
     }

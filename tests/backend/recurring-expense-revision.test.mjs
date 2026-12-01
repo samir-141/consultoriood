@@ -17,7 +17,7 @@ test("recurring annual edits persist month/day, inactive accounts can be paused,
   await setRolePermissions("RECEPCION", ["finance.read", "expense.manage"], "demo-admin");
   await setUserLocations("demo-frontdesk", ["huamanga"], "demo-admin");
   await db.query(`INSERT INTO financial_accounts(id,location_id,name,type) VALUES('recurring-revision-account','huamanga','Cuenta recurrente','yape')`);
-  const admin = await login("admin@demo.test"), reception = await login("recepcion@demo.test"), today = (await import("../../lib/clinic-time.ts")).limaDate();
+  const admin = await login("admin@clinicagd.pe"), reception = await login("recepcion@clinicagd.pe"), today = (await import("../../lib/clinic-time.ts")).limaDate();
   const { POST } = await import("../../app/api/panel/finanzas/recurrentes/route.ts");
   const annual = { locationId: "huamanga", accountId: "recurring-revision-account", categoryId: "egreso-insumos", amountCents: 1200, concept: "Seguro anual sintetico", periodicity: "YEARLY", month: 2, day: 28, validFrom: today };
   const created = await POST(req(admin, annual, { "Idempotency-Key": "annual-edit-draft" })); assert.equal(created.status, 201);

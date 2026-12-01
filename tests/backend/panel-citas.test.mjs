@@ -56,7 +56,7 @@ async function expectPanelJson(cookie, query) {
 
 test("BE-02 B: status filtra el estado efectivo de un hold PENDING vencido", async (t) => {
   const db = await withPrivateDb(t, true);
-  const cookie = await loginCookie("admin@demo.test", "DemoDental!101");
+  const cookie = await loginCookie("admin@clinicagd.pe", "DemoDental!101");
 
   await db.query(`
     UPDATE appointments

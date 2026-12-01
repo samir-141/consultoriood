@@ -115,3 +115,16 @@ Las cuatro asignaciones usaron el agente Codex configurado por Orca. Los recibos
 - `npm.cmd run test:backend`: **exit 1**; **80/86 aprobadas, 6 fallidas**. Las seis fallas están en `tests/backend/catalog-integracion.test.mjs` y reportan respuestas 404 donde se esperaba el estado del catálogo (200/401/403/400) o una URL presente en sitemap. BE-02B pasó: hold `PENDING` vencido y rechazo de referencia heredada `odonto-b` fuera de modo demo.
 - `npm.cmd run build`: **exit 0**; compilación Turbopack, TypeScript y generación de 41 páginas estáticas completadas.
 
+
+## HANDOFF-SEED-CUENTAS - 2026-12-01 - Codex
+
+- Tarea: actualizar las cuentas demo a @clinicagd.pe, mostrar Lucía Mendoza y evitar datos ficticios en la semilla normal de desarrollo. Los fixtures de pacientes, asignaciones y citas se limitan a NODE_ENV=test o DENTAL_DEMO_MODE=true; Playwright y el servidor visual habilitan ese modo.
+- Archivos cambiados: README.md, app/ingresar/SignInForm.tsx, app/ingresar/page.tsx, lib/db.ts, playwright.config.ts, scripts/verify-local.mjs, tests/backend/cash-close-privacy.test.mjs, tests/backend/cash-reopen.test.mjs, tests/backend/catalog-integracion.test.mjs, tests/backend/clinical-dni.test.mjs, tests/backend/collections-f2.test.mjs, tests/backend/expense-proof-size.test.mjs, tests/backend/expenses-f3.test.mjs, tests/backend/finance-category-privacy.test.mjs, tests/backend/finance-f1.test.mjs, tests/backend/finance-permissions-filter.test.mjs, tests/backend/panel-citas.test.mjs, tests/backend/panel-servicios.test.mjs, tests/backend/patients.test.mjs, tests/backend/recurring-expense-revision.test.mjs, tests/backend/reniec.test.mjs, tests/backend/ux03-edge-cases.test.mjs, tests/e2e/audit-security-links.spec.ts, tests/e2e/bugs.spec.ts, tests/e2e/cobros.spec.ts, tests/e2e/fault-tolerance-citas.spec.ts, tests/e2e/finance-operations.spec.ts, tests/e2e/functionality.spec.ts, tests/e2e/panel-finanzas.spec.ts, tests/e2e/panel-servicios.spec.ts, tests/qa/audit-extra.spec.ts, tests/visual/audit-runner.mjs, tests/visual/axe-check.mjs, tests/visual/sanitize-traces.ps1, tests/visual/start-local.ps1 y project-management/AGENT_HANDOFF.md (esta entrada append-only). Se actualizaron las credenciales v?lidas referenciadas, textos y selectores; se conservaron bad@demo.test, nadie@demo.test y legado@demo.test para casos inv?lidos/legados.
+
+### Verificaciones ejecutadas
+
+- npm.cmd run typecheck: exit 0.
+- npm.cmd run lint: exit 0.
+- npm.cmd run build: exit 0; compilaci?n y generaci?n de 41 p?ginas completadas.
+- npm.cmd run test:backend: exit 0; 86/86 aprobadas, 0 fallidas.
+- git diff --check: exit 0.

@@ -120,7 +120,7 @@ test("UX-03 (2b): transiciones CONFIRMED -> COMPLETED y CONFIRMED -> NO_SHOW (40
   const db = await withDb(t, "dental-ux03-status-");
   const { POST: postAgenda } = await import("../../app/api/panel/agenda/route.ts");
   const { hold } = await import("../../lib/scheduling.ts");
-  const cookie = await loginCookie("odontologia@demo.test", "DemoDental!101");
+  const cookie = await loginCookie("odontologia@clinicagd.pe", "DemoDental!101");
 
   const slots = await findFutureSlot("odonto-a");
   const apptA = await hold({
@@ -180,7 +180,7 @@ test("UX-03 (2c): versionado optimista, patient_revisions, hold sin DNI y cleanu
   const db = await withDb(t, "dental-ux03-patients-");
   const { POST: postPatients } = await import("../../app/api/panel/pacientes/route.ts");
   const { hold } = await import("../../lib/scheduling.ts");
-  const cookie = await loginCookie("admin@demo.test", "DemoDental!101");
+  const cookie = await loginCookie("admin@clinicagd.pe", "DemoDental!101");
 
   const callPatients = (body) =>
     postPatients(

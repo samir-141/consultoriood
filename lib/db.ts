@@ -17,18 +17,18 @@ export type Sql = Pick<PGlite, "query" | "exec">;
 const state = globalThis as typeof globalThis & { dentalDatabase101?: Promise<PGlite> };
 
 export const demoAccounts = [
-  { id: "demo-admin", name: "Administración Clínica", email: "admin@demo.test", role: "ADMIN", professional: null },
-  { id: "demo-frontdesk", name: "Asistente de Recepción", email: "recepcion@demo.test", role: "RECEPCION", professional: null },
-  { id: "demo-dentist", name: "Edu Gómez Delgado", email: "odontologia@demo.test", role: "ODONTOLOGO", professional: "odonto-a" },
+  { id: "demo-admin", name: "Administración Clínica", email: "admin@clinicagd.pe", role: "ADMIN", professional: null },
+  { id: "demo-frontdesk", name: "Lucía Mendoza", email: "recepcion@clinicagd.pe", role: "RECEPCION", professional: null },
+  { id: "demo-dentist", name: "Edu Gómez Delgado", email: "odontologia@clinicagd.pe", role: "ODONTOLOGO", professional: "odonto-a" },
 ] as const;
 
 async function seed(sql: Sql) {
   const existing = await sql.query("SELECT 1 FROM users LIMIT 1");
   if (existing.rows.length) {
     // Sincronizar nombres reales si la BD local tenía nombres genéricos de semilla previa
-    await sql.query("UPDATE users SET name = 'Edu Gómez Delgado' WHERE id = 'demo-dentist' AND name = 'Odontóloga A'");
-    await sql.query("UPDATE users SET name = 'Asistente de Recepción' WHERE id = 'demo-frontdesk' AND name = 'Recepción Demo'");
-    await sql.query("UPDATE users SET name = 'Administración Clínica' WHERE id = 'demo-admin' AND name = 'Administración Demo'");
+    await sql.query("UPDATE users SET name = 'Edu Gómez Delgado', email = 'odontologia@clinicagd.pe' WHERE id = 'demo-dentist' AND (name = 'Odontóloga A' OR email = 'odontologia@demo.test')");
+    await sql.query("UPDATE users SET name = 'Lucía Mendoza', email = 'recepcion@clinicagd.pe' WHERE id = 'demo-frontdesk' AND (name IN ('Recepción Demo', 'Asistente de Recepción') OR email = 'recepcion@demo.test')");
+    await sql.query("UPDATE users SET name = 'Administración Clínica', email = 'admin@clinicagd.pe' WHERE id = 'demo-admin' AND (name = 'Administración Demo' OR email = 'admin@demo.test')");
     await sql.query("UPDATE appointments SET professional_name = 'Edu Gómez Delgado' WHERE professional_id = 'odonto-a' AND professional_name = 'Odontóloga A'");
     return;
   }
@@ -38,23 +38,25 @@ async function seed(sql: Sql) {
       [user.id, user.name, user.email, user.role, user.professional, hashPassword("DemoDental!101")],
     );
   }
-  await sql.exec(`
-    INSERT INTO patients (id, name, phone, email, birth_date) VALUES
-      ('paciente-demo-1','Paciente Ejemplo','900000001','paciente@example.test','1990-06-12'),
-      ('paciente-demo-2','Paciente de Prueba','900000002','otro@example.test','1988-02-21');
-    INSERT INTO patient_assignments VALUES ('paciente-demo-1','odonto-a'), ('paciente-demo-2','odonto-b');
-  `);
-  const day = demoDay();
-  const sessionSeeds = [
-    ["cita-demo-1", "paciente-demo-1", "odonto-a", "Edu Gómez Delgado", "09:00", "09:30", "09:40"],
-    ["cita-demo-2", "paciente-demo-2", "odonto-b", "Odontólogo B", "10:30", "11:00", "11:10"],
-  ];
-  for (const [id, patient, professional, name, start, end, occupied] of sessionSeeds) {
-    await sql.query(`
-      INSERT INTO appointments (id,patient_id,service_id,service_name,professional_id,professional_name,
-        starts_at,ends_at,occupied_until,price_cents,status)
-      VALUES ($1,$2,'evaluacion','Evaluación dental',$3,$4,$5,$6,$7,8000,'CONFIRMED')
-    `, [id, patient, professional, name, atLima(day, start), atLima(day, end), atLima(day, occupied)]);
+  if (process.env.NODE_ENV === "test" || process.env.DENTAL_DEMO_MODE === "true") {
+    await sql.exec(`
+      INSERT INTO patients (id, name, phone, email, birth_date) VALUES
+        ('paciente-demo-1','Paciente Ejemplo','900000001','paciente@example.test','1990-06-12'),
+        ('paciente-demo-2','Paciente de Prueba','900000002','otro@example.test','1988-02-21');
+      INSERT INTO patient_assignments VALUES ('paciente-demo-1','odonto-a'), ('paciente-demo-2','odonto-b');
+    `);
+    const day = demoDay();
+    const sessionSeeds = [
+      ["cita-demo-1", "paciente-demo-1", "odonto-a", "Edu Gómez Delgado", "09:00", "09:30", "09:40"],
+      ["cita-demo-2", "paciente-demo-2", "odonto-b", "Odontólogo B", "10:30", "11:00", "11:10"],
+    ];
+    for (const [id, patient, professional, name, start, end, occupied] of sessionSeeds) {
+      await sql.query(`
+        INSERT INTO appointments (id,patient_id,service_id,service_name,professional_id,professional_name,
+          starts_at,ends_at,occupied_until,price_cents,status)
+        VALUES ($1,$2,'evaluacion','Evaluación dental',$3,$4,$5,$6,$7,8000,'CONFIRMED')
+      `, [id, patient, professional, name, atLima(day, start), atLima(day, end), atLima(day, occupied)]);
+    }
   }
 }
 

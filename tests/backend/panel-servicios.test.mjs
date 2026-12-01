@@ -41,18 +41,18 @@ async function patch(cookie, id, body) {
 
 test("T3: solo ADMIN y ODONTOLOGO editan; el historial se devuelve y la entrada inválida da 400", async (t) => {
   const db = await withDb(t);
-  const receptionist = await cookieFor("recepcion@demo.test");
+  const receptionist = await cookieFor("recepcion@clinicagd.pe");
   const denied = await patch(receptionist, "limpieza", { priceCents: 14000 });
   assert.equal(denied.status, 403);
   const { GET } = await import("../../app/api/panel/servicios/route.ts");
   assert.equal((await GET(new Request(origin + "/api/panel/servicios", { headers: { cookie: receptionist } }))).status, 403);
 
-  for (const email of ["admin@demo.test", "odontologia@demo.test"]) {
+  for (const email of ["admin@clinicagd.pe", "odontologia@clinicagd.pe"]) {
     const cookie = await cookieFor(email);
     const before = await patch(cookie, "limpieza", { priceCents: email.startsWith("admin") ? 14000 : 13000 });
     assert.equal(before.status, 200);
   }
-  const admin = await cookieFor("admin@demo.test");
+  const admin = await cookieFor("admin@clinicagd.pe");
   assert.equal((await patch(admin, "limpieza", { duration: 0 })).status, 400);
   // La ruta del panel debe resolver todos los historiales con UNA sola consulta, no una por servicio.
   const query = db.query.bind(db);
@@ -78,5 +78,5 @@ test("T3: solo ADMIN y ODONTOLOGO editan; el historial se devuelve y la entrada 
     new Set(["Administración Clínica", "Edu Gómez Delgado"]),
   );
   const serialized = JSON.stringify(data.histories);
-  assert.ok(!serialized.includes("@demo.test") && !serialized.includes("password_hash"));
+  assert.ok(!serialized.includes("@clinicagd.pe") && !serialized.includes("password_hash"));
 });

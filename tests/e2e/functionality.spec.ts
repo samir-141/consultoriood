@@ -127,7 +127,7 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
 
   test("Panel de recepción y odontólogo: card de orden, recordatorio 30m y permisos de día libre", async ({ page }) => {
     await page.goto("/ingresar");
-    await page.getByLabel("Correo").fill("recepcion@demo.test");
+    await page.getByLabel("Correo").fill("recepcion@clinicagd.pe");
     await page.getByLabel("Contraseña").fill("DemoDental!101");
     await page.getByRole("button", { name: /ingresar al panel/i }).click();
 
@@ -145,7 +145,7 @@ test.describe("Agente de Funcionalidad - Flujo Completo y Reglas de Negocio", ()
 
   test("Historia Clínica: Modo 1 Llenado y Modo 2 Visualización con persistencia y odontograma", async ({ page }) => {
     await page.goto("/ingresar");
-    await page.getByLabel("Correo").fill("odontologia@demo.test");
+    await page.getByLabel("Correo").fill("odontologia@clinicagd.pe");
     await page.getByLabel("Contraseña").fill("DemoDental!101");
     await page.getByRole("button", { name: /ingresar al panel/i }).click();
     await page.waitForURL("**/panel");

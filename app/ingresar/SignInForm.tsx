@@ -83,8 +83,8 @@ export function SignInForm({ nextPath, demo }: { nextPath: string; demo: DemoAcc
           </form>
           {demo && (
             <details className={styles.options}>
-              <summary>Accesos de demostración</summary>
-              <p>Elige una cuenta de ejemplo y usa datos ficticios en el panel.</p>
+              <summary>Accesos rápidos del equipo</summary>
+              <p>Selecciona un perfil del consultorio para autocompletar su correo de acceso.</p>
               <div className={styles.roles}>
                 {demo.accounts.map((account) => (
                   <button

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 
 test("ADMIN edita el precio de un servicio y consulta el historial", async ({ page }) => {
   await page.goto("/ingresar");
-  await page.getByLabel("Correo").fill("admin@demo.test");
+  await page.getByLabel("Correo").fill("admin@clinicagd.pe");
   await page.getByLabel("Contraseña").fill("DemoDental!101");
   await page.getByRole("button", { name: /ingresar al panel/i }).click();
   await page.waitForURL("**/panel");
@@ -31,7 +31,7 @@ test("ADMIN edita el precio de un servicio y consulta el historial", async ({ pa
 
 test("guardar un servicio no descarta lo que se edita en otro y solo envía los campos cambiados", async ({ page }) => {
   await page.goto("/ingresar");
-  await page.getByLabel("Correo").fill("admin@demo.test");
+  await page.getByLabel("Correo").fill("admin@clinicagd.pe");
   await page.getByLabel("Contraseña").fill("DemoDental!101");
   await page.getByRole("button", { name: /ingresar al panel/i }).click();
   await page.waitForURL("**/panel");

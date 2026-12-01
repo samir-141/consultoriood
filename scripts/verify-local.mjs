@@ -129,9 +129,9 @@ try {
     method: "POST", body: { padding: "a".repeat(256 * 1024) }, status: 413,
   });
   assert.match(largeBody.headers.get("cache-control"), /private, no-store/);
-  const reception = await login("recepcion@demo.test");
-  const dentist = await login("odontologia@demo.test");
-  const admin = await login("admin@demo.test");
+  const reception = await login("recepcion@clinicagd.pe");
+  const dentist = await login("odontologia@clinicagd.pe");
+  const admin = await login("admin@clinicagd.pe");
   await request("/api/panel/clinica/paciente-demo-1", { cookie: reception, status: 403 });
   await request("/api/panel/clinica/paciente-demo-2", { cookie: dentist, status: 403 });
   await request("/api/panel/clinica/paciente-demo-2/adjuntos", { method: "POST", body: {}, cookie: dentist, status: 403 });

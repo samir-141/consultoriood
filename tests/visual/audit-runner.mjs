@@ -595,7 +595,7 @@ async function main() {
       adminPage.on("pageerror", (err) => {
         pageErrors.push({ route: sanitizeUrl(adminPage.url()), text: sanitizeText(err).slice(0, 200) });
       });
-      await loginAs(adminPage, "admin@demo.test");
+      await loginAs(adminPage, "admin@clinicagd.pe");
 
       allMatrix.push(...(await auditRouteAcrossViewports(adminPage, "panel-admin", "/panel")));
       allMatrix.push(...(await auditRouteAcrossViewports(adminPage, "panel-agenda", "/panel/agenda")));
@@ -621,7 +621,7 @@ async function main() {
       const recCtx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
       await attachExternalBlocker(recCtx, blockedExternal);
       const recPage = await recCtx.newPage();
-      await loginAs(recPage, "recepcion@demo.test");
+      await loginAs(recPage, "recepcion@clinicagd.pe");
       await recPage.waitForFunction(() => !document.body.innerText.includes("Cargando la agenda"), { timeout: 10000 }).catch(() => {});
       await recPage.screenshot({ path: path.join(SCREENSHOTS_DIR, `${PHASE}-${BROWSER_ARG}-panel-recepcion.png`), fullPage: true });
 
@@ -629,7 +629,7 @@ async function main() {
       const docCtx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
       await attachExternalBlocker(docCtx, blockedExternal);
       const docPage = await docCtx.newPage();
-      await loginAs(docPage, "odontologia@demo.test");
+      await loginAs(docPage, "odontologia@clinicagd.pe");
       await docPage.waitForFunction(() => !document.body.innerText.includes("Cargando la agenda"), { timeout: 10000 }).catch(() => {});
       await docPage.screenshot({ path: path.join(SCREENSHOTS_DIR, `${PHASE}-${BROWSER_ARG}-panel-odontologo.png`), fullPage: true });
 

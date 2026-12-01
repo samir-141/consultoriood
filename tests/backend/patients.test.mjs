@@ -170,7 +170,7 @@ test("Base de clientes: reserva sin correo guarda DNI/síntomas y reutiliza clie
   assert.equal(unchanged.rows[0].name, "Paciente Cliente Uno");
   assert.equal(unchanged.rows[0].phone, "966123123");
 
-  const loginRes = await login(new Request("http://127.0.0.1:3323/api/sesion"), "admin@demo.test", "DemoDental!101");
+  const loginRes = await login(new Request("http://127.0.0.1:3323/api/sesion"), "admin@clinicagd.pe", "DemoDental!101");
   const cookie = loginRes.headers.get("set-cookie")?.split(";")[0];
   assert.ok(cookie);
   const directoryRes = await getPatients(new Request("http://127.0.0.1:3323/api/panel/pacientes?q=45524564", {

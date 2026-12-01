@@ -143,7 +143,7 @@ test("Base de clientes + SEC-01: solo el personal autenticado obtiene nombre y t
   assert.equal(externalCalls, 0);
 
   // Personal autenticado sí recibe nombre y teléfono desde la BD interna de clientes.
-  const loginRes = await login(new Request("http://127.0.0.1:3323/api/sesion"), "recepcion@demo.test", "DemoDental!101");
+  const loginRes = await login(new Request("http://127.0.0.1:3323/api/sesion"), "recepcion@clinicagd.pe", "DemoDental!101");
   const cookie = loginRes.headers.get("set-cookie")?.split(";")[0];
   assert.ok(cookie);
   const staffRes = await getDniLookup(new Request("http://127.0.0.1:3323/api/reniec?dni=75582020", {

@@ -5,9 +5,9 @@ import { isDemoEnabled } from "@/lib/demo-mode";
 import { SignInForm } from "./SignInForm";
 
 const demoAccounts = [
-  { label: "Recepción", email: "recepcion@demo.test" },
-  { label: "Odontología", email: "odontologia@demo.test" },
-  { label: "Administración", email: "admin@demo.test" },
+  { label: "Recepción", email: "recepcion@clinicagd.pe" },
+  { label: "Odontología", email: "odontologia@clinicagd.pe" },
+  { label: "Administración", email: "admin@clinicagd.pe" },
 ];
 
 type SignInPageProps = Readonly<{

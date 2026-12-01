@@ -36,9 +36,9 @@ function req(method, auth, body) {
 
 test("cash reopen preserves opening facts, requires permission and reason, and rejects an open register", async t => {
   const db = await setup(t);
-  const admin = await cookie("admin@demo.test");
-  const receptionist = await cookie("recepcion@demo.test");
-  const dentist = await cookie("odontologia@demo.test");
+  const admin = await cookie("admin@clinicagd.pe");
+  const receptionist = await cookie("recepcion@clinicagd.pe");
+  const dentist = await cookie("odontologia@clinicagd.pe");
   const { setRolePermissions, setUserLocations } = await import("../../lib/finance-store.ts");
   await setRolePermissions("RECEPCION", ["cash.close"], "demo-admin");
   await setUserLocations("demo-frontdesk", ["huamanga"], "demo-admin");

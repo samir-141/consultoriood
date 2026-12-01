@@ -20,7 +20,7 @@ test("sensitive category IDs and salary approvals are hidden without payroll.rea
   t.after(async () => { await db.close(); delete globalThis.dentalDatabase101; await rm(dir, { recursive: true, force: true }); });
   const { setRolePermissions, setUserLocations } = await import("../../lib/finance-store.ts");
   await setRolePermissions("RECEPCION", ["finance.read", "finance.dashboard", "finance.manage", "expense.manage", "expense.approve"], "demo-admin"); await setUserLocations("demo-frontdesk", ["huamanga"], "demo-admin");
-  const admin = await login("admin@demo.test"), reception = await login("recepcion@demo.test"), categoryId = "egreso-sueldos";
+  const admin = await login("admin@clinicagd.pe"), reception = await login("recepcion@clinicagd.pe"), categoryId = "egreso-sueldos";
   const categories = await import("../../app/api/panel/finanzas/categorias/[id]/route.ts"), ctx = { params: Promise.resolve({ id: categoryId }) };
   assert.equal((await categories.GET(request("GET", `/api/panel/finanzas/categorias/${categoryId}`, reception), ctx)).status, 404);
   assert.equal((await categories.PATCH(request("PATCH", `/api/panel/finanzas/categorias/${categoryId}`, reception, { name: "Oculto" }), ctx)).status, 404);

@@ -28,7 +28,7 @@ test("BE-01: historia clínica no asigna un DNI ya usado por otro paciente", asy
     await rm(directory, { recursive: true, force: true });
   });
 
-  const session = await login(new Request(origin + "/api/sesion"), "admin@demo.test", "DemoDental!101");
+  const session = await login(new Request(origin + "/api/sesion"), "admin@clinicagd.pe", "DemoDental!101");
   const cookie = session.headers.get("set-cookie")?.split(";")[0];
   assert.ok(cookie);
 

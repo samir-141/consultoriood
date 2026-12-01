@@ -27,9 +27,9 @@ Entra desde `/ingresar`. Todas las cuentas usan la contraseña de demostración 
 
 | Rol | Cuenta de ejemplo |
 | --- | --- |
-| Administración | `admin@demo.test` |
-| Recepción | `recepcion@demo.test` |
-| Odontología | `odontologia@demo.test` |
+| Administración | `admin@clinicagd.pe` |
+| Recepción | `recepcion@clinicagd.pe` |
+| Odontología | `odontologia@clinicagd.pe` |
 
 ## Verificación
 

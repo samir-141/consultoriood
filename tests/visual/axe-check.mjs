@@ -118,7 +118,7 @@ async function main() {
     await blockOutside(adminCtx, blocked);
     const adminPage = await adminCtx.newPage();
     await adminPage.goto(`${BASE_URL}/ingresar`, { waitUntil: "networkidle" });
-    await adminPage.getByLabel("Correo").fill("admin@demo.test");
+    await adminPage.getByLabel("Correo").fill("admin@clinicagd.pe");
     await adminPage.getByLabel("Contraseña").fill(PASSWORD);
     await adminPage.getByRole("button", { name: /ingresar al panel/i }).click();
     await adminPage.waitForURL("**/panel", { timeout: 20000 });

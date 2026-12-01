@@ -20,7 +20,7 @@ async function expectVisibleBox(locator: Locator, minWidth = 80, minHeight = 32)
 }
 
 async function signIn(page: Page, role: "admin" | "reception" | "dentist") {
-  const email = role === "admin" ? "admin@demo.test" : role === "reception" ? "recepcion@demo.test" : "odontologia@demo.test";
+  const email = role === "admin" ? "admin@clinicagd.pe" : role === "reception" ? "recepcion@clinicagd.pe" : "odontologia@clinicagd.pe";
   await page.goto("/ingresar");
   await page.getByLabel("Correo").fill(email);
   await page.getByLabel(/Contrase/).fill("DemoDental!101");

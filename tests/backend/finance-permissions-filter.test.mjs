@@ -26,8 +26,8 @@ test("F1 permissions: non-admin users receive only their own role matrix", async
     const response = await login(new Request(`${origin}/api/sesion`), email, "DemoDental!101");
     return response.headers.get("set-cookie").split(";")[0];
   }
-  const admin = await cookie("admin@demo.test");
-  const receptionist = await cookie("recepcion@demo.test");
+  const admin = await cookie("admin@clinicagd.pe");
+  const receptionist = await cookie("recepcion@clinicagd.pe");
   const { setRolePermissions } = await import("../../lib/finance-store.ts");
   await setRolePermissions("RECEPCION", ["finance.read", "locations.manage"], "demo-admin");
   await setRolePermissions("ODONTOLOGO", ["finance.read", "commission.read", "payroll.read"], "demo-admin");

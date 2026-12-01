@@ -15,7 +15,7 @@ async function setup(t) {
 }
 async function cookie() {
   const { login } = await import("../../lib/auth.ts");
-  return (await login(new Request(`${origin}/api/session`), "admin@demo.test", "DemoDental!101")).headers.get("set-cookie").split(";")[0];
+  return (await login(new Request(`${origin}/api/session`), "admin@clinicagd.pe", "DemoDental!101")).headers.get("set-cookie").split(";")[0];
 }
 function req(auth, data) {
   return new Request(`${origin}/api/panel/finanzas/egresos`, { method: "POST", headers: { cookie: auth, origin, "content-type": "application/json" }, body: JSON.stringify(data) });

@@ -54,7 +54,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
       const docContext = page.context();
       const loginDoc = await docContext.request.post("/api/sesion", {
         headers: { Origin: origin },
-        data: { email: "odontologia@demo.test", password: "DemoDental!101" },
+        data: { email: "odontologia@clinicagd.pe", password: "DemoDental!101" },
       });
       expect(loginDoc.status()).toBe(200);
 
@@ -111,7 +111,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // Odontólogo no accede a la tabla global de administración/secretaría
     await request.post("/api/sesion", {
       headers: { Origin: origin },
-      data: { email: "odontologia@demo.test", password: "DemoDental!101" },
+      data: { email: "odontologia@clinicagd.pe", password: "DemoDental!101" },
     });
     expect((await request.get("/api/panel/citas")).status()).toBe(403);
     expect(
@@ -124,7 +124,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // Recepción sí accede a /api/panel/citas y valida todos los parámetros
     const loginRec = await request.post("/api/sesion", {
       headers: { Origin: origin },
-      data: { email: "recepcion@demo.test", password: "DemoDental!101" },
+      data: { email: "recepcion@clinicagd.pe", password: "DemoDental!101" },
     });
     expect(loginRec.status()).toBe(200);
 
@@ -201,7 +201,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     });
     const loginPageRec = await page.context().request.post("/api/sesion", {
       headers: { Origin: origin },
-      data: { email: "recepcion@demo.test", password: "DemoDental!101" },
+      data: { email: "recepcion@clinicagd.pe", password: "DemoDental!101" },
     });
     expect(loginPageRec.status()).toBe(200);
     await page.goto("/panel/citas");
@@ -239,7 +239,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // 3. Agenda: días inválidos, acción inválida, estado inválido
     await request.post("/api/sesion", {
       headers: { Origin: origin },
-      data: { email: "admin@demo.test", password: "DemoDental!101" },
+      data: { email: "admin@clinicagd.pe", password: "DemoDental!101" },
     });
     expect((await request.get(`/api/panel/agenda?date=${validDay}&days=30`)).status()).toBe(400);
     expect((await request.post("/api/panel/agenda", { headers: { Origin: origin }, data: { action: "no_existe" } })).status()).toBe(400);
@@ -296,7 +296,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // 2. Entrar a /ingresar con open-redirect malicioso -> lo sanitiza a /panel después de iniciar sesión
     await page.goto("/ingresar?next=https://evil.example/phish");
     await expect(page.getByRole("heading", { name: "Acceso del equipo" })).toBeVisible();
-    await page.locator("summary", { hasText: "Accesos de demostración" }).click();
+    await page.locator("summary", { hasText: "Accesos rápidos del equipo" }).click();
     await page.getByRole("button", { name: "Recepción" }).click();
     await page.getByRole("button", { name: /ingresar al panel/i }).click();
     await expect(page).toHaveURL(/\/panel$/);

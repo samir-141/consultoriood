@@ -71,7 +71,7 @@ test("F2 cobros: registra efectivo y digital, actualiza saldo, rechaza y limita 
   const privateAccountId = `private-account-${suffix}`;
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
-  await signIn(admin, "admin@demo.test");
+  await signIn(admin, "admin@clinicagd.pe");
 
   const accountCash = await admin.request.post(url("/api/panel/finanzas/cuentas"), {
     data: { id: cashId, locationId: "huamanga", name: "Caja sintética de pruebas", type: "efectivo" }, headers: originHeaders,
@@ -122,7 +122,7 @@ test("F2 cobros: registra efectivo y digital, actualiza saldo, rechaza y limita 
   await expect(admin.locator("body")).toContainText(/22\.50/);
   const receptionContext = await browser.newContext();
   const reception = await receptionContext.newPage();
-  await signIn(reception, "recepcion@demo.test");
+  await signIn(reception, "recepcion@clinicagd.pe");
   const initialResponse = await reception.goto("/panel/pagos");
   expect(initialResponse).not.toBeNull();
   const initialHtml = await initialResponse!.text();
@@ -159,7 +159,7 @@ test("F2 cobros: registra efectivo y digital, actualiza saldo, rechaza y limita 
 
   const dentistContext = await browser.newContext();
   const dentist = await dentistContext.newPage();
-  await signIn(dentist, "odontologia@demo.test");
+  await signIn(dentist, "odontologia@clinicagd.pe");
   for (const path of ["/api/panel/pagos", "/api/panel/cobros", "/api/panel/cobros/opciones", "/api/panel/pagos/unknown/comprobante"]) {
     expect((await dentist.request.get(url(path))).status()).toBe(403);
   }

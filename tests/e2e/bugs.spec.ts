@@ -232,7 +232,7 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
     // 2. Doctor toma día libre completo -> día deja de ser reservable
     const loginRes = await request.post("/api/sesion", {
       headers: { Origin: origin },
-      data: { email: "odontologia@demo.test", password: "DemoDental!101" },
+      data: { email: "odontologia@clinicagd.pe", password: "DemoDental!101" },
     });
     expect(loginRes.status()).toBe(200);
 

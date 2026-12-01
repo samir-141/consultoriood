@@ -213,7 +213,7 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
     expect((await request.get("/api/reniec?dni=00000001")).status()).toBe(401);
     const loginRes = await request.post("/api/sesion", {
       headers: { Origin: origin },
-      data: { email: "recepcion@demo.test", password: "DemoDental!101" },
+      data: { email: "recepcion@clinicagd.pe", password: "DemoDental!101" },
     });
     expect(loginRes.status()).toBe(200);
 

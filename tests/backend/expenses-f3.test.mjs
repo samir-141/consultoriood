@@ -10,7 +10,7 @@ async function cookie(email){const {login}=await import("../../lib/auth.ts"),r=a
 function req(method,url,auth,body,headers={}){return new Request(origin+url,{method,headers:{cookie:auth,origin,...(body===undefined?{}:{"content-type":"application/json",...(body.action?{"x-payment-action":body.action}:{})}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});}
 
 test("F3a: gastos idempotentes, maker-checker, compensación, sensibilidad, sedes, caja y recurrencias",async t=>{
- const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),{setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts");
+ const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),reception=await cookie("recepcion@clinicagd.pe"),{setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts");
  await db.query(`INSERT INTO financial_accounts(id,location_id,name,type) VALUES('f3-cash','huamanga','Caja F3','efectivo')`);await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");await setRolePermissions("RECEPCION",["finance.read","finance.dashboard","expense.manage","expense.approve","cash.close"],"demo-admin");
  const cash=await import("../../app/api/panel/finanzas/caja/route.ts");assert.equal((await cash.POST(req("POST","/api/panel/finanzas/caja",reception,{action:"open",locationId:"huamanga",accountId:"f3-cash",businessDay:"2026-12-01",openingCents:10000}))).status,201);
  await db.query(`UPDATE finance_settings SET value='5000'::jsonb WHERE key='expense_approval_threshold_cents'`);

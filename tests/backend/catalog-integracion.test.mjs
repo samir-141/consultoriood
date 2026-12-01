@@ -83,7 +83,7 @@ test.before(async () => {
     await delay(200);
   }
   assert.equal(server.exitCode, null, "next start no arrancó:\n" + logs);
-  for (const [who, email] of [["admin", "admin@demo.test"], ["dentist", "odontologia@demo.test"], ["reception", "recepcion@demo.test"]]) {
+  for (const [who, email] of [["admin", "admin@clinicagd.pe"], ["dentist", "odontologia@clinicagd.pe"], ["reception", "recepcion@clinicagd.pe"]]) {
     cookies[who] = await login(email);
   }
   const day = new Date(Date.now() + 4 * 86_400_000);

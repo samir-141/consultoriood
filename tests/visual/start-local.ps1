@@ -26,6 +26,7 @@ $keep = 'PATH','PATHEXT','SystemRoot','SYSTEMDRIVE','COMSPEC','TEMP','TMP','LOCA
   [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process')
 }
 $env:DENTAL_DATA_DIR = Join-Path $privateDir 'postgres'
+$env:DENTAL_DEMO_MODE = 'true'
 $env:NEXT_TELEMETRY_DISABLED = '1'
 $env:NEXT_FONT_GOOGLE_MOCKED_RESPONSES = $mock
 $env:NODE_OPTIONS = '--require="' + $workspace.Replace('\','/') + '/tests/visual/localhost-only.cjs"'

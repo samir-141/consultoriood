@@ -16,7 +16,7 @@ async function account(db,id="cash-main",location="huamanga"){await db.query(`IN
 function payload(extra={}){return {action:"register",idempotencyKey:"req-1",patientId:"paciente-demo-1",conceptType:"APPOINTMENT",appointmentId:"cita-demo-1",locationId:"huamanga",accountId:"cash-main",methodId:"efectivo",amountCents:1000,...extra};}
 
 test("F2a migration is additive/idempotent; cash, idempotency, status movements, refund, reference rules and scope",async t=>{
-  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),{collectionSchema,seedCollectionFinance}=await import("../../lib/collection-schema.ts");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),reception=await cookie("recepcion@clinicagd.pe"),{collectionSchema,seedCollectionFinance}=await import("../../lib/collection-schema.ts");
   await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key) VALUES('pre-f2','paciente-demo-1','demo-admin',100,'PLIN','histórico','historico')`);
   await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key) VALUES('pre-f2-off','paciente-demo-1','demo-admin',100,'PLIN','histórico-off','historico-off')`);
   await db.query(`INSERT INTO financial_accounts(id,location_id,name,type,active) VALUES('cash-inactive','huamanga','Caja inactiva','efectivo',false)`);
@@ -70,7 +70,7 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
 });
 
 test("F2a balances combine historical manual and new confirmed collections without counting pending/rejected",async t=>{
-  const db=await setup(t),reception=await cookie("recepcion@demo.test"),admin=await cookie("admin@demo.test");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  const db=await setup(t),reception=await cookie("recepcion@clinicagd.pe"),admin=await cookie("admin@clinicagd.pe");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
   await db.query(`INSERT INTO manual_payments(id,patient_id,appointment_id,entered_by,amount_cents,method,reference,reference_key,status) VALUES('old-pay','paciente-demo-1','cita-demo-1','demo-admin',1200,'YAPE','old-voucher','old-voucher','CONFIRMED')`);
   const {POST}=await import("../../app/api/panel/cobros/route.ts");const p=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"sum-test",amountCents:1800})));const id=(await p.json()).payment.id;
   assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"approve",id,reason:"OK"}))).status,200);
@@ -79,7 +79,7 @@ test("F2a balances combine historical manual and new confirmed collections witho
 });
 
 test("F2a plan collections register, approve, reject overpayment, and refund",async t=>{
-  const db=await setup(t),admin=await cookie("admin@demo.test");await account(db);
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe");await account(db);
   await db.query(`INSERT INTO treatment_plans(id,patient_id,author_id,title,status) VALUES('plan-f2','paciente-demo-1','demo-dentist','Plan F2','IN_PROGRESS')`);
   await db.query(`INSERT INTO treatment_plan_items(id,plan_id,position,procedure,price_cents,status) VALUES('item-f2-a','plan-f2',1,'Primera parte',3000,'PENDING'),('item-f2-b','plan-f2',2,'Segunda parte',2000,'PENDING')`);
   const {POST}=await import("../../app/api/panel/cobros/route.ts"),planPayload={action:"register",patientId:"paciente-demo-1",conceptType:"PLAN",planId:"plan-f2",locationId:"huamanga",accountId:"cash-main",methodId:"efectivo",amountCents:3000,idempotencyKey:"plan-part-1"};
@@ -92,7 +92,7 @@ test("F2a plan collections register, approve, reject overpayment, and refund",as
 });
 
 test("payment reads require front desk role, filter balances by assigned locations, and keep unassigned legacy admin-only",async t=>{
-  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),dentist=await cookie("odontologia@demo.test");await account(db);
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),reception=await cookie("recepcion@clinicagd.pe"),dentist=await cookie("odontologia@clinicagd.pe");await account(db);
   const {setUserLocations}=await import("../../lib/finance-store.ts");await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
   await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key,proof_name,proof_mime,proof_content,proof_hash) VALUES('unassigned-proof','paciente-demo-1','demo-admin',100,'YAPE','legacy','legacy','proof.pdf','application/pdf',decode('255044462d','hex'),'hash')`);
   const {GET}=await import("../../app/api/panel/pagos/route.ts"),{GET:proof}=await import("../../app/api/panel/pagos/[id]/comprobante/route.ts");
@@ -103,7 +103,7 @@ test("payment reads require front desk role, filter balances by assigned locatio
 });
 
 test("legacy confirmed payments get one unassigned inbound movement after two idempotent startups and refunds compensate it",async t=>{
-  const db=await setup(t),admin=await cookie("admin@demo.test");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe");
   await db.query(`INSERT INTO manual_payments(id,patient_id,entered_by,amount_cents,method,reference,reference_key,status) VALUES('legacy-confirmed','paciente-demo-1','demo-admin',2500,'YAPE','legacy-confirmed-ref','legacy-confirmed-ref','CONFIRMED')`);
   await db.query(`INSERT INTO manual_payment_events(id,payment_id,actor_id,status,reason,created_at) VALUES('legacy-confirm-event','legacy-confirmed','demo-frontdesk','CONFIRMED','validado',now()-interval '8 days')`);
   const {seedLegacyConfirmedMovements}=await import("../../lib/collection-schema.ts");
@@ -116,7 +116,7 @@ test("legacy confirmed payments get one unassigned inbound movement after two id
 });
 
 test("cobro and legacy payment handlers authenticate and check Origin before consuming POST bodies",async t=>{
-  await setup(t);const admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test"),collections=await import("../../app/api/panel/cobros/route.ts"),legacy=await import("../../app/api/panel/pagos/route.ts");
+  await setup(t);const admin=await cookie("admin@clinicagd.pe"),reception=await cookie("recepcion@clinicagd.pe"),collections=await import("../../app/api/panel/cobros/route.ts"),legacy=await import("../../app/api/panel/pagos/route.ts");
   for(const [url,handler] of [["/api/panel/cobros",collections.POST],["/api/panel/pagos",legacy.POST]]){
     const unauth=observedPost(url,null),unauthResponse=await handler(unauth.request);assert.equal(unauthResponse.status,401);assert.equal(unauth.consumed(),false);
     const crossSite=observedPost(url,admin,"https://attacker.test"),originResponse=await handler(crossSite.request);assert.equal(originResponse.status,403);assert.equal(crossSite.consumed(),false);
@@ -125,7 +125,7 @@ test("cobro and legacy payment handlers authenticate and check Origin before con
 });
 
 test("RECEPCION collects by default but cannot review; explicit review grant still forbids self approval",async t=>{
-  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),reception=await cookie("recepcion@clinicagd.pe");await account(db);await (await import("../../lib/finance-store.ts")).setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
   const perms=await db.query(`SELECT permission,enabled FROM role_permissions WHERE role='RECEPCION' AND permission IN ('payments.collect','payments.review') ORDER BY permission`);assert.deepEqual(perms.rows.map(r=>[r.permission,r.enabled]),[["payments.collect",true],["payments.review",false]]);
   const {POST}=await import("../../app/api/panel/cobros/route.ts"),created=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"maker-checker"})));assert.equal(created.status,201);const id=(await created.json()).payment.id;
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id,reason:"Mismo registrador"}))).status,403);
@@ -135,7 +135,7 @@ test("RECEPCION collects by default but cannot review; explicit review grant sti
 });
 
 test("F2 Cobros routes deny ODONTOLOGO regardless of finance permissions",async t=>{
-  await setup(t);const dentist=await cookie("odontologia@demo.test");
+  await setup(t);const dentist=await cookie("odontologia@clinicagd.pe");
   const collections=await import("../../app/api/panel/cobros/route.ts"),options=await import("../../app/api/panel/cobros/opciones/route.ts"),methods=await import("../../app/api/panel/cobros/metodos/route.ts"),methodId=await import("../../app/api/panel/cobros/metodos/[id]/route.ts"),reconcile=await import("../../app/api/panel/cobros/conciliacion/route.ts"),payments=await import("../../app/api/panel/pagos/route.ts"),proof=await import("../../app/api/panel/pagos/[id]/comprobante/route.ts");
   const calls=[
     ()=>collections.GET(req("GET","/api/panel/cobros",dentist)),
@@ -154,7 +154,7 @@ test("F2 Cobros routes deny ODONTOLOGO regardless of finance permissions",async 
 });
 
 test("limited receptionist sees first unpaid appointments and plans but cannot review legacy unassigned payments",async t=>{
-  const db=await setup(t),admin=await cookie("admin@demo.test"),reception=await cookie("recepcion@demo.test");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),reception=await cookie("recepcion@clinicagd.pe");
   await db.query(`INSERT INTO treatment_plans(id,patient_id,author_id,title,status) VALUES('plan-demo-reception','paciente-demo-1','demo-dentist','Plan recepcion','IN_PROGRESS')`);
   await db.query(`INSERT INTO treatment_plan_items(id,plan_id,position,procedure,price_cents,status) VALUES('plan-demo-reception-item','plan-demo-reception',1,'Consulta',2500,'PENDING')`);
   await db.query(`INSERT INTO clinic_locations(id,name,is_default,sort_order) VALUES('sede-b','Sede B',false,20)`);

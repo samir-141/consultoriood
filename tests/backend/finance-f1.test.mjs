@@ -31,7 +31,7 @@ test("F1: semillas financieras idempotentes, editables y con una sola sede por d
 });
 
 test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN", async t => {
-  const db = await setup(t); const admin = await cookie("admin@demo.test"), receptionist = await cookie("recepcion@demo.test");
+  const db = await setup(t); const admin = await cookie("admin@clinicagd.pe"), receptionist = await cookie("recepcion@clinicagd.pe");
   const { POST: createLocation } = await import("../../app/api/panel/finanzas/sedes/route.ts");
   const created = await createLocation(req("POST", "/api/panel/finanzas/sedes", admin, { id: "sede-test", name: "Sede prueba", address: "Av. Uno", phone: "999", active: true }));
   assert.equal(created.status, 201); const location = (await created.json()).location;
@@ -71,7 +71,7 @@ test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN"
 });
 
 test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asignado", async t => {
-  const db=await setup(t); const admin=await cookie("admin@demo.test"), receptionist=await cookie("recepcion@demo.test");
+  const db=await setup(t); const admin=await cookie("admin@clinicagd.pe"), receptionist=await cookie("recepcion@clinicagd.pe");
   const {createLocation,createAccount,setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts");
   await createLocation({id:"sede-b",name:"Sede B"},"demo-admin");
   await createAccount({id:"cuenta-a",locationId:"huamanga",name:"Caja A",type:"efectivo"},"demo-admin");
@@ -112,7 +112,7 @@ test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asigna
 });
 
 test("F1 revisión: sede por defecto solo se desactiva transfiriendo el default", async t => {
-  const db=await setup(t),admin=await cookie("admin@demo.test"),{createLocation}=await import("../../lib/finance-store.ts");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),{createLocation}=await import("../../lib/finance-store.ts");
   await createLocation({id:"sede-reemplazo",name:"Sede reemplazo"},"demo-admin");
   const route=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
   assert.equal((await route.DELETE(req("DELETE","/api/panel/finanzas/sedes/huamanga",admin),{params:Promise.resolve({id:"huamanga"})})).status,409);
@@ -124,7 +124,7 @@ test("F1 revisión: sede por defecto solo se desactiva transfiriendo el default"
 });
 
 test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", async t => {
-  const db=await setup(t),admin=await cookie("admin@demo.test"),receptionist=await cookie("recepcion@demo.test");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe"),receptionist=await cookie("recepcion@clinicagd.pe");
   const {createLocation,setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts"); await createLocation({id:"sede-nueva",name:"Sede nueva"},"demo-admin");
   await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
   await setRolePermissions("RECEPCION",["finance.read","locations.manage"],"demo-admin");
@@ -141,7 +141,7 @@ test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", asyn
 });
 
 test("F1 revisión: default rechaza destinos inválidos, no audita no-op y serializa cambios concurrentes", async t => {
-  const db=await setup(t),admin=await cookie("admin@demo.test");
+  const db=await setup(t),admin=await cookie("admin@clinicagd.pe");
   const {createLocation}=await import("../../lib/finance-store.ts");
   await createLocation({id:"sede-b",name:"Sede B"},"demo-admin");
   await createLocation({id:"sede-c",name:"Sede C"},"demo-admin");
@@ -158,7 +158,7 @@ test("F1 revisión: default rechaza destinos inválidos, no audita no-op y seria
 });
 
 test("F1 UI: lista usuarios solo para ADMIN y devuelve campos mínimos", async t => {
-  await setup(t); const admin=await cookie("admin@demo.test"),receptionist=await cookie("recepcion@demo.test");
+  await setup(t); const admin=await cookie("admin@clinicagd.pe"),receptionist=await cookie("recepcion@clinicagd.pe");
   const {setRolePermissions}=await import("../../lib/finance-store.ts");
   await setRolePermissions("RECEPCION",["finance.read","locations.manage"],"demo-admin");
   const {GET}=await import("../../app/api/panel/finanzas/permisos/usuarios/route.ts");
@@ -167,11 +167,11 @@ test("F1 UI: lista usuarios solo para ADMIN y devuelve campos mínimos", async t
   const body=await response.json(); assert.equal(body.users.length,3);
   assert.deepEqual(Object.keys(body.users[0]).sort(),["id","locationIds","name","role"]);
   assert.deepEqual(body.users.find(user=>user.id==="demo-admin").locationIds,["huamanga"]);
-  assert.ok(!JSON.stringify(body).includes("@demo.test")); assert.ok(!JSON.stringify(body).includes("password_hash"));
+  assert.ok(!JSON.stringify(body).includes("@clinicagd.pe")); assert.ok(!JSON.stringify(body).includes("password_hash"));
 });
 
 test("F1 revisión: no se crean ni mueven cuentas hacia una sede inactiva", async t => {
-  await setup(t); const admin=await cookie("admin@demo.test");
+  await setup(t); const admin=await cookie("admin@clinicagd.pe");
   const {createLocation,createAccount}=await import("../../lib/finance-store.ts");
   await createLocation({id:"sede-off",name:"Sede inactiva",active:false},"demo-admin");
   const {POST}=await import("../../app/api/panel/finanzas/cuentas/route.ts");
@@ -182,7 +182,7 @@ test("F1 revisión: no se crean ni mueven cuentas hacia una sede inactiva", asyn
 });
 
 test("F1 revisión: no se desactiva una sede con cuentas activas", async t => {
-  await setup(t); const admin=await cookie("admin@demo.test");
+  await setup(t); const admin=await cookie("admin@clinicagd.pe");
   const {createLocation,createAccount}=await import("../../lib/finance-store.ts");
   await createLocation({id:"sede-caja",name:"Sede con caja"},"demo-admin");
   await createAccount({id:"cuenta-caja",locationId:"sede-caja",name:"Caja activa",type:"efectivo"},"demo-admin");

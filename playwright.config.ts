@@ -58,5 +58,6 @@ export default defineConfig({
         url: "http://127.0.0.1:3000/api/catalogo",
         reuseExistingServer: false,
         timeout: 60000,
+        env: { ...process.env, DENTAL_DEMO_MODE: "true" },
       },
 });
