@@ -8,17 +8,23 @@ import { PublicIcon } from "@/app/components/public-icon";
 import { SiteNavbar } from "@/app/components/site-navbar";
 import { TestimonialsCarousel } from "@/app/components/testimonials-carousel";
 import { clinic, openingHours, professionals } from "@/config/site";
+import { getPublicServices } from "@/lib/catalog-store";
 import {
   clinicDifferentiators,
   heroPhoto,
   heroSpecialistPhoto,
-  landingTreatments,
   publicDescription,
+  servicePrice,
+  treatmentCard,
   trustIndicators,
   whatsappUrl,
 } from "./public-content";
 import { publicSiteOrigin } from "./public-url";
 import styles from "./landing.module.css";
+
+// Decisión T0 (opción A): la portada lee el catálogo en cada solicitud para que las
+// ediciones del panel se vean sin revalidaciones cruzadas.
+export const dynamic = "force-dynamic";
 
 const origin = publicSiteOrigin();
 const leadDoctor = professionals[0];
@@ -40,7 +46,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const treatments = (await getPublicServices()).map(treatmentCard);
+
   return (
     <div className={styles.site}>
       <a href="#contenido" className={styles.skip}>
@@ -197,12 +205,15 @@ export default function HomePage() {
             </div>
 
             <div className={styles.servicesGrid}>
-              {landingTreatments.map((treatment) => (
+              {treatments.map((treatment) => (
                 <article key={treatment.id} className={styles.serviceCard}>
                   <div className={styles.serviceIconCircle}>
                     <PublicIcon name={treatment.icon} />
                   </div>
                   <h3>{treatment.title}</h3>
+                  <p className={styles.serviceMeta}>
+                    {treatment.duration} min · {servicePrice(treatment.priceCents)}
+                  </p>
                   <p>{treatment.description}</p>
                   <a
                     href={whatsappUrl(treatment.whatsappMessage)}

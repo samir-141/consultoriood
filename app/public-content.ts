@@ -1,6 +1,8 @@
-import { clinic, services } from "@/lib/catalog";
+import { clinic } from "@/lib/catalog";
 
-export const publicServices = services;
+// Los servicios (nombre, descripción, duración, precio) ya NO viven aquí: se leen de la BD
+// con getPublicServices(). icon/intent/visit y los textos largos siguen en config/site.ts y
+// los combina lib/catalog-store.ts por id (ver docs/decisions/catalogo-contrato.md).
 
 const money = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" });
 
@@ -30,54 +32,40 @@ export type TreatmentCard = {
   id: string;
   title: string;
   description: string;
-  icon: "limpieza" | "ortodoncia" | "estetica" | "endodoncia" | "implantes" | "odontopediatria";
+  icon: string;
+  duration: number;
+  priceCents: number;
   whatsappMessage: string;
 };
 
-export const landingTreatments: TreatmentCard[] = [
-  {
-    id: "profilaxis",
-    title: "Profilaxis y Limpieza Dental",
-    description: "Eliminación profunda de sarro y placa bacteriana con ultrasonido para encías sanas y aliento fresco.",
-    icon: "limpieza",
-    whatsappMessage: "Hola, quisiera consultar sobre Profilaxis y Limpieza Dental en Gómez Delgado Clínica Dental.",
-  },
-  {
-    id: "ortodoncia",
-    title: "Ortodoncia (Brackets y Alineadores)",
-    description: "Corrección precisa de la mordida y alineación dental con seguimiento cercano en cada control.",
-    icon: "ortodoncia",
-    whatsappMessage: "Hola, quisiera consultar sobre Ortodoncia en Gómez Delgado Clínica Dental.",
-  },
-  {
-    id: "estetica",
-    title: "Estética y Blanqueamiento Dental",
-    description: "Diseño de sonrisa, resinas estéticas y blanqueamiento seguro para iluminar tu expresión natural.",
-    icon: "estetica",
-    whatsappMessage: "Hola, quisiera consultar sobre Estética y Blanqueamiento Dental en Gómez Delgado Clínica Dental.",
-  },
-  {
-    id: "endodoncia",
-    title: "Endodoncia y Restauraciones",
-    description: "Tratamientos de conducto sin dolor y curaciones duraderas que preservan tus piezas dentales.",
-    icon: "endodoncia",
-    whatsappMessage: "Hola, quisiera consultar sobre Endodoncia y Restauraciones en Gómez Delgado Clínica Dental.",
-  },
-  {
-    id: "implantes",
-    title: "Implantes y Prótesis Dentales",
-    description: "Rehabilitación funcional y estética con materiales biocompatibles para volver a sonreír con confianza.",
-    icon: "implantes",
-    whatsappMessage: "Hola, quisiera consultar sobre Implantes y Prótesis Dentales en Gómez Delgado Clínica Dental.",
-  },
-  {
-    id: "odontopediatria",
-    title: "Odontopediatría",
-    description: "Cuidado dental amigable, paciente y preventivo pensado especialmente para niños y adolescentes.",
-    icon: "odontopediatria",
-    whatsappMessage: "Hola, quisiera consultar sobre Odontopediatría en Gómez Delgado Clínica Dental.",
-  },
-];
+/** Tarjeta de la portada a partir de un servicio público (solo campos editables en BD). */
+export function treatmentCard({
+  id,
+  name,
+  description,
+  icon,
+  duration,
+  priceCents,
+}: {
+  id: string;
+  name: string;
+  description: string;
+  icon: string | null;
+  duration: number;
+  priceCents: number;
+}): TreatmentCard {
+  return {
+    id,
+    title: name,
+    description,
+    duration,
+    priceCents,
+    // `icon` (evaluacion|limpieza|control) viene de config por id; un servicio nuevo sin
+    // contenido de presentación usa el diente genérico.
+    icon: icon ?? "tooth",
+    whatsappMessage: `Hola, quisiera consultar sobre ${name} en ${clinic.fullName}.`,
+  };
+}
 
 export const clinicDifferentiators = [
   "Evaluación clara antes de cada procedimiento",
