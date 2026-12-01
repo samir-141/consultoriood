@@ -7,7 +7,7 @@ import styles from "./servicios.module.css";
 
 type FormValues = { name: string; description: string; duration: string; price: string; active: boolean };
 type AdminService = { id: string; name: string; description: string; duration: number; priceCents: number; active: boolean };
-type PriceChange = { id: string; oldPriceCents: number; newPriceCents: number; changedBy: string | null; changedAt: string };
+type PriceChange = { id: string; oldPriceCents: number; newPriceCents: number; changedBy: string | null; changedByName: string | null; changedAt: string };
 type Payload = { services: AdminService[]; histories: Record<string, PriceChange[]> };
 const formFor = (service: AdminService): FormValues => ({
   name: service.name, description: service.description, duration: String(service.duration),
@@ -106,7 +106,7 @@ export default function ServiciosPanel() {
               </form>
               <section className={styles.history} aria-label={`Historial de precios de ${service.name}`}>
                 <h3>Historial de precios</h3>
-                {history.length ? <ul>{history.map((change) => <li key={change.id}>{formatMoney(change.oldPriceCents)} → {formatMoney(change.newPriceCents)} · {formatDate(change.changedAt)} · {change.changedBy ? `Usuario ${change.changedBy}` : "Usuario no disponible"}</li>)}</ul> : <p>Sin cambios de precio registrados.</p>}
+                {history.length ? <ul>{history.map((change) => <li key={change.id}>{formatMoney(change.oldPriceCents)} → {formatMoney(change.newPriceCents)} · {formatDate(change.changedAt)} · {change.changedByName ?? "Usuario no disponible"}</li>)}</ul> : <p>Sin cambios de precio registrados.</p>}
               </section>
             </article>;
           })}
