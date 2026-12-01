@@ -17,7 +17,7 @@ Nombres iguales a `config/site.ts` (`description`, `duration`, `priceCents`) par
 |---|---|
 | `getPublicServices(): Promise<PublicService[]>` | Solo `active`, orden `sort_order, id`. Nunca lanza. |
 | `findPublicService(id, {includeInactive?, sql?}): Promise<PublicService\|null>` | `includeInactive` para reprogramar citas de un servicio dado de baja. Dentro de una transacción pasa `sql` (el tx): llamar `getDb()` dentro de un tx se bloquea. |
-| `getAdminServices(): Promise<AdminService[]>` | Todos, incluidos inactivos. **No autoriza**: el llamador debe exigir rol ADMIN/ODONTOLOGO. Nunca lanza. |
+| `getAdminServices(): Promise<AdminService[]>` | Todos, incluidos inactivos. **No autoriza**: el llamador debe exigir rol ADMIN/ODONTOLOGO. Mismo criterio de fallback/propagación que `getPublicServices`. |
 | `getServicePriceHistory(serviceId): Promise<ServicePriceChange[]>` | Más reciente primero. Puede lanzar si la BD falla. |
 | `updateService(id, changes, userId): Promise<AdminService>` | Una transacción (`SELECT … FOR UPDATE` + `UPDATE` + historial). Escribe historial **solo** si `price_cents` cambió. Devuelve el servicio actualizado. |
 
@@ -28,7 +28,7 @@ Nombres iguales a `config/site.ts` (`description`, `duration`, `priceCents`) par
 - 400: campo inválido, clave desconocida (p. ej. `costCents`), objeto sin cambios, `id`/`userId` inválido. 404: el servicio no existe en BD (`updateService` **no** usa fallback). Una violación de CHECK de BD saldría como error genérico (no debería ocurrir tras validar).
 
 ## Fallback (lecturas)
-Si la tabla `services` está vacía o la consulta falla (se registra con `console.error`), `getPublicServices/getAdminServices/findPublicService` devuelven el arreglo de `config/site.ts` (todos activos, `updatedAt/updatedBy = null`). Si la tabla tiene filas pero todas inactivas, la lista pública es `[]` (decisión deliberada del dentista).
+Si la tabla `services` está vacía o no existe todavía (SQLSTATE 42P01/42703/3F000, se registra con `console.error`), `getPublicServices/getAdminServices/findPublicService` devuelven el arreglo de `config/site.ts` (todos activos, `updatedAt/updatedBy = null`). Cualquier otro error de BD (caída, timeout) se **propaga**: caer a config resucitaría servicios dados de baja y mostraría precios viejos. Si la tabla tiene filas pero todas inactivas, la lista pública es `[]` (decisión deliberada del dentista).
 
 ## Esquema y semilla
 `lib/catalog-schema.ts`: `services`, `service_price_history`; `CREATE … IF NOT EXISTS` ejecutado en `initialize()` de `lib/db.ts` (también en producción, no solo demo). `seedCatalog` usa `ON CONFLICT (id) DO NOTHING`: agrega servicios nuevos de config pero jamás pisa ediciones. Consecuencia: **tras la semilla, editar precios en `config/site.ts` ya no tiene efecto**; se editan vía `updateService`.
