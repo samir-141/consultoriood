@@ -41,6 +41,8 @@ test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN"
   assert.deepEqual(historyRows.map(row => row.action).sort(), ["created", "deactivated", "updated"]);
   assert.ok(historyRows.every(row => row.actorId === "demo-admin"));
   assert.equal(location.updatedBy, "demo-admin");
+  await assert.rejects(() => db.query("UPDATE finance_audit_log SET action='updated' WHERE id=$1", [historyRows[0].id]));
+  await assert.rejects(() => db.query("DELETE FROM finance_audit_log WHERE id=$1", [historyRows[0].id]));
 
   const { POST: createAccount } = await import("../../app/api/panel/finanzas/cuentas/route.ts");
   assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Caja", type: "bitcoin", detail: "1234" }))).status, 400);

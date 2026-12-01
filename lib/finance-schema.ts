@@ -40,6 +40,8 @@ export const financeSchema = `
     actor_id text NOT NULL, changed_at timestamptz NOT NULL DEFAULT now(), changes jsonb NOT NULL DEFAULT '{}'::jsonb
   );
   CREATE INDEX IF NOT EXISTS finance_audit_entity_idx ON finance_audit_log(entity_type, entity_id, changed_at DESC);
+  CREATE OR REPLACE TRIGGER finance_audit_log_append_only BEFORE UPDATE OR DELETE ON finance_audit_log
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
 `;
 
 export const FINANCE_PERMISSIONS = ["finance.read", "finance.manage", "expense.manage", "payroll.read", "commission.read", "locations.manage", "accounts.manage"] as const;
