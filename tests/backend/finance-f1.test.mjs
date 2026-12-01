@@ -43,9 +43,9 @@ test("F1: validación, auditoría, permisos, Origin y no se revoca acceso ADMIN"
   assert.equal(location.updatedBy, "demo-admin");
 
   const { POST: createAccount } = await import("../../app/api/panel/finanzas/cuentas/route.ts");
-  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "sede-test", name: "Caja", type: "bitcoin", detail: "1234" }))).status, 400);
-  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "sede-test", name: "Cuenta", type: "banco", detail: "1234567890123456" }))).status, 400);
-  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "sede-test", name: "Caja", type: "efectivo", detail: "****1234" }))).status, 201);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Caja", type: "bitcoin", detail: "1234" }))).status, 400);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Cuenta", type: "banco", detail: "1234567890123456" }))).status, 400);
+  assert.equal((await createAccount(req("POST", "/api/panel/finanzas/cuentas", admin, { locationId: "huamanga", name: "Caja", type: "efectivo", detail: "****1234" }))).status, 201);
   const { POST: createCategory } = await import("../../app/api/panel/finanzas/categorias/route.ts");
   assert.equal((await createCategory(req("POST", "/api/panel/finanzas/categorias", admin, { type: "OTRO", name: "Mala" }))).status, 400);
 
@@ -79,4 +79,15 @@ test("F1 revisión: las escrituras de cuentas y sedes respetan el alcance asigna
   assert.equal((await locationRoute.PATCH(req("PATCH","/api/panel/finanzas/sedes/sede-b",receptionist,{name:"Intrusa"}),{params:Promise.resolve({id:"sede-b"})})).status,403);
   assert.equal((await locationRoute.DELETE(req("DELETE","/api/panel/finanzas/sedes/sede-b",receptionist),{params:Promise.resolve({id:"sede-b"})})).status,403);
   assert.equal((await accountRoute.PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-b",admin,{name:"Admin OK"}),{params:Promise.resolve({id:"cuenta-b"})})).status,200);
+});
+
+test("F1 revisión: no se crean ni mueven cuentas hacia una sede inactiva", async t => {
+  await setup(t); const admin=await cookie("admin@demo.test");
+  const {createLocation,createAccount}=await import("../../lib/finance-store.ts");
+  await createLocation({id:"sede-off",name:"Sede inactiva",active:false},"demo-admin");
+  const {POST}=await import("../../app/api/panel/finanzas/cuentas/route.ts");
+  assert.equal((await POST(req("POST","/api/panel/finanzas/cuentas",admin,{locationId:"sede-off",name:"Caja",type:"efectivo"}))).status,409);
+  await createAccount({id:"cuenta-activa",locationId:"huamanga",name:"Caja activa",type:"efectivo"},"demo-admin");
+  const {PATCH}=await import("../../app/api/panel/finanzas/cuentas/[id]/route.ts");
+  assert.equal((await PATCH(req("PATCH","/api/panel/finanzas/cuentas/cuenta-activa",admin,{locationId:"sede-off"}),{params:Promise.resolve({id:"cuenta-activa"})})).status,409);
 });
