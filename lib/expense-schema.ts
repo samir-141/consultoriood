@@ -61,6 +61,7 @@ export const expenseSchema = `
   );
   ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS month integer;
   ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS idempotency_key text;
+  ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS idempotency_payload_hash text;
   UPDATE recurring_expense_templates SET month=extract(month FROM (date '2021-01-01' + (day-1))),day=extract(day FROM (date '2021-01-01' + (day-1))) WHERE periodicity='YEARLY' AND month IS NULL;
   ALTER TABLE recurring_expense_templates DROP CONSTRAINT IF EXISTS recurring_expense_templates_day_check;
   ALTER TABLE recurring_expense_templates ADD CONSTRAINT recurring_expense_templates_day_check CHECK((periodicity='WEEKLY' AND day BETWEEN 1 AND 7 AND month IS NULL) OR (periodicity='MONTHLY' AND day BETWEEN 1 AND 31 AND month IS NULL) OR (periodicity='YEARLY' AND day BETWEEN 1 AND 31 AND month BETWEEN 1 AND 12));

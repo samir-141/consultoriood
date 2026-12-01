@@ -43,3 +43,23 @@ La sensibilidad de categorías solo puede cambiarla ADMIN o `payroll.read` y la a
 
 Plantillas anuales usan `month` y `day`; el 29-feb ajusta al 28-feb en años no bisiestos. Materialización comienza como máximo 12 meses antes de hoy, continúa sin tope de 48 meses hacia delante hasta `through` y rechaza fechas futuras; las cuotas antiguas no generadas se omiten porque no existe monto histórico. `GET /recurrentes` tiene máximo explícito de 200 filas. La semilla sensible se controla por versión en `finance_migrations`, no por `updated_by`. Triggers protegen montos y claves de caja/ocurrencias; las transiciones requieren evento append-only. Citas/planes mantienen alcance global solo para ADMIN o alcance total; el modelo carece de sede histórica. Productos/lotes F4 y comisiones F5 entran por movimientos, categorías y conceptos abiertos, sin cambiar el wrapper.
 The threshold update writes an append-only `finance_audit_log` record in the same transaction with `{before,after}` cents; changing this setting remains ADMIN-only.
+
+### Contrato para la pantalla F3b
+
+`POST /api/panel/finanzas/recurrentes` requiere `Idempotency-Key` (clave estable del borrador), que la pantalla conserva durante reintentos. Repetir clave y payload devuelve `200` con la plantilla ya creada; reutilizar la clave con otro payload devuelve `409`. La plantilla anual envia ambos campos, por ejemplo `{ "periodicity":"YEARLY", "month":2, "day":29 }`.
+
+Extracto del resumen para una cuenta con movimiento salarial oculto y alcance limitado por sede:
+
+```json
+{
+  "income": { "totalCents": 12000, "grossCents": 15000, "refundsCents": 3000 },
+  "balancesByAccount": [{ "accountId": "caja-1", "balanceCents": null, "balanceRestricted": true }],
+  "pendingReceivablesCents": null,
+  "pendingReviewCount": null,
+  "pendingTotalsScope": "RESTRICTED_BY_LOCATION",
+  "profitCents": null,
+  "profitVisible": false
+}
+```
+
+El permiso `finance.dashboard` habilita resumen y series. Con alcance global, los totales pendientes estan informados y `pendingTotalsScope` es `GLOBAL`; las cuentas sin movimientos sensibles llevan `balanceRestricted:false` y un entero en `balanceCents`.
