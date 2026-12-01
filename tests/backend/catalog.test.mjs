@@ -147,3 +147,77 @@ test("T1: la reserva usa el precio editado y la cita conserva el precio al reser
   const stored = await db.query("SELECT price_cents FROM appointments WHERE service_id = 'evaluacion'");
   assert.equal(stored.rows[0].price_cents, 9900);
 });
+
+test("T4: un fallo de BD que no es esquema ausente se propaga y no resucita servicios inactivos", async (t) => {
+  const db = await withDb(t);
+  const { updateService, getPublicServices, getAdminServices, findPublicService } = await import("../../lib/catalog-store.ts");
+  const originalError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = originalError; });
+
+  await updateService("control", { active: false }, "u1");
+  assert.deepEqual((await getPublicServices()).map((s) => s.id), ["evaluacion", "limpieza"]);
+
+  // Caída transitoria: el SELECT del catálogo falla con un error que NO es "tabla inexistente".
+  const query = db.query.bind(db);
+  db.query = async (sql, ...rest) => {
+    if (typeof sql === "string" && sql.includes("FROM services")) {
+      throw Object.assign(new Error("terminating connection due to administrator command"), { code: "57P01" });
+    }
+    return query(sql, ...rest);
+  };
+  t.after(() => { delete db.query; });
+
+  await assert.rejects(getPublicServices(), /terminating connection/);
+  await assert.rejects(getAdminServices(), /terminating connection/);
+  await assert.rejects(findPublicService("control", { includeInactive: true }), /terminating connection/);
+  // Un error sin código tampoco activa el fallback.
+  db.query = async () => { throw new Error("boom"); };
+  await assert.rejects(findPublicService("evaluacion"), /boom/);
+});
+
+test("T4: hold relee precio y duración dentro de la transacción de escritura", async (t) => {
+  const db = await withDb(t);
+  const { updateService } = await import("../../lib/catalog-store.ts");
+  const { hold } = await import("../../lib/scheduling.ts");
+  const { addDays, limaDate } = await import("../../lib/clinic-time.ts");
+
+  let date = addDays(limaDate(), 7);
+  while (new Date(`${date}T12:00:00Z`).getUTCDay() === 0) date = addDays(date, 1);
+
+  // Edición concurrente: ocurre después de la lectura previa de hold y justo antes de su transacción.
+  const transaction = db.transaction.bind(db);
+  let edited = false;
+  db.transaction = async (callback) => {
+    if (!edited) {
+      edited = true;
+      await updateService("limpieza", { priceCents: 17700, duration: 30 }, "u1");
+    }
+    return transaction(callback);
+  };
+  t.after(() => { delete db.transaction; });
+
+  const result = await hold({
+    serviceId: "limpieza", professionalId: "odonto-a", date, time: "10:00",
+    name: "Paciente sintético", phone: "900000222", confirmNow: true,
+  });
+  const appointment = result.appointment ?? result;
+  assert.equal(appointment.priceCents, 17700);
+  const stored = await db.query("SELECT price_cents, starts_at, ends_at FROM appointments WHERE service_id = 'limpieza'");
+  assert.equal(stored.rows[0].price_cents, 17700);
+  assert.equal((new Date(stored.rows[0].ends_at) - new Date(stored.rows[0].starts_at)) / 60_000, 30);
+
+  // Si el servicio se desactiva en esa misma ventana, la reserva se rechaza en lugar de guardarse.
+  edited = false;
+  db.transaction = async (callback) => {
+    if (!edited) {
+      edited = true;
+      await updateService("limpieza", { active: false }, "u1");
+    }
+    return transaction(callback);
+  };
+  await assert.rejects(hold({
+    serviceId: "limpieza", professionalId: "odonto-a", date, time: "12:00",
+    name: "Otra Paciente", phone: "900000333", confirmNow: true,
+  }), isStatus(400));
+});
