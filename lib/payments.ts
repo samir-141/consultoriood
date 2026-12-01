@@ -34,19 +34,19 @@ export async function readPayments(request: Request) {
   const db = await getDb();
   return db.transaction(async (tx) => {
     const oldPayments = visible===null?await tx.query<Payment>(`
-      SELECT ${paymentProjection},COALESCE(a.location_id,m.location_id) AS "locationId",COALESCE(a.account_id,m.account_id) AS "accountId",
+      SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId",
         CASE WHEN m.appointment_id IS NOT NULL THEN 'APPOINTMENT' WHEN m.plan_id IS NOT NULL THEN 'PLAN' ELSE 'OTHER' END AS "conceptType",
-        COALESCE(m.concept_label,'') AS "conceptLabel"
+        '' AS "conceptLabel"
       FROM manual_payments m JOIN patients p ON p.id = m.patient_id
       LEFT JOIN LATERAL(SELECT location_id,account_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
       WHERE ($1::text IS NULL OR m.patient_id = $1) ORDER BY m.created_at DESC, m.id LIMIT 300
     `,[patientId]):await tx.query<Payment>(`
-      SELECT ${paymentProjection},COALESCE(a.location_id,m.location_id) AS "locationId",COALESCE(a.account_id,m.account_id) AS "accountId",
+      SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId",
         CASE WHEN m.appointment_id IS NOT NULL THEN 'APPOINTMENT' WHEN m.plan_id IS NOT NULL THEN 'PLAN' ELSE 'OTHER' END AS "conceptType",
-        COALESCE(m.concept_label,'') AS "conceptLabel"
+        '' AS "conceptLabel"
       FROM manual_payments m JOIN patients p ON p.id = m.patient_id
       LEFT JOIN LATERAL(SELECT location_id,account_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
-      WHERE ($1::text IS NULL OR m.patient_id = $1) AND COALESCE(a.location_id,m.location_id)=ANY($2::text[]) ORDER BY m.created_at DESC,m.id LIMIT 300
+      WHERE ($1::text IS NULL OR m.patient_id = $1) AND a.location_id=ANY($2::text[]) ORDER BY m.created_at DESC,m.id LIMIT 300
     `,[patientId,visible]);
     const newPayments=visible===null?await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId]):await tx.query<Payment>(`SELECT c.id,c.patient_id AS "patientId",p.name AS "patientName",c.appointment_id AS "appointmentId",c.plan_id AS "planId",c.amount_cents AS "amountCents",c.method_id AS method,c.reference,c.status,c.proof_name AS "proofName",c.created_at AS "createdAt",c.reason,c.concept_type AS "conceptType",c.concept_label AS "conceptLabel",c.location_id AS "locationId",c.account_id AS "accountId" FROM collection_payments c JOIN patients p ON p.id=c.patient_id WHERE($1::text IS NULL OR c.patient_id=$1) AND c.location_id=ANY($2::text[]) ORDER BY c.created_at DESC,c.id LIMIT 300`,[patientId,visible]);
     const payments=[...oldPayments.rows,...newPayments.rows].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()).slice(0,300);
@@ -153,7 +153,7 @@ async function reviewPayment(
   const reason = action === "approve" ? optionalText(body.reason, "el motivo", 500) : requiredText(body.reason, "el motivo", 500);
   const destination = { approve: "CONFIRMED", reject: "REJECTED", refund: "REFUNDED" }[action] as PaymentStatus;
   const { rows } = await tx.query<Payment>(`
-    SELECT ${paymentProjection},COALESCE(a.location_id,m.location_id) AS "locationId",COALESCE(a.account_id,m.account_id) AS "accountId" FROM manual_payments m JOIN patients p ON p.id = m.patient_id
+    SELECT ${paymentProjection},a.location_id AS "locationId",a.account_id AS "accountId" FROM manual_payments m JOIN patients p ON p.id = m.patient_id
     LEFT JOIN LATERAL(SELECT location_id,account_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
     WHERE m.id = $1 FOR UPDATE OF m
   `, [id]);
@@ -207,7 +207,7 @@ export async function downloadPaymentProof(request: Request, value: string) {
   const id = requiredId(value, "el pago");
   const db = await getDb();
   const { rows } = await db.query<PrivateFile & {locationId:string|null}>(`
-    SELECT m.proof_name AS name, m.proof_mime AS mime, m.proof_content AS content,COALESCE(a.location_id,m.location_id) AS "locationId"
+    SELECT m.proof_name AS name, m.proof_mime AS mime, m.proof_content AS content,a.location_id AS "locationId"
     FROM manual_payments m LEFT JOIN LATERAL(SELECT location_id FROM legacy_payment_assignments WHERE payment_id=m.id ORDER BY assigned_at DESC,id DESC LIMIT 1)a ON true
     WHERE m.id = $1 AND m.proof_content IS NOT NULL
   `, [id]);

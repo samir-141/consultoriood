@@ -3,12 +3,6 @@ import type { Sql } from "./db";
 
 // F2a adds a parallel collection ledger. Legacy manual_payments constraints and history stay intact.
 export const collectionSchema = `
-  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS location_id text REFERENCES clinic_locations(id);
-  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS account_id text REFERENCES financial_accounts(id);
-  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS method_id text;
-  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS concept_type text;
-  ALTER TABLE manual_payments ADD COLUMN IF NOT EXISTS concept_label text;
-
   CREATE TABLE IF NOT EXISTS payment_methods (
     id text PRIMARY KEY, name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 80),
     kind text NOT NULL CHECK(kind IN ('CASH','DIGITAL','CARD','OTHER')),

@@ -22,6 +22,7 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   await db.query(`INSERT INTO financial_accounts(id,location_id,name,type,active) VALUES('cash-inactive','huamanga','Caja inactiva','efectivo',false)`);
   await db.transaction(tx=>tx.exec(collectionSchema));await db.transaction(tx=>tx.exec(collectionSchema));await seedCollectionFinance(db);await seedCollectionFinance(db);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM manual_payments WHERE id='pre-f2'`)).rows[0].n,1);
+  const deadColumns=await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='manual_payments' AND column_name=ANY($1::text[])`,[['location_id','account_id','method_id','concept_type','concept_label']]);assert.deepEqual(deadColumns.rows,[]);
   const methods=await db.query(`SELECT count(*)::int AS n FROM payment_methods`);assert.equal(methods.rows[0].n,5);
   const referenceIndex=await db.query(`SELECT pg_get_indexdef(indexrelid) AS definition FROM pg_index WHERE indexrelid='collection_payments_method_reference_idx'::regclass`);assert.match(referenceIndex.rows[0].definition,/status <> 'REJECTED'/);
   const checks=await db.query(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid='manual_payments'::regclass AND contype='c'`);assert.ok(checks.rows.some(r=>r.def.includes("YAPE")));
