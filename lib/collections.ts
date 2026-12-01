@@ -75,8 +75,8 @@ async function register(tx:Transaction,user:Staff,body:Record<string,unknown>,pr
   const loc=await tx.query(`SELECT 1 FROM clinic_locations WHERE id=$1 AND active=true`,[locationId]); if(!loc.rows.length)throw new HttpError(404,"La sede no existe o está inactiva.");
   const account=await tx.query(`SELECT 1 FROM financial_accounts WHERE id=$1 AND location_id=$2 AND active=true`,[accountId,locationId]);if(!account.rows.length)throw new HttpError(400,"Elige una cuenta activa de la sede seleccionada.");
   const patient=await tx.query(`SELECT 1 FROM patients WHERE id=$1`,[patientId]);if(!patient.rows.length)throw new HttpError(404,"No se encontró al paciente.");
-  const method=await tx.query<{referenceRequired:boolean;proofRequired:boolean;name:string}>(`SELECT name,reference_required AS "referenceRequired",proof_required AS "proofRequired" FROM payment_methods WHERE id=$1 AND active=true`,[methodId]);if(!method.rows[0])throw new HttpError(400,"El medio de pago no está disponible.");
-  if(method.rows[0].referenceRequired&&!reference)throw new HttpError(400,"Este medio de pago requiere referencia."); if(method.rows[0].proofRequired&&!proof)throw new HttpError(400,"Este medio requiere comprobante.");
+  const method=await tx.query<{referenceRequired:boolean;proofRequired:boolean;name:string;kind:string}>(`SELECT name,kind,reference_required AS "referenceRequired",proof_required AS "proofRequired" FROM payment_methods WHERE id=$1 AND active=true`,[methodId]);if(!method.rows[0])throw new HttpError(400,"El medio de pago no está disponible.");
+  if((method.rows[0].referenceRequired||method.rows[0].kind==="DIGITAL")&&!reference)throw new HttpError(400,"Este medio de pago requiere referencia."); if(method.rows[0].proofRequired&&!proof)throw new HttpError(400,"Este medio requiere comprobante.");
   if(referenceKey&&["YAPE","PLIN","TRANSFERENCIA"].includes(methodId.toUpperCase())){
     const duplicate=await tx.query(`SELECT 1 FROM manual_payments WHERE method=$1 AND reference_key=$2`,[methodId.toUpperCase(),referenceKey]);if(duplicate.rows.length)throw new HttpError(409,"La referencia ya fue registrada en el historial de pagos.");
   }

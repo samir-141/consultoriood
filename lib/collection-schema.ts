@@ -36,8 +36,9 @@ export const collectionSchema = `
       (proof_name IS NOT NULL AND proof_mime IS NOT NULL AND proof_hash IS NOT NULL AND proof_content IS NOT NULL)),
     UNIQUE(method_id, reference_key, idempotency_key)
   );
-  CREATE UNIQUE INDEX IF NOT EXISTS collection_payments_method_reference_idx
-    ON collection_payments(method_id,reference_key) WHERE reference_key <> '';
+  DROP INDEX IF EXISTS collection_payments_method_reference_idx;
+  CREATE UNIQUE INDEX collection_payments_method_reference_idx
+    ON collection_payments(method_id,reference_key) WHERE reference_key <> '' AND status <> 'REJECTED';
   CREATE INDEX IF NOT EXISTS collection_payments_patient_idx ON collection_payments(patient_id,created_at DESC);
   CREATE INDEX IF NOT EXISTS collection_payments_appointment_idx ON collection_payments(appointment_id) WHERE appointment_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS collection_payments_plan_idx ON collection_payments(plan_id) WHERE plan_id IS NOT NULL;

@@ -22,6 +22,7 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   await db.transaction(tx=>tx.exec(collectionSchema));await db.transaction(tx=>tx.exec(collectionSchema));await seedCollectionFinance(db);await seedCollectionFinance(db);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM manual_payments WHERE id='pre-f2'`)).rows[0].n,1);
   const methods=await db.query(`SELECT count(*)::int AS n FROM payment_methods`);assert.equal(methods.rows[0].n,5);
+  const referenceIndex=await db.query(`SELECT pg_get_indexdef(indexrelid) AS definition FROM pg_index WHERE indexrelid='collection_payments_method_reference_idx'::regclass`);assert.match(referenceIndex.rows[0].definition,/status <> 'REJECTED'/);
   const checks=await db.query(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid='manual_payments'::regclass AND contype='c'`);assert.ok(checks.rows.some(r=>r.def.includes("YAPE")));
   await account(db);const {setUserLocations}=await import("../../lib/finance-store.ts");await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");const {POST}=await import("../../app/api/panel/cobros/route.ts");
   const created=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(created.status,201);const payment=(await created.json()).payment;
@@ -42,6 +43,11 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);
   const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements ORDER BY occurred_at`);assert.deepEqual(movements.rows.map(x=>[x.direction,x.amount_cents]),[["IN",2000],["OUT",2000]]);
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-3",methodId:"yape"})))).status,400);
+  await db.query(`UPDATE payment_methods SET reference_required=false WHERE id='yape'`);
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"digital-no-ref",methodId:"yape",reference:""})))).status,400);
+  const digital=await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"digital-ref-1",methodId:"yape",reference:"reuse-ref"})));assert.equal(digital.status,201);const digitalId=(await digital.json()).payment.id;
+  assert.equal((await POST(req("POST","/api/panel/cobros",admin,{action:"reject",id:digitalId,reason:"No coincide"}))).status,200);
+  assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"digital-ref-2",methodId:"yape",reference:"reuse-ref"})))).status,201);
   await db.query(`INSERT INTO clinic_locations(id,name,is_default,sort_order) VALUES('sede-b','Sede B',false,20)`);await account(db,"cash-b","sede-b");
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,payload({idempotencyKey:"req-4",locationId:"sede-b",accountId:"cash-b"})))).status,403);
   const {GET:reconcileList,POST:reconcile}=await import("../../app/api/panel/cobros/conciliacion/route.ts");
