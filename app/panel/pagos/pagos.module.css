@@ -12,6 +12,7 @@
 .field { display: block; min-width: 0; font-size: .9rem; font-weight: 650; }
 .field > span { display: block; margin-bottom: .35rem; }
 .input, .select { display: block; box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .55rem .7rem; font: inherit; color: inherit; background: var(--paper, #fffcf6); border: 1px solid var(--line, #d8e0d5); border-radius: .55rem; }
+.select { font-size: .8rem; }
 .input:focus-visible, .select:focus-visible, .button:focus-visible, .buttonSecondary:focus-visible, .buttonQuiet:focus-visible, .patientOption:focus-visible, .radioChoice:focus-within { outline: 2.5px solid var(--ring, #7b247f); outline-offset: 2px; }
 .button, .buttonSecondary, .buttonQuiet { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .5rem .9rem; font: inherit; font-weight: 680; border-radius: .55rem; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; }
 .button { color: #fff; background: var(--action, #235e50); border: 1px solid transparent; }
