@@ -4,21 +4,20 @@ import { notFound } from "next/navigation";
 import { ClinicBrand } from "@/app/components/clinic-brand";
 import { PublicIcon } from "@/app/components/public-icon";
 import { clinic, professionals } from "@/lib/catalog";
-import { publicServices, servicePrice } from "../../public-content";
+import { findPublicService } from "@/lib/catalog-store";
+import { servicePrice } from "../../public-content";
 import { publicSiteOrigin } from "../../public-url";
 import styles from "../../landing.module.css";
 
 type Props = { params: Promise<{ servicio: string }> };
 
-export function generateStaticParams() {
-  return publicServices.map(({ id }) => ({ servicio: id }));
-}
-
-export const dynamicParams = false;
+// Decisión T0 (opción A): se quitaron generateStaticParams() y dynamicParams = false.
+// Un slug nuevo en la BD (o inactivo) se resuelve por solicitud; inexistente/inactivo -> 404.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { servicio } = await params;
-  const service = publicServices.find(({ id }) => id === servicio);
+  const service = await findPublicService(servicio);
   if (!service) notFound();
 
   const title = `${service.name} en Huamanga`;
@@ -34,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ServicePage({ params }: Props) {
   const { servicio } = await params;
-  const service = publicServices.find(({ id }) => id === servicio);
+  const service = await findPublicService(servicio);
   if (!service) notFound();
   const availableProfessionals = professionals.filter(({ serviceIds }) => serviceIds.includes(service.id));
 
@@ -44,9 +43,13 @@ export default async function ServicePage({ params }: Props) {
       <div className={styles.detailsBack}><Link href="/#servicios" className={styles.textLink}>Volver a servicios</Link></div>
       <article className="panel">
         <h1>{service.name}</h1>
-        <p>{service.description}</p>
-        <h2>Qué puedes consultar</h2>
-        <p>{service.visit}</p>
+        {service.description && <p>{service.description}</p>}
+        {service.visit && (
+          <>
+            <h2>Qué puedes consultar</h2>
+            <p>{service.visit}</p>
+          </>
+        )}
         <h2>Duración y precio referencial</h2>
         <p>{service.duration} minutos · {servicePrice(service.priceCents)}</p>
         {availableProfessionals.length > 0 && (

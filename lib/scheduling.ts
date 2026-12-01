@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { clinic, schedule } from "../config/site";
 import { bookingToken } from "./booking-token";
-import { professionals, services } from "./catalog";
+import { professionals } from "./catalog";
+import { findPublicService, getPublicServices, type PublicService } from "./catalog-store";
 import { addDays, atLima, limaDate, limaTime, validDate, validTime } from "./clinic-time";
 import { getDb, type Sql } from "./db";
 import { field, HttpError, optionalField } from "./http";
@@ -9,7 +10,7 @@ import { digest } from "./password";
 import type { User } from "./auth";
 
 type Input = Record<string, unknown>;
-type Service = (typeof services)[number];
+type Service = Pick<PublicService, "id" | "name" | "duration" | "priceCents">;
 type Professional = (typeof professionals)[number];
 type Appointment = {
   id: string; patientId: string; patientName: string; patientPhone: string;
@@ -58,10 +59,15 @@ const activeCondition = `(status IN ('CONFIRMED','CHECKED_IN','IN_PROGRESS','COM
 const minutes = 60_000;
 export const manageLinkGraceSeconds = 24 * 60 * 60;
 
-function svc(value: unknown) {
-  const selected = services.find((service) => service.id === value);
+// Catálogo desde BD (con fallback a config). Dentro de transacciones pasar el tx en `sql`.
+async function svc(value: unknown, options: { includeInactive?: boolean; sql?: Sql } = {}) {
+  const selected = await findPublicService(value, options);
   if (!selected) throw new HttpError(400, "Selecciona un servicio disponible.");
   return selected;
+}
+
+async function defaultServiceId() {
+  return (await getPublicServices())[0]?.id;
 }
 
 function candidates(value: unknown, service: Service) {
@@ -476,15 +482,15 @@ async function availableSlots(
 }
 
 export async function availability(search: URLSearchParams) {
-  const service = svc(search.get("serviceId"));
+  const service = await svc(search.get("serviceId"));
   const possible = candidates(search.get("professionalId") ?? "any", service);
   const date = validatedDate(search.get("date"));
   return availableSlots(service, possible, [date], new Date());
 }
 
 export async function dailyReservasAvailability(search: URLSearchParams) {
-  const serviceParam = search.get("servicio") ?? search.get("serviceId") ?? services[0].id;
-  const service = svc(serviceParam);
+  const serviceParam = search.get("servicio") ?? search.get("serviceId") ?? (await defaultServiceId());
+  const service = await svc(serviceParam);
   const preference = search.get("profesional") ?? search.get("professionalId") ?? "any";
   const possible = candidates(preference, service);
   const rawDate = search.get("fecha") ?? search.get("date") ?? limaDate();
@@ -534,8 +540,8 @@ export async function dailyReservasAvailability(search: URLSearchParams) {
 }
 
 export async function monthlyReservasAvailability(search: URLSearchParams) {
-  const serviceParam = search.get("servicio") ?? search.get("serviceId") ?? services[0].id;
-  const service = svc(serviceParam);
+  const serviceParam = search.get("servicio") ?? search.get("serviceId") ?? (await defaultServiceId());
+  const service = await svc(serviceParam);
   const preference = search.get("profesional") ?? search.get("professionalId") ?? "any";
   const possible = candidates(preference, service);
   const now = new Date();
@@ -640,7 +646,7 @@ export async function monthlyReservasAvailability(search: URLSearchParams) {
 }
 
 export async function nextAvailability(search: URLSearchParams) {
-  const service = svc(search.get("serviceId"));
+  const service = await svc(search.get("serviceId"));
   const now = new Date();
   const today = limaDate(now);
   const dates = Array.from({ length: 7 }, (_, offset) => addDays(today, offset));
@@ -789,7 +795,8 @@ async function insertAppointment(sql: Sql, details: {
 
 export async function hold(input: Input, idempotencyKey: string | null = null) {
   const patient = patientFields(input);
-  const service = svc(input.serviceId);
+  // Lectura previa solo para fallar rápido; el servicio que se guarda se relee dentro de la transacción.
+  const service = await svc(input.serviceId);
   const optIn = input.whatsappOptIn === true;
   const date = validatedDate(input.date);
   const time = validatedTime(input.time);
@@ -835,7 +842,10 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
     if (await activeBookingCount(sql, "phone", patient.phone, now) >= 2) {
       throw new HttpError(409, "Ya alcanzaste el máximo de citas activas permitidas. Contacta a recepción si necesitas ayuda.");
     }
-    const timing = await chooseSlot(sql, input, service, now);
+    // Precio, duración y estado activo se leen aquí, dentro de la transacción de escritura que inserta la cita.
+    const current = await svc(input.serviceId, { sql });
+    candidates(preference, current);
+    const timing = await chooseSlot(sql, input, current, now);
     const expiresAt = confirmNow
       ? undefined
       : new Date(Math.min(now.getTime() + 10 * minutes, timing.start.getTime()));
@@ -867,7 +877,7 @@ export async function hold(input: Input, idempotencyKey: string | null = null) {
     }
     const appointment = await insertAppointment(sql, {
       patientId,
-      service,
+      service: current,
       timing,
       expiresAt,
       hash,
@@ -944,7 +954,7 @@ async function cancel(sql: Sql, current: Appointment, user: User | null, reason:
 
 async function move(sql: Sql, current: Appointment, input: Input, user: User | null, reason: string, now: Date) {
   if (current.status !== "CONFIRMED") throw new HttpError(409, "Solo puedes reprogramar una cita confirmada.");
-  const service = svc(current.serviceId);
+  const service = await svc(current.serviceId, { includeInactive: true, sql });
   const date = validatedDate(input.date);
   const time = validatedTime(input.time);
   if (date === limaDate(current.startsAt) && time === limaTime(current.startsAt)
@@ -1119,7 +1129,7 @@ export async function changeAgenda(input: Input, user: User) {
       if (!patientRows.length) {
         throw new HttpError(404, "No encontramos el paciente.");
       }
-      const service = svc(input.serviceId);
+      const service = await svc(input.serviceId, { sql });
       const timing = await chooseSlot(sql, input, service, now);
       const reason = optionalField(input.reason, "motivo", 500);
       const created = await insertAppointment(sql, {
