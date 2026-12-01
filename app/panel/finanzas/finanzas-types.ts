@@ -66,7 +66,7 @@ export type StaffUserItem = {
   id: string;
   name: string;
   role: RoleName;
-  professionalId: string | null;
+  locationIds: string[];
 };
 
 export const ROLE_ORDER: readonly RoleName[] = ["ADMIN", "RECEPCION", "ODONTOLOGO"];

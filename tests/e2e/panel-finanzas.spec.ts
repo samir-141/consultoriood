@@ -37,6 +37,12 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
 
     // La vista de detalle de la sede creada se muestra con botón para agregar cuenta
     await expect(page.getByRole("heading", { name: `Detalle de sede: ${sedeName}` })).toBeVisible();
+    await page.getByRole("button", { name: "Hacer sede predeterminada" }).click();
+    const defaultDialog = page.getByRole("alertdialog");
+    await expect(defaultDialog).toContainText(`¿Hacer "${sedeName}" la sede predeterminada?`);
+    await defaultDialog.getByRole("button", { name: "Confirmar traspaso" }).click();
+    await expect(page.getByRole("status")).toContainText(`La sede "${sedeName}" ahora es la sede predeterminada.`);
+    await expect(page.getByText("Sede predeterminada actual", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "+ Agregar cuenta" }).click();
 
     // 2. Agregar una cuenta en esa sede (verificando que no acepte números completos)
@@ -64,6 +70,8 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
 
     const confirmDialog = page.getByRole("alertdialog");
     await expect(confirmDialog).toContainText(`¿Desactivar la sede "${sedeName}"?`);
+    await expect(confirmDialog).toContainText("no se puede desactivar mientras conserve ese estado");
+    await expect(confirmDialog.getByLabel("Nueva sede predeterminada")).not.toHaveValue("");
     await confirmDialog.getByRole("button", { name: "Confirmar desactivación" }).click();
     await expect(page.getByRole("status")).toContainText(`Sede "${sedeName}" desactivada.`);
     await expect(sedeRow).toContainText("Inactiva");
@@ -86,6 +94,11 @@ test.describe("Finanzas F1b: sedes, cuentas, categorías, permisos y autorizaci�
     await page.getByRole("tab", { name: "Usuarios y sedes", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Asignación de usuarios a sedes" })).toBeVisible();
     await expect(page.locator("article").filter({ hasText: "Administración Clínica" })).toContainText("Todas las sedes");
+    const receptionUser = page.locator("article").filter({ has: page.getByRole("heading", { name: "Asistente de Recepción" }) });
+    await receptionUser.getByLabel(sedeName).check();
+    await receptionUser.getByRole("button", { name: "Guardar sedes" }).click();
+    await expect(page.getByRole("status")).toContainText("Sedes asignadas a Asistente de Recepción actualizadas.");
+    await expect(receptionUser).toContainText("1 asignada(s)");
 
     expect(consoleErrors).toEqual([]);
   });

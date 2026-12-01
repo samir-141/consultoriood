@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FinancePermission } from "@/lib/finance-schema";
 import { CategoriasSection } from "./CategoriasSection";
 import { CuentasSection } from "./CuentasSection";
@@ -27,8 +27,6 @@ export default function FinanzasPanel({
   initialAccounts,
   initialCategories,
   initialRolePermissions,
-  initialStaffUsers,
-  initialUserLocations,
 }: {
   userRole: RoleName;
   initialMyPermissions: FinancePermission[];
@@ -36,8 +34,6 @@ export default function FinanzasPanel({
   initialAccounts: AccountItem[];
   initialCategories: CategoryItem[];
   initialRolePermissions: RolePermissionRow[];
-  initialStaffUsers: StaffUserItem[];
-  initialUserLocations: Record<string, string[]>;
 }) {
   const router = useRouter();
   const isAdmin = userRole === "ADMIN";
@@ -47,7 +43,8 @@ export default function FinanzasPanel({
   const [accounts, setAccounts] = useState<AccountItem[]>(initialAccounts);
   const [categories, setCategories] = useState<CategoryItem[]>(initialCategories);
   const [rolePermissions, setRolePermissions] = useState<RolePermissionRow[]>(initialRolePermissions);
-  const [userLocationsByUser, setUserLocationsByUser] = useState<Record<string, string[]>>(initialUserLocations);
+  const [staffUsers, setStaffUsers] = useState<StaffUserItem[]>([]);
+  const [userLocationsByUser, setUserLocationsByUser] = useState<Record<string, string[]>>({});
 
   const canManageLocations = isAdmin || myPermissions.includes("locations.manage");
   const canManageAccounts = isAdmin || myPermissions.includes("accounts.manage");
@@ -71,6 +68,16 @@ export default function FinanzasPanel({
   const [preselectedLocationId, setPreselectedLocationId] = useState<string | null>(null);
   const [openAccountCreateNonce, setOpenAccountCreateNonce] = useState(0);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    apiJson<{ users: StaffUserItem[] }>("/api/panel/finanzas/permisos/usuarios")
+      .then(({ users }) => {
+        setStaffUsers(users);
+        setUserLocationsByUser(Object.fromEntries(users.map((user) => [user.id, user.locationIds])));
+      })
+      .catch((cause) => setError(errorMessage(cause)));
+  }, [isAdmin]);
+
   async function reloadAll() {
     try {
       const [locRes, accRes, catRes, permRes] = await Promise.all([
@@ -83,6 +90,11 @@ export default function FinanzasPanel({
       setAccounts(accRes.accounts);
       setCategories(catRes.categories);
       setRolePermissions(permRes.permissions);
+      if (isAdmin) {
+        const usersRes = await apiJson<{ users: StaffUserItem[] }>("/api/panel/finanzas/permisos/usuarios");
+        setStaffUsers(usersRes.users);
+        setUserLocationsByUser(Object.fromEntries(usersRes.users.map((user) => [user.id, user.locationIds])));
+      }
       if (!isAdmin) {
         setMyPermissions(
           permRes.permissions
@@ -114,6 +126,7 @@ export default function FinanzasPanel({
 
   function handleUserLocationsSaved(userId: string, locationIds: string[]) {
     setUserLocationsByUser((current) => ({ ...current, [userId]: locationIds }));
+    setStaffUsers((current) => current.map((user) => user.id === userId ? { ...user, locationIds } : user));
     router.refresh();
   }
 
@@ -169,7 +182,7 @@ export default function FinanzasPanel({
           <SedesSection
             locations={locations}
             accounts={accounts}
-            staffUsers={initialStaffUsers}
+            staffUsers={staffUsers}
             userLocationsByUser={userLocationsByUser}
             isAdmin={isAdmin}
             canManageLocations={canManageLocations}
@@ -217,7 +230,7 @@ export default function FinanzasPanel({
         {activeTab === "usuarios" && isAdmin && (
           <UsuariosSedesSection
             locations={locations}
-            staffUsers={initialStaffUsers}
+            staffUsers={staffUsers}
             userLocationsByUser={userLocationsByUser}
             onUserLocationsSaved={handleUserLocationsSaved}
             onNotify={notify}

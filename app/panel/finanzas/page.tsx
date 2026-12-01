@@ -20,7 +20,6 @@ import type {
   CategoryItem,
   LocationItem,
   RoleName,
-  StaffUserItem,
 } from "./finanzas-types";
 
 export const dynamic = "force-dynamic";
@@ -86,27 +85,6 @@ export default async function FinanzasPage() {
     getRolePermissions(),
   ]);
 
-  let staffUsers: StaffUserItem[] = [];
-  const userLocationsMap: Record<string, string[]> = {};
-
-  if (user.role === "ADMIN") {
-    const [usersRes, ulRes] = await Promise.all([
-      db.query<StaffUserItem>(
-        'SELECT id, name, role, professional_id AS "professionalId" FROM users ORDER BY role, name',
-      ),
-      db.query<{ userId: string; locationId: string }>(
-        'SELECT user_id AS "userId", location_id AS "locationId" FROM user_locations ORDER BY location_id',
-      ),
-    ]);
-    staffUsers = usersRes.rows;
-    for (const u of staffUsers) {
-      userLocationsMap[u.id] = [];
-    }
-    for (const row of ulRes.rows) {
-      (userLocationsMap[row.userId] ??= []).push(row.locationId);
-    }
-  }
-
   return (
     <FinanzasPanel
       userRole={user.role}
@@ -119,8 +97,6 @@ export default async function FinanzasPage() {
         permission: row.permission,
         enabled: row.enabled,
       }))}
-      initialStaffUsers={staffUsers}
-      initialUserLocations={userLocationsMap}
     />
   );
 }

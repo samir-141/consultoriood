@@ -69,6 +69,8 @@ export function SedesSection({
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeactivate, setConfirmDeactivate] = useState<LocationItem | null>(null);
+  const [replacementDefaultId, setReplacementDefaultId] = useState("");
+  const [confirmMakeDefault, setConfirmMakeDefault] = useState<LocationItem | null>(null);
   const [form, setForm] = useState<LocationFormState>(emptyForm);
   const [formError, setFormError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -194,12 +196,38 @@ export function SedesSection({
     setBusyId(location.id);
     onError("");
     try {
-      await apiJson(`/api/panel/finanzas/sedes/${encodeURIComponent(location.id)}`, {
-        method: "DELETE",
-      });
+      if (location.isDefault) {
+        await apiJson(`/api/panel/finanzas/sedes/${encodeURIComponent(location.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ active: false, replacementDefaultId }),
+        });
+      } else {
+        await apiJson(`/api/panel/finanzas/sedes/${encodeURIComponent(location.id)}`, {
+          method: "DELETE",
+        });
+      }
       setConfirmDeactivate(null);
+      setReplacementDefaultId("");
       await onReload();
       onNotify(`Sede "${location.name}" desactivada.`);
+    } catch (cause) {
+      onError(errorMessage(cause));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function makeDefault(location: LocationItem) {
+    setBusyId(location.id);
+    onError("");
+    try {
+      await apiJson(`/api/panel/finanzas/sedes/${encodeURIComponent(location.id)}/predeterminada`, {
+        method: "PUT",
+        body: JSON.stringify({}),
+      });
+      setConfirmMakeDefault(null);
+      await onReload();
+      onNotify(`La sede "${location.name}" ahora es la sede predeterminada.`);
     } catch (cause) {
       onError(errorMessage(cause));
     } finally {
@@ -253,11 +281,43 @@ export function SedesSection({
       {confirmDeactivate && (
         <ConfirmBanner
           title={`¿Desactivar la sede "${confirmDeactivate.name}"?`}
-          description="La sede pasará a estado inactivo pero no se eliminará ni perderá su historial ni sus cuentas registradas."
+          description={confirmDeactivate.isDefault
+            ? "La sede predeterminada no se puede desactivar mientras conserve ese estado. Elige otra sede activa para traspasarlo; la operación cambia la predeterminada y desactiva esta sede en un solo paso."
+            : "La sede pasará a estado inactivo pero no se eliminará ni perderá su historial ni sus cuentas registradas."}
           confirmLabel="Confirmar desactivación"
           busy={busyId === confirmDeactivate.id}
+          confirmDisabled={confirmDeactivate.isDefault && !replacementDefaultId}
+          extra={confirmDeactivate.isDefault ? (
+            <label className={styles.field}>
+              Nueva sede predeterminada
+              <select
+                value={replacementDefaultId}
+                onChange={(event) => setReplacementDefaultId(event.target.value)}
+                disabled={busyId !== null}
+              >
+                <option value="">Selecciona una sede activa</option>
+                {locations.filter((location) => location.active && location.id !== confirmDeactivate.id).map((location) => (
+                  <option key={location.id} value={location.id}>{location.name}</option>
+                ))}
+              </select>
+              {!locations.some((location) => location.active && location.id !== confirmDeactivate.id) && (
+                <span className={styles.helperText}>No hay otra sede activa. Activa o crea una sede antes de traspasar la predeterminada.</span>
+              )}
+            </label>
+          ) : undefined}
           onConfirm={() => void deactivate(confirmDeactivate)}
-          onCancel={() => setConfirmDeactivate(null)}
+          onCancel={() => { setConfirmDeactivate(null); setReplacementDefaultId(""); }}
+        />
+      )}
+
+      {confirmMakeDefault && (
+        <ConfirmBanner
+          title={`¿Hacer "${confirmMakeDefault.name}" la sede predeterminada?`}
+          description="La sede predeterminada actual dejará de serlo. Solo puede haber una sede predeterminada."
+          confirmLabel="Confirmar traspaso"
+          busy={busyId === confirmMakeDefault.id}
+          onConfirm={() => void makeDefault(confirmMakeDefault)}
+          onCancel={() => setConfirmMakeDefault(null)}
         />
       )}
 
@@ -330,8 +390,8 @@ export function SedesSection({
             <p className={styles.helperText} style={{ margin: 0 }}>
               Sede por defecto:{" "}
               {locations.find((item) => item.id === editingId)?.isDefault
-                ? "Esta sede es la sede por defecto actual."
-                : "La API F1 actual no expone el cambio de sede por defecto desde edición."}
+                ? "Esta es la sede predeterminada actual. Para cambiarla, usa la acción del detalle de sede. No se puede desactivar hasta traspasarla a otra sede activa."
+                : "Para hacer esta sede predeterminada, usa la acción disponible en su detalle."}
             </p>
           )}
 
@@ -415,7 +475,12 @@ export function SedesSection({
                                 type="button"
                                 className={`${styles.dangerBtn} ${styles.compactBtn}`}
                                 disabled={busyId === location.id}
-                                onClick={() => setConfirmDeactivate(location)}
+                                onClick={() => {
+                                  setReplacementDefaultId(location.isDefault
+                                    ? locations.find((candidate) => candidate.active && candidate.id !== location.id)?.id ?? ""
+                                    : "");
+                                  setConfirmDeactivate(location);
+                                }}
                               >
                                 Desactivar
                               </button>
@@ -450,7 +515,7 @@ export function SedesSection({
               </h3>
               <div className={styles.badgeRow} style={{ marginTop: ".35rem" }}>
                 <StatusBadge active={selectedLocation.active} />
-                {selectedLocation.isDefault && <span className={styles.badgeDefault}>Sede por defecto</span>}
+                {selectedLocation.isDefault && <span className={styles.badgeDefault}>Sede predeterminada actual</span>}
               </div>
             </div>
             <button
@@ -474,13 +539,7 @@ export function SedesSection({
             <div>
               <dt>Sede por defecto</dt>
               <dd>
-                {selectedLocation.isDefault ? (
-                  "Sí (definida en la configuración inicial)"
-                ) : (
-                  <span className={styles.helperText}>
-                    No · El cambio de sede por defecto aún no está habilitado en la API F1.
-                  </span>
-                )}
+                {selectedLocation.isDefault ? "Sí · Esta es la sede predeterminada actual." : "No"}
               </dd>
             </div>
             <div>
@@ -488,6 +547,26 @@ export function SedesSection({
               <dd>{formatLimaDate(selectedLocation.updatedAt)}</dd>
             </div>
           </dl>
+
+          {canManageLocations && (
+            <div className={styles.actions}>
+              {!selectedLocation.isDefault && (
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  disabled={!selectedLocation.active || busyId !== null}
+                  onClick={() => setConfirmMakeDefault(selectedLocation)}
+                >
+                  Hacer sede predeterminada
+                </button>
+              )}
+              {!selectedLocation.active && !selectedLocation.isDefault && (
+                <p className={styles.helperText} role="status">
+                  Esta sede está inactiva. Reactívala antes de poder hacerla predeterminada.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className={styles.cardGrid}>
             <section className={styles.itemCard} aria-label="Cuentas de la sede">

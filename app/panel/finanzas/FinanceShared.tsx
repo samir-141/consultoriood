@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiJson, errorMessage, formatLimaDate } from "./finanzas-api";
 import { AUDIT_ACTION_LABELS, type AuditEntryItem } from "./finanzas-types";
 import styles from "./finanzas.module.css";
@@ -19,6 +19,8 @@ export function ConfirmBanner({
   description,
   confirmLabel,
   busy,
+  confirmDisabled,
+  extra,
   onConfirm,
   onCancel,
 }: {
@@ -26,6 +28,8 @@ export function ConfirmBanner({
   description: string;
   confirmLabel: string;
   busy?: boolean;
+  confirmDisabled?: boolean;
+  extra?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -39,12 +43,13 @@ export function ConfirmBanner({
     <div className={styles.confirmDialog} role="alertdialog" aria-labelledby="confirm-dialog-title">
       <strong id="confirm-dialog-title">{title}</strong>
       <p style={{ margin: 0 }}>{description}</p>
+      {extra}
       <div className={styles.actions}>
         <button
           ref={confirmRef}
           type="button"
           className={styles.dangerBtn}
-          disabled={busy}
+          disabled={busy || confirmDisabled}
           onClick={onConfirm}
         >
           {busy ? "Procesando…" : confirmLabel}
