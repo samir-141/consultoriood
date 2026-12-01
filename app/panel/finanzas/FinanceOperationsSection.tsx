@@ -64,7 +64,7 @@ export default function FinanceOperationsSection({ tab, locations, accounts, cat
   useEffect(() => () => { if (proofPreview) URL.revokeObjectURL(proofPreview); }, [proofPreview]);
   const mutate = async (url: string, body: Row, method = "POST", headers?: HeadersInit) => {
     setBusy(true); setDialogError("");
-    try { const result=await apiJson<Row>(url, { method, headers, body: JSON.stringify(body) }); if(url.endsWith("/caja")&&body.action==="close")setLastClose(result.register); setDialog(null); setSelected(null); setNotice("Cambios guardados."); await load(); }
+    try { const result=await apiJson<Row>(url, { method, headers, body: JSON.stringify(body) }); if(url.endsWith("/caja")&&body.action==="close")setLastClose({...result.register,businessDay:result.register.businessDay??day}); setDialog(null); setSelected(null); setNotice("Cambios guardados."); await load(); }
     catch (cause) { setDialogError(errorMessage(cause)); }
     finally { setBusy(false); }
   };

@@ -39,7 +39,9 @@ try {
     await delay(250);
   }
   if (!ready) throw new Error("Private next start did not become ready on its temporary database.");
-  const runner = spawn(process.execPath, [playwright, "test", "--config", "tests/e2e/finance-operations.config.ts"], {
+  const args = [playwright, "test", "--config", "tests/e2e/finance-operations.config.ts"];
+  if (process.argv[2]) args.push("--grep", process.argv[2]);
+  const runner = spawn(process.execPath, args, {
     cwd: root, env, windowsHide: true, stdio: "inherit",
   });
   const [code] = await once(runner, "exit");

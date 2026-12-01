@@ -34,9 +34,10 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
     data: { id: cashId, locationId, name: `Caja sintética ${suffix}`, type: "efectivo" },
   });
   expect(createdAccount.status()).toBe(201);
+  await page.reload();
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
-  await page.getByRole("tab", { name: "Caja" }).click();
+  await page.getByRole("tab", { name: "Caja", exact: true }).click();
   await page.getByRole("button", { name: "Abrir caja" }).click();
   await page.getByLabel("Sede").last().selectOption(locationId!);
   await page.getByLabel("Cuenta de efectivo").selectOption(cashId);
@@ -48,7 +49,7 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await page.getByRole("button", { name: "Registrar egreso" }).click();
   await page.getByLabel("Sede").last().selectOption(locationId!);
   await page.getByLabel("Cuenta de origen").selectOption(cashId);
-  await page.getByLabel("Categoría").selectOption(categoryId!);
+  await page.getByLabel("Categoría").last().selectOption(categoryId!);
   await page.getByLabel("Monto (S/)" ).fill("10.00");
   await page.getByLabel("Fecha").last().fill(day);
   await page.getByLabel("Concepto").fill(`Egreso sintético ${suffix}`);
@@ -65,7 +66,7 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await page.getByLabel("Concepto").fill(`Servicio recurrente ${suffix}`);
   await page.getByLabel("Sede").last().selectOption(locationId!);
   await page.getByLabel("Cuenta").selectOption(cashId);
-  await page.getByLabel("Categoría").selectOption(categoryId!);
+  await page.getByLabel("Categoría").last().selectOption(categoryId!);
   await page.getByLabel("Monto previsto (S/)").fill("15.00");
   await page.getByLabel("Periodicidad").selectOption("MONTHLY");
   await page.getByLabel("Día del periodo").fill(String(Number(day.slice(-2))));
@@ -80,7 +81,7 @@ test("F3 UI: ADMIN registra y anula un egreso, paga recurrente, cierra caja y ve
   await page.getByRole("button", { name: "Pagar ocurrencia" }).click();
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Caja" }).click();
+  await page.getByRole("tab", { name: "Caja", exact: true }).click();
   const register = page.locator("article").filter({ hasText: `Caja sintética ${suffix}` });
   await expect(register).toContainText("S/ 35.00");
   await register.getByRole("button", { name: "Cerrar caja" }).click();
