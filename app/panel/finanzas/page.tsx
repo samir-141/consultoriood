@@ -71,20 +71,18 @@ export default async function FinanzasPage() {
           )
         ).rows.map((row) => row.permission);
 
-  const canAccess =
-    user.role === "ADMIN" || (
-      myPermissions.includes("finance.read") &&
-      MANAGE_PERMISSIONS.some((perm) => myPermissions.includes(perm))
-    );
+  const canAccess = user.role === "ADMIN" || myPermissions.includes("finance.read") ||
+    MANAGE_PERMISSIONS.some((perm) => myPermissions.includes(perm));
   if (!canAccess) {
     redirect("/panel");
   }
 
   const visibleIds = user.role === "ADMIN" ? null : await getUserLocations(user.id);
+  const canReadPayroll = user.role === "ADMIN" || myPermissions.includes("payroll.read");
   const [locations, accounts, categories, rolePermissions] = await Promise.all([
     listLocations(visibleIds),
     listAccounts(visibleIds),
-    listCategories(),
+    listCategories(canReadPayroll),
     getRolePermissions(),
   ]);
   const visibleRolePermissions = user.role === "ADMIN"
