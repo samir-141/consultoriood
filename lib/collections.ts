@@ -110,9 +110,10 @@ async function review(tx:Transaction,user:Staff,body:Record<string,unknown>,visi
     const total=payment.conceptType==="APPOINTMENT"?(await tx.query<{total:number}>(`SELECT price_cents AS total FROM appointments WHERE id=$1`,[targetId])).rows[0]?.total:Number((await tx.query<{total:string}>(`SELECT COALESCE(sum(price_cents),0)::text AS total FROM treatment_plan_items WHERE plan_id=$1`,[targetId])).rows[0].total);
     if(await confirmedFor(tx,payment.conceptType as "APPOINTMENT"|"PLAN",targetId)+payment.amountCents>total)throw new HttpError(409,"El importe supera el saldo pendiente del cargo.");
   }
-  await tx.query(`UPDATE collection_payments SET status=$2,reason=$3,updated_at=now() WHERE id=$1`,[id,destination,reason]);await addEvent(tx,id,user,destination,reason);
+  await addEvent(tx,id,user,destination,reason);
   if(action==="approve")await appendMovement(tx,"COLLECTION_PAYMENT",id,"confirm","IN",payment.amountCents,payment.locationId,payment.accountId,user.id,`Cobro: ${payment.conceptLabel}`);
   if(action==="refund")await appendMovement(tx,"COLLECTION_PAYMENT",id,"refund","OUT",payment.amountCents,payment.locationId,payment.accountId,user.id,`Reembolso: ${reason}`);
+  await tx.query(`UPDATE collection_payments SET status=$2,reason=$3,updated_at=now() WHERE id=$1`,[id,destination,reason]);
   await audit(tx,"collection_payment",id,destination.toLowerCase(),user.id,{reason,amountCents:payment.amountCents});
   return privateJson({payment:{...payment,status:destination,reason}});
 }

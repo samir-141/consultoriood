@@ -64,6 +64,35 @@ export const collectionSchema = `
     event_key text NOT NULL, movement_id text NOT NULL UNIQUE REFERENCES financial_movements(id),
     linked_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(source_type,source_id,event_key)
   );
+  CREATE OR REPLACE FUNCTION protect_collection_payment_update() RETURNS trigger AS $$
+  BEGIN
+    IF (NEW.id,NEW.patient_id,NEW.entered_by,NEW.appointment_id,NEW.plan_id,NEW.concept_type,NEW.concept_label,NEW.location_id,NEW.account_id,NEW.method_id,NEW.amount_cents,NEW.reference,NEW.reference_key,NEW.idempotency_key,NEW.proof_name,NEW.proof_mime,NEW.proof_content,NEW.proof_hash,NEW.created_at)
+      IS DISTINCT FROM
+       (OLD.id,OLD.patient_id,OLD.entered_by,OLD.appointment_id,OLD.plan_id,OLD.concept_type,OLD.concept_label,OLD.location_id,OLD.account_id,OLD.method_id,OLD.amount_cents,OLD.reference,OLD.reference_key,OLD.idempotency_key,OLD.proof_name,OLD.proof_mime,OLD.proof_content,OLD.proof_hash,OLD.created_at) THEN
+      RAISE EXCEPTION 'Collection payment facts are immutable' USING ERRCODE='23514';
+    END IF;
+    IF NOT ((OLD.status='PENDING' AND NEW.status IN ('CONFIRMED','REJECTED')) OR (OLD.status='CONFIRMED' AND NEW.status='REFUNDED')) THEN
+      RAISE EXCEPTION 'Invalid collection payment status transition' USING ERRCODE='23514';
+    END IF;
+    IF NOT EXISTS(SELECT 1 FROM collection_payment_events e WHERE e.payment_id=OLD.id AND e.status=NEW.status) THEN
+      RAISE EXCEPTION 'Collection payment status requires its audit event' USING ERRCODE='23514';
+    END IF;
+    IF NEW.status='CONFIRMED' AND NOT EXISTS(SELECT 1 FROM finance_movement_links l JOIN financial_movements m ON m.id=l.movement_id WHERE l.source_type='COLLECTION_PAYMENT' AND l.source_id=OLD.id AND l.event_key='confirm' AND m.direction='IN') THEN
+      RAISE EXCEPTION 'Confirmed collection requires its inbound movement' USING ERRCODE='23514';
+    END IF;
+    IF NEW.status='REFUNDED' AND NOT EXISTS(SELECT 1 FROM finance_movement_links l JOIN financial_movements m ON m.id=l.movement_id WHERE l.source_type='COLLECTION_PAYMENT' AND l.source_id=OLD.id AND l.event_key='refund' AND m.direction='OUT') THEN
+      RAISE EXCEPTION 'Refunded collection requires its outbound movement' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+  END;
+  $$ LANGUAGE plpgsql;
+  DROP TRIGGER IF EXISTS collection_payments_guard_update ON collection_payments;
+  CREATE TRIGGER collection_payments_guard_update BEFORE UPDATE ON collection_payments
+    FOR EACH ROW EXECUTE FUNCTION protect_collection_payment_update();
+  CREATE OR REPLACE TRIGGER collection_payments_no_delete BEFORE DELETE ON collection_payments
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE OR REPLACE TRIGGER finance_movement_links_append_only BEFORE UPDATE OR DELETE ON finance_movement_links
+    FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
   CREATE TABLE IF NOT EXISTS legacy_payment_assignments (
     id text PRIMARY KEY, payment_id text NOT NULL REFERENCES manual_payments(id),
     location_id text NOT NULL REFERENCES clinic_locations(id), account_id text NOT NULL REFERENCES financial_accounts(id),

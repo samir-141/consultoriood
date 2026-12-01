@@ -29,6 +29,9 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   const legacyPost=(await import("../../app/api/panel/pagos/route.ts")).POST;assert.equal((await legacyPost(req("POST","/api/panel/pagos",reception,{action:"register"}))).status,409);
   await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);await db.query(`UPDATE payment_methods SET active=false WHERE id='efectivo'`);
   const retry=await POST(req("POST","/api/panel/cobros",reception,payload()));assert.equal(retry.status,200);assert.equal((await db.query(`SELECT count(*)::int AS n FROM collection_payments`)).rows[0].n,1);
+  await assert.rejects(()=>db.query(`UPDATE collection_payments SET amount_cents=amount_cents+1 WHERE id=$1`,[payment.id]));
+  await assert.rejects(()=>db.query(`UPDATE collection_payments SET status='CONFIRMED' WHERE id=$1`,[payment.id]));
+  await assert.rejects(()=>db.query(`DELETE FROM collection_payments WHERE id=$1`,[payment.id]));
   await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);await db.query(`UPDATE payment_methods SET active=true WHERE id='efectivo'`);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,0);
   const {GET}=await import("../../app/api/panel/pagos/route.ts");let listed=await GET(req("GET","/api/panel/pagos",reception));let balance=(await listed.json()).balances.find(x=>x.id==="cita-demo-1");assert.equal(balance.paidCents,0);
@@ -37,6 +40,9 @@ test("F2a migration is additive/idempotent; cash, idempotency, status movements,
   await db.query(`UPDATE financial_accounts SET active=false WHERE id='cash-main'`);assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,409);await db.query(`UPDATE financial_accounts SET active=true WHERE id='cash-main'`);
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements WHERE direction='IN'`)).rows[0].n,1);
+  const linkId=(await db.query(`SELECT movement_id FROM finance_movement_links WHERE source_id=$1 AND event_key='confirm'`,[secondId])).rows[0].movement_id;
+  await assert.rejects(()=>db.query(`UPDATE finance_movement_links SET event_key='changed' WHERE movement_id=$1`,[linkId]));
+  await assert.rejects(()=>db.query(`DELETE FROM finance_movement_links WHERE movement_id=$1`,[linkId]));
   assert.equal((await POST(req("POST","/api/panel/cobros",reception,{action:"approve",id:secondId,reason:"Verificado"}))).status,200);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM financial_movements`)).rows[0].n,1);
   const refund=await POST(req("POST","/api/panel/cobros",admin,{action:"refund",id:secondId,reason:"Devolución al paciente"}));assert.equal(refund.status,200);
