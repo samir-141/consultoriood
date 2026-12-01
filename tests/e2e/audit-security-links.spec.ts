@@ -207,9 +207,9 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     await page.goto("/panel/citas");
     await expect(page.getByRole("heading", { name: "Citas, pacientes y doctores" })).toBeVisible();
     await expect(page.locator("table")).toBeVisible();
-    await expect(page.locator("th", { hasText: "Paciente" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Paciente", exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Doctor", exact: true })).toBeVisible();
-    await expect(page.locator("th", { hasText: "Cargo clínico" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Cargo clínico", exact: true })).toBeVisible();
     expect(consoleErrors).toEqual([]);
   });
 
@@ -271,7 +271,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
     // 5. Mensajes: ID inexistente -> 404 (no 409)
     expect((await request.post("/api/panel/mensajes", { headers: { Origin: origin }, data: { id: "mensaje-inexistente" } })).status()).toBe(404);
 
-    // 6. Pagos: rechaza abono contra cita CANCELLED (400)
+    // 6. El endpoint legado de pagos rechaza escrituras y deriva a cobros (409)
     expect(
       (await request.post("/api/panel/pagos", {
         headers: { Origin: origin },
@@ -284,7 +284,7 @@ test.describe("Auditoría integral de enlaces DB, permisos por rol, tabla Admin/
           reference: "ref-test-400",
         },
       })).status(),
-    ).toBe(400);
+    ).toBe(409);
   });
 
   test("Protección bidireccional de enlaces: /panel exige sesión y /ingresar redirige al panel si ya estás logueado", async ({ page }) => {
