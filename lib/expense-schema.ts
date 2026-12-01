@@ -54,13 +54,17 @@ export const expenseSchema = `
     id text PRIMARY KEY, location_id text NOT NULL REFERENCES clinic_locations(id), account_id text NOT NULL REFERENCES financial_accounts(id),
     category_id text NOT NULL REFERENCES financial_categories(id), amount_cents integer NOT NULL CHECK(amount_cents BETWEEN 1 AND 999999999),
     beneficiary text NOT NULL DEFAULT '', concept text NOT NULL, periodicity text NOT NULL CHECK(periodicity IN ('WEEKLY','MONTHLY','YEARLY')),
-    day integer NOT NULL CHECK(day BETWEEN 1 AND 366), valid_from date NOT NULL, valid_until date,
+    day integer NOT NULL CHECK(day BETWEEN 1 AND 31), month integer, valid_from date NOT NULL, valid_until date,
     requires_approval boolean NOT NULL DEFAULT false, active boolean NOT NULL DEFAULT true, created_by text NOT NULL REFERENCES users(id),
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), updated_by text REFERENCES users(id),
     CHECK(valid_until IS NULL OR valid_until>=valid_from)
   );
+  ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS month integer;
+  ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS idempotency_key text;
+  UPDATE recurring_expense_templates SET month=extract(month FROM (date '2021-01-01' + (day-1))),day=extract(day FROM (date '2021-01-01' + (day-1))) WHERE periodicity='YEARLY' AND month IS NULL;
   ALTER TABLE recurring_expense_templates DROP CONSTRAINT IF EXISTS recurring_expense_templates_day_check;
-  ALTER TABLE recurring_expense_templates ADD CONSTRAINT recurring_expense_templates_day_check CHECK((periodicity='WEEKLY' AND day BETWEEN 1 AND 7) OR (periodicity='MONTHLY' AND day BETWEEN 1 AND 31) OR (periodicity='YEARLY' AND day BETWEEN 1 AND 366));
+  ALTER TABLE recurring_expense_templates ADD CONSTRAINT recurring_expense_templates_day_check CHECK((periodicity='WEEKLY' AND day BETWEEN 1 AND 7 AND month IS NULL) OR (periodicity='MONTHLY' AND day BETWEEN 1 AND 31 AND month IS NULL) OR (periodicity='YEARLY' AND day BETWEEN 1 AND 31 AND month BETWEEN 1 AND 12));
+  CREATE UNIQUE INDEX IF NOT EXISTS recurring_templates_idempotency_idx ON recurring_expense_templates(idempotency_key) WHERE idempotency_key IS NOT NULL;
   ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
   ALTER TABLE recurring_expense_templates ADD COLUMN IF NOT EXISTS updated_by text REFERENCES users(id);
   CREATE INDEX IF NOT EXISTS recurring_templates_active_idx ON recurring_expense_templates(active,valid_from,valid_until);
@@ -83,6 +87,20 @@ export const expenseSchema = `
   );
   CREATE OR REPLACE TRIGGER expense_occurrence_events_append_only BEFORE UPDATE OR DELETE ON expense_occurrence_events FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
   CREATE OR REPLACE TRIGGER expense_occurrences_no_delete BEFORE DELETE ON expense_occurrences FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE OR REPLACE FUNCTION protect_expense_occurrence_update() RETURNS trigger AS $$
+  BEGIN
+    IF (NEW.id,NEW.template_id,NEW.period_key,NEW.due_on,NEW.expected_amount_cents,NEW.generated_at)
+      IS DISTINCT FROM (OLD.id,OLD.template_id,OLD.period_key,OLD.due_on,OLD.expected_amount_cents,OLD.generated_at) THEN
+      RAISE EXCEPTION 'Occurrence facts are immutable' USING ERRCODE='23514';
+    END IF;
+    IF NOT ((OLD.status='DUE' AND NEW.status='PAID' AND NEW.expense_id IS NOT NULL AND NEW.actual_amount_cents IS NOT NULL) OR
+      (OLD.status='DUE' AND NEW.status='OMITTED' AND NEW.reason<>'')) THEN
+      RAISE EXCEPTION 'Invalid occurrence transition' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+  END; $$ LANGUAGE plpgsql;
+  DROP TRIGGER IF EXISTS expense_occurrences_guard_update ON expense_occurrences;
+  CREATE TRIGGER expense_occurrences_guard_update BEFORE UPDATE ON expense_occurrences FOR EACH ROW EXECUTE FUNCTION protect_expense_occurrence_update();
   CREATE TABLE IF NOT EXISTS cash_registers(
     id text PRIMARY KEY, location_id text NOT NULL REFERENCES clinic_locations(id), account_id text NOT NULL REFERENCES financial_accounts(id),
     business_day date NOT NULL, opening_cents integer NOT NULL CHECK(opening_cents>=0), status text NOT NULL CHECK(status IN ('OPEN','CLOSED')),
@@ -95,8 +113,24 @@ export const expenseSchema = `
   );
   CREATE INDEX IF NOT EXISTS cash_register_day_idx ON cash_registers(business_day,location_id);
   CREATE OR REPLACE TRIGGER cash_register_events_append_only BEFORE UPDATE OR DELETE ON cash_register_events FOR EACH ROW EXECUTE FUNCTION reject_clinical_history_change();
+  CREATE OR REPLACE FUNCTION protect_cash_register_update() RETURNS trigger AS $$
+  BEGIN
+    IF (NEW.id,NEW.location_id,NEW.account_id,NEW.business_day,NEW.opening_cents,NEW.opened_at)
+      IS DISTINCT FROM (OLD.id,OLD.location_id,OLD.account_id,OLD.business_day,OLD.opening_cents,OLD.opened_at) THEN
+      RAISE EXCEPTION 'Cash register facts are immutable' USING ERRCODE='23514';
+    END IF;
+    IF NOT ((OLD.status='OPEN' AND NEW.status='CLOSED' AND NEW.opened_by=OLD.opened_by) OR
+      (OLD.status='CLOSED' AND NEW.status='OPEN' AND NEW.opened_by IS DISTINCT FROM OLD.opened_by AND EXISTS(SELECT 1 FROM cash_register_events e WHERE e.register_id=OLD.id AND e.action='REOPENED'))) THEN
+      RAISE EXCEPTION 'Invalid cash register transition' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+  END; $$ LANGUAGE plpgsql;
+  DROP TRIGGER IF EXISTS cash_registers_guard_update ON cash_registers;
+  CREATE TRIGGER cash_registers_guard_update BEFORE UPDATE ON cash_registers FOR EACH ROW EXECUTE FUNCTION protect_cash_register_update();
 `;
 
 export async function seedExpenseFinance(sql: Sql) {
-  await sql.query(`UPDATE financial_categories SET sensitive=true WHERE id IN ('egreso-sueldos','egreso-comisiones') AND updated_by IS NULL`);
+  const marker="f3_sensitive_salary_categories_v1";
+  const {rows}=await sql.query(`INSERT INTO finance_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING RETURNING migration_key`,[marker]);
+  if(rows.length) await sql.query(`UPDATE financial_categories SET sensitive=true WHERE id IN ('egreso-sueldos','egreso-comisiones')`);
 }
