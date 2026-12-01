@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { HttpError, readJson } from "@/lib/http";
 import { privateJson } from "@/lib/clinical-files";
 import { integerBetween, optionalId, optionalText, requiredId, requiredText } from "@/lib/clinical-validation";
-import { requirePermission, type requireUser } from "@/lib/auth";
+import { requirePermission, requireUser } from "@/lib/auth";
 import { getUserLocations } from "@/lib/finance-store";
 import { readPaymentBody, readPaymentProof, type PrivateFile } from "@/lib/clinical-files";
 
@@ -124,6 +124,7 @@ export async function listCollections(request:Request) {
   return privateJson({payments:rows.rows});
 }
 export async function writeCollection(request:Request) {
+  await requireUser(request);
   const body=await readPaymentBody(request),action=body.action;
   if(action==="register"){
     const user=await requirePermission(request,"payments.collect"),proof=readPaymentProof(body),proofHash=proof?createHash("sha256").update(proof.content).digest("hex"):null,visible=user.role==="ADMIN"?null:await getUserLocations(user.id),db=await getDb();

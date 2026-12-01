@@ -192,9 +192,10 @@ async function reviewPayment(
 }
 
 export async function writePayment(request: Request) {
+  await requireUser(request,["ADMIN","RECEPCION"]);
   const body = await readPaymentBody(request);
   const action = oneOf(body.action, reviewActions, "la operación del pago");
-  if(action === "register") { await requireUser(request,["ADMIN","RECEPCION"]); throw new HttpError(409, "El registro nuevo usa /api/panel/cobros con concepto, sede y cuenta destino."); }
+  if(action === "register") throw new HttpError(409, "El registro nuevo usa /api/panel/cobros con concepto, sede y cuenta destino.");
   const user = await requirePermission(request, "payments.review"), visible = user.role === "ADMIN" ? null : await getUserLocations(user.id);
   const db = await getDb();
   return db.transaction((tx) => reviewPayment(tx, user, action, body, visible));

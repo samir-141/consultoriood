@@ -11,6 +11,7 @@ async function setup(t){
 }
 async function cookie(email){const {login}=await import("../../lib/auth.ts"),r=await login(new Request(origin+"/api/sesion"),email,"DemoDental!101");return r.headers.get("set-cookie").split(";")[0];}
 function req(method,url,auth,body){return new Request(origin+url,{method,headers:{cookie:auth,origin, ...(body===undefined?{}:{"content-type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)})});}
+function observedPost(url,auth,requestOrigin=origin){const body=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode("{}"));controller.close();}}),request=new Request(origin+url,{method:"POST",headers:{...(auth?{cookie:auth}:{}),origin:requestOrigin,"content-type":"application/json"},body,duplex:"half"});return {request,consumed:()=>request.bodyUsed};}
 async function account(db,id="cash-main",location="huamanga"){await db.query(`INSERT INTO financial_accounts(id,location_id,name,type) VALUES($1,$2,'Caja de prueba','efectivo')`,[id,location]);}
 function payload(extra={}){return {action:"register",idempotencyKey:"req-1",patientId:"paciente-demo-1",conceptType:"APPOINTMENT",appointmentId:"cita-demo-1",locationId:"huamanga",accountId:"cash-main",methodId:"efectivo",amountCents:1000,...extra};}
 
@@ -109,4 +110,12 @@ test("legacy confirmed payments get one unassigned inbound movement after two id
   const row=(await db.query(`SELECT direction,location_id,account_id,idempotency_key FROM financial_movements WHERE source_id='legacy-confirmed'`)).rows[0];assert.deepEqual([row.direction,row.location_id,row.account_id,row.idempotency_key],["IN",null,null,"manual_payment:legacy-confirmed:confirm"]);
   const {POST}=await import("../../app/api/panel/pagos/route.ts");assert.equal((await POST(req("POST","/api/panel/pagos",admin,{action:"refund",id:"legacy-confirmed",reason:"Reembolso"}))).status,200);
   const movements=await db.query(`SELECT direction,amount_cents FROM financial_movements WHERE source_id='legacy-confirmed' ORDER BY direction`);assert.deepEqual(movements.rows.map(r=>[r.direction,r.amount_cents]),[["IN",2500],["OUT",2500]]);
+});
+
+test("cobro and legacy payment handlers authenticate and check Origin before consuming POST bodies",async t=>{
+  await setup(t);const admin=await cookie("admin@demo.test"),collections=await import("../../app/api/panel/cobros/route.ts"),legacy=await import("../../app/api/panel/pagos/route.ts");
+  for(const [url,handler] of [["/api/panel/cobros",collections.POST],["/api/panel/pagos",legacy.POST]]){
+    const unauth=observedPost(url,null),unauthResponse=await handler(unauth.request);assert.equal(unauthResponse.status,401);assert.equal(unauth.consumed(),false);
+    const crossSite=observedPost(url,admin,"https://attacker.test"),originResponse=await handler(crossSite.request);assert.equal(originResponse.status,403);assert.equal(crossSite.consumed(),false);
+  }
 });
