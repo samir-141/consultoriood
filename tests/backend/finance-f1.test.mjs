@@ -123,9 +123,14 @@ test("F1 revisión: sede por defecto solo se desactiva transfiriendo el default"
 
 test("F1 UI: PUT de sede predeterminada transfiere y audita las dos sedes", async t => {
   const db=await setup(t),admin=await cookie("admin@demo.test"),receptionist=await cookie("recepcion@demo.test");
-  const {createLocation}=await import("../../lib/finance-store.ts"); await createLocation({id:"sede-nueva",name:"Sede nueva"},"demo-admin");
+  const {createLocation,setRolePermissions,setUserLocations}=await import("../../lib/finance-store.ts"); await createLocation({id:"sede-nueva",name:"Sede nueva"},"demo-admin");
+  await setUserLocations("demo-frontdesk",["huamanga"],"demo-admin");
+  await setRolePermissions("RECEPCION",["finance.read","locations.manage"],"demo-admin");
   const {PUT}=await import("../../app/api/panel/finanzas/sedes/[id]/predeterminada/route.ts");
-  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",receptionist),{params:Promise.resolve({id:"sede-nueva"})})).status,403);
+  assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",receptionist,{}),{params:Promise.resolve({id:"sede-nueva"})})).status,403);
+  const {PATCH}=await import("../../app/api/panel/finanzas/sedes/[id]/route.ts");
+  assert.equal((await PATCH(req("PATCH","/api/panel/finanzas/sedes/huamanga",receptionist,{active:false,replacementDefaultId:"sede-nueva"}),{params:Promise.resolve({id:"huamanga"})})).status,403);
+  const unchanged=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.deepEqual(unchanged.rows.map(row=>row.id),["huamanga"]);
   assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",admin,{unexpected:true}),{params:Promise.resolve({id:"sede-nueva"})})).status,400);
   assert.equal((await PUT(req("PUT","/api/panel/finanzas/sedes/sede-nueva/predeterminada",admin,{}),{params:Promise.resolve({id:"sede-nueva"})})).status,200);
   const rows=await db.query("SELECT id FROM clinic_locations WHERE is_default=true"); assert.deepEqual(rows.rows.map(row=>row.id),["sede-nueva"]);
