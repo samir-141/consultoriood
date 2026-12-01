@@ -63,3 +63,14 @@ Extracto del resumen para una cuenta con movimiento salarial oculto y alcance li
 ```
 
 El permiso `finance.dashboard` habilita resumen y series. Con alcance global, los totales pendientes estan informados y `pendingTotalsScope` es `GLOBAL`; las cuentas sin movimientos sensibles llevan `balanceRestricted:false` y un entero en `balanceCents`.
+
+## Aclaraciones de la revision final
+
+- Los comprobantes aceptan solo PDF, PNG o JPEG; el archivo decodificado no supera 10 MiB. El cuerpo JSON de alta admite hasta 15,000,000 bytes para contener el base64 y sus campos. La descarga incluye `filename` ASCII de respaldo y `filename*=UTF-8''...`.
+- La lista de egresos limita a 300 y responde `hasMore` y `total`; la UI debe avisar cuando el resultado esta truncado. Plantillas limitan a 200 y declaran el total y `hasMore`.
+- Sin `payroll.read`, los saldos y movimientos de caja se restringen para todas las cuentas: se devuelve `null` y una marca uniforme, sin revelar que cuentas o fechas tienen actividad salarial. Esto oculta tambien saldos no sensibles; es el costo elegido para evitar inferencia por comparacion.
+- El resumen conserva todas las cuentas visibles en `income.byAccount`; los movimientos sensibles se excluyen en el `LEFT JOIN`, por lo que una cuenta que solo tenga esos movimientos muestra cero en el desglose de ingresos. Este grupo no incluye balance.
+- Reabrir requiere `cash.close` y motivo, no cambia `opened_at` ni `opened_by`; la auditoria del evento `REOPENED` guarda actor, fecha y motivo. Si ya esta abierta responde 409.
+- El predicado de elegibilidad de planes pendientes es compartido con cobros F2. No se consideran planes en borrador ni cancelados.
+- Las ocurrencias nunca se fabrican antes de `created_at` ni `validFrom`, porque el importe actual no representa un monto historico. Para periodos anteriores no hay ocurrencia que pagar.
+- Las rutas por id de categorias sensibles responden 404 sin `payroll.read`, incluida lectura de historial, cambio y desactivacion. La actualizacion de categoria aplica todos los campos admitidos o responde 400.
