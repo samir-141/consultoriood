@@ -1,22 +1,36 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+function sameOrigin(baseURL?: string) {
+  return new URL(baseURL ?? "http://127.0.0.1:3000").origin;
+}
+
+function limaToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 function nextWeekday(daysAhead: number) {
-  const d = new Date();
+  const d = new Date(`${limaToday()}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + daysAhead);
   if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
 
 function nextSunday() {
-  const d = new Date();
+  const d = new Date(`${limaToday()}T12:00:00Z`);
   const delta = (7 - d.getUTCDay()) % 7 || 7;
   d.setUTCDate(d.getUTCDate() + delta);
   return d.toISOString().slice(0, 10);
 }
 
 test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas", () => {
-  test("UI /reservar: validaciones estrictas de cliente, fechas bloqueadas, XSS neutralizado y estado legible", async ({ page }) => {
+  test("UI /reservar: validaciones estrictas de cliente, fechas bloqueadas, XSS neutralizado y estado legible", async ({ page, baseURL }) => {
+    const origin = sameOrigin(baseURL);
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -25,9 +39,10 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
     await page.goto("/reservar?servicio=evaluacion&servicio=limpieza");
     await expect(page.locator("h2:has-text('Horarios para el')")).toBeVisible({ timeout: 10000 });
 
-    // Verificar bloqueo de fecha no reservable (domingo ingresado manualmente)
+    // Verificar bloqueo de fecha no reservable (domingo deshabilitado e ingresado manualmente)
     const sunday = nextSunday();
-    await expect(page.locator(`button[disabled][aria-label*='domingo']`)).toBeVisible();
+    await expect(page.locator("button[disabled][aria-label*='domingo']").first()).toBeVisible();
+    await expect(page.locator("button[aria-label*='domingo']:not([disabled])")).toHaveCount(0);
     await page.locator("#calendar-date-input").fill(sunday);
     await expect(page.locator("text=/no tiene horarios web disponibles|no es reservable/i").first()).toBeVisible({ timeout: 5000 });
 
@@ -70,10 +85,14 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
     const manageHref = await page.locator("a[href^='/mi-cita/']").getAttribute("href");
     expect(manageHref).toBeTruthy();
     const token = manageHref!.split("/mi-cita/")[1];
-    await page.request.post(`/api/reservas/${token}`, { data: { action: "cancel" } });
+    await page.request.post(`/api/reservas/${token}`, {
+      headers: { Origin: origin },
+      data: { action: "cancel" },
+    });
   });
 
-  test("Seguridad y fallos de API en /api/reservas, /api/reservas/[token] y /api/reniec", async ({ request }) => {
+  test("Seguridad y fallos de API en /api/reservas, /api/reservas/[token] y /api/reniec", async ({ request, baseURL }) => {
+    const origin = sameOrigin(baseURL);
     // 1. CSRF / Origin cruzado rechazado con 403
     const crossSiteRes = await request.post("/api/reservas", {
       headers: { Origin: "https://evil.example.test", "Content-Type": "application/json" },
@@ -83,12 +102,13 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
 
     // 2. Content-Type inválido (415) y cuerpo sobredimensionado (413)
     const wrongTypeRes = await request.post("/api/reservas", {
-      headers: { "Content-Type": "text/plain" },
+      headers: { Origin: origin, "Content-Type": "text/plain" },
       data: "hola",
     });
     expect(wrongTypeRes.status()).toBe(415);
 
     const tooLargeRes = await request.post("/api/reservas", {
+      headers: { Origin: origin },
       data: { padding: "x".repeat(260 * 1024) },
     });
     expect(tooLargeRes.status()).toBe(413);
@@ -108,12 +128,14 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
 
     expect(
       (await request.post("/api/reservas", {
+        headers: { Origin: origin },
         data: { date: nextSunday(), time: "10:00", serviceId: "evaluacion", name: "Domingo Test", phone: "966000222" },
       })).status(),
     ).toBe(409);
 
     expect(
       (await request.post("/api/reservas", {
+        headers: { Origin: origin },
         data: { date: nextWeekday(5), time: "10:00", serviceId: "inexistente", name: "Servicio Mal", phone: "966000222" },
       })).status(),
     ).toBe(400);
@@ -137,8 +159,8 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
     };
 
     const [raceA, raceB] = await Promise.all([
-      request.post("/api/reservas", { headers: { "Idempotency-Key": idemKey }, data: basePayload }),
-      request.post("/api/reservas", { headers: { "Idempotency-Key": randomUUID() }, data: { ...basePayload, name: "Competidor" } }),
+      request.post("/api/reservas", { headers: { Origin: origin, "Idempotency-Key": idemKey }, data: basePayload }),
+      request.post("/api/reservas", { headers: { Origin: origin, "Idempotency-Key": randomUUID() }, data: { ...basePayload, name: "Competidor" } }),
     ]);
     const statuses = [raceA.status(), raceB.status()].sort();
     expect(statuses).toEqual([201, 409]);
@@ -150,7 +172,7 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
       // Idempotencia con misma clave + payload cambiado debe fallar 409 si ganó raceA
       if (raceA.status() === 201) {
         const conflictIdem = await request.post("/api/reservas", {
-          headers: { "Idempotency-Key": idemKey },
+          headers: { Origin: origin, "Idempotency-Key": idemKey },
           data: { ...basePayload, serviceId: "limpieza" },
         });
         expect(conflictIdem.status()).toBe(409);
@@ -166,21 +188,35 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
       expect(publicData.appointment).not.toHaveProperty("patientId");
 
       // Cancelar cita y probar intentos inválidos posteriores (confirm / reschedule -> 409, acción desconocida -> 400)
-      const cancelRes = await request.post(`/api/reservas/${winnerJson.token}`, { data: { action: "cancel" } });
+      const cancelRes = await request.post(`/api/reservas/${winnerJson.token}`, {
+        headers: { Origin: origin },
+        data: { action: "cancel" },
+      });
       expect(cancelRes.status()).toBe(200);
 
-      expect((await request.post(`/api/reservas/${winnerJson.token}`, { data: { action: "confirm" } })).status()).toBe(409);
+      expect((await request.post(`/api/reservas/${winnerJson.token}`, { headers: { Origin: origin }, data: { action: "confirm" } })).status()).toBe(409);
       expect(
         (await request.post(`/api/reservas/${winnerJson.token}`, {
+          headers: { Origin: origin },
           data: { action: "reschedule", date: chosen.date, time: chosen.time },
         })).status(),
       ).toBe(409);
-      expect((await request.post(`/api/reservas/${winnerJson.token}`, { data: { action: "hack" } })).status()).toBe(400);
+      expect((await request.post(`/api/reservas/${winnerJson.token}`, { headers: { Origin: origin }, data: { action: "hack" } })).status()).toBe(400);
     } finally {
-      await request.post(`/api/reservas/${winnerJson.token}`, { data: { action: "cancel" } });
+      await request.post(`/api/reservas/${winnerJson.token}`, {
+        headers: { Origin: origin },
+        data: { action: "cancel" },
+      });
     }
 
-    // 6. Rate-limit aislado por IP en /api/reniec (no bloquea a toda la clínica)
+    // 6. /api/reniec exige sesión autenticada (401 sin sesión) y aplica rate-limit sin confiar en x-forwarded-for no verificado
+    expect((await request.get("/api/reniec?dni=00000001")).status()).toBe(401);
+    const loginRes = await request.post("/api/sesion", {
+      headers: { Origin: origin },
+      data: { email: "recepcion@demo.test", password: "DemoDental!101" },
+    });
+    expect(loginRes.status()).toBe(200);
+
     expect((await request.get("/api/reniec?dni=123")).status()).toBe(400);
     const attackerIp = "203.0.113.77";
     let saw429 = false;
@@ -193,7 +229,9 @@ test.describe("Intentos de fallo, vulnerabilidades y robustez en flujo de citas"
     }
     expect(saw429).toBe(true);
 
-    const normalUser = await request.get("/api/reniec?dni=00000001", { headers: { "x-forwarded-for": "198.51.100.25" } });
-    expect(normalUser.status()).toBe(200);
+    // Sin TRUSTED_PROXY_HEADERS/VERCEL, rotar x-forwarded-for no evade el límite local (BE-02)
+    const trustedProxy = process.env.TRUSTED_PROXY_HEADERS === "true" || process.env.VERCEL === "1";
+    const otherIp = await request.get("/api/reniec?dni=00000001", { headers: { "x-forwarded-for": "198.51.100.25" } });
+    expect(otherIp.status()).toBe(trustedProxy ? 200 : 429);
   });
 });

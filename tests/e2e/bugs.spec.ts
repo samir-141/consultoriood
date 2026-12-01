@@ -1,5 +1,28 @@
 import { test, expect } from "@playwright/test";
 
+function sameOrigin(baseURL?: string) {
+  return new URL(baseURL ?? "http://127.0.0.1:3000").origin;
+}
+
+function limaToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function futureLimaWeekday(workingDaysAhead: number) {
+  const d = new Date(`${limaToday()}T12:00:00Z`);
+  let remaining = workingDaysAhead;
+  while (remaining > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0) remaining -= 1;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
 test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => {
   test("No debe haber errores no capturados en consola ni fallos 500 en la navegación pública", async ({ page }) => {
     const consoleErrors: string[] = [];
@@ -24,18 +47,19 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
   });
 
   test("GET /api/reservas valida parámetros y devuelve horarios ocupados y disponibles", async ({ request }) => {
+    const queryDay = futureLimaWeekday(10);
     // Calentamiento de ruta en modo dev para medir latencia real de la API
-    await request.get("/api/reservas?fecha=2026-12-15&servicio=evaluacion");
+    await request.get(`/api/reservas?fecha=${queryDay}&servicio=evaluacion`);
 
     const start = Date.now();
-    const res = await request.get("/api/reservas?fecha=2026-12-15&servicio=evaluacion");
+    const res = await request.get(`/api/reservas?fecha=${queryDay}&servicio=evaluacion`);
     const duration = Date.now() - start;
 
     expect(res.status()).toBe(200);
     expect(duration).toBeLessThan(1000);
 
     const data = await res.json();
-    expect(data).toHaveProperty("fecha", "2026-12-15");
+    expect(data).toHaveProperty("fecha", queryDay);
     expect(data).toHaveProperty("horariosDisponibles");
     expect(data).toHaveProperty("horariosOcupados");
     expect(Array.isArray(data.horariosDisponibles)).toBe(true);
@@ -51,8 +75,9 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
     expect(body.error).not.toMatch(/SELECT|FROM|pg_|sql/i); // Sin exponer SQL
   });
 
-  test("POST /api/reservas rechaza campos vacíos con código 400", async ({ request }) => {
+  test("POST /api/reservas rechaza campos vacíos con código 400", async ({ request, baseURL }) => {
     const res = await request.post("/api/reservas", {
+      headers: { Origin: sameOrigin(baseURL) },
       data: {},
     });
     expect(res.status()).toBe(400);
@@ -61,10 +86,11 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
     expect(body).toHaveProperty("error");
   });
 
-  test("POST /api/reservas rechaza teléfono inválido con 400", async ({ request }) => {
+  test("POST /api/reservas rechaza teléfono inválido con 400", async ({ request, baseURL }) => {
     const res = await request.post("/api/reservas", {
+      headers: { Origin: sameOrigin(baseURL) },
       data: {
-        date: "2026-12-15",
+        date: futureLimaWeekday(10),
         time: "10:00",
         name: "Prueba Paciente",
         phone: "12", // muy corto
@@ -74,9 +100,10 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
     expect(res.status()).toBe(400);
   });
 
-  test("POST /api/reservas evita doble reserva del mismo horario devolviendo 409", async ({ request }) => {
-    // Buscar un día laborable futuro
-    const day = "2026-12-16";
+  test("POST /api/reservas evita doble reserva del mismo horario devolviendo 409", async ({ request, baseURL }) => {
+    const origin = sameOrigin(baseURL);
+    // Buscar un día laborable futuro en America/Lima
+    const day = futureLimaWeekday(11);
     const slotTime = "11:00";
     const payloadA = {
       date: day,
@@ -93,13 +120,21 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
       phone: "966333444",
     };
 
-    const resA = await request.post("/api/reservas", { data: payloadA });
+    const resA = await request.post("/api/reservas", { headers: { Origin: origin }, data: payloadA });
     // Si resA tuvo éxito (201) o ya estaba ocupado (409)
     if (resA.status() === 201) {
-      const resB = await request.post("/api/reservas", { data: payloadB });
-      expect(resB.status()).toBe(409);
-      const dataB = await resB.json();
-      expect(dataB.error).toContain("ocupado");
+      const holdA = await resA.json();
+      try {
+        const resB = await request.post("/api/reservas", { headers: { Origin: origin }, data: payloadB });
+        expect(resB.status()).toBe(409);
+        const dataB = await resB.json();
+        expect(dataB.error).toContain("ocupado");
+      } finally {
+        await request.post(`/api/reservas/${holdA.token}`, {
+          headers: { Origin: origin },
+          data: { action: "cancel" },
+        });
+      }
     } else {
       expect(resA.status()).toBe(409);
     }
@@ -160,10 +195,12 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
     }
   });
 
-  test("Reserva de 45 min bloquea 2 intervalos de 30 min y bloqueos de doctor anulan reservas del día", async ({ request }) => {
-    // 1. Verificar servicio de 45 min en un día futuro despejado (ej. 2026-12-22 martes)
-    const cleanDay = "2026-12-22";
+  test("Reserva de 45 min bloquea 2 intervalos de 30 min y bloqueos de doctor anulan reservas del día", async ({ request, baseURL }) => {
+    const origin = sameOrigin(baseURL);
+    // 1. Verificar servicio de 45 min en un día hábil futuro despejado en America/Lima
+    const cleanDay = futureLimaWeekday(13);
     const holdRes = await request.post("/api/reservas", {
+      headers: { Origin: origin },
       data: {
         date: cleanDay,
         time: "09:00",
@@ -186,17 +223,22 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
       expect(i1000?.available).toBe(true);
 
       // Cancelar cita de prueba para dejar limpia la agenda
-      await request.post(`/api/reservas/${holdJson.token}`, { data: { action: "cancel" } });
+      await request.post(`/api/reservas/${holdJson.token}`, {
+        headers: { Origin: origin },
+        data: { action: "cancel" },
+      });
     }
 
-    // 2. Doctor toma día libre completo (2026-12-23 miércoles) -> día deja de ser reservable
+    // 2. Doctor toma día libre completo -> día deja de ser reservable
     const loginRes = await request.post("/api/sesion", {
+      headers: { Origin: origin },
       data: { email: "odontologia@demo.test", password: "DemoDental!101" },
     });
     expect(loginRes.status()).toBe(200);
 
-    const blockedDay = "2026-12-23";
+    const blockedDay = futureLimaWeekday(14);
     const blockRes = await request.post("/api/panel/agenda", {
+      headers: { Origin: origin },
       data: {
         action: "block",
         professionalId: "odonto-a",
@@ -209,12 +251,13 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
     expect(blockRes.status()).toBe(200);
     const { id: blockId } = await blockRes.json();
 
-    const blockedMonthRes = await request.get(`/api/reservas?mes=2026-12&servicio=evaluacion`);
+    const blockedMonthRes = await request.get(`/api/reservas?mes=${blockedDay.slice(0, 7)}&servicio=evaluacion`);
     const blockedMonth = await blockedMonthRes.json();
     expect(blockedMonth.days[blockedDay].reservable).toBe(false);
     expect(blockedMonth.days[blockedDay].status).toBe("NO_DOCTORS");
 
     const attemptRes = await request.post("/api/reservas", {
+      headers: { Origin: origin },
       data: {
         date: blockedDay,
         time: "10:00",
@@ -227,6 +270,7 @@ test.describe("Agente de Bugs - Pruebas de Robustez, Límites y Errores", () => 
 
     // Limpiar bloqueo
     const unblockRes = await request.post("/api/panel/agenda", {
+      headers: { Origin: origin },
       data: { action: "unblock", blockId },
     });
     expect(unblockRes.status()).toBe(200);
