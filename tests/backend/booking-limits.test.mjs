@@ -32,7 +32,7 @@ test("SEC-05 / BE-01: topes diarios y activos serializados, reutilización de pa
   });
 
   const slots = [];
-  for (let offset = 1; offset <= 90 && slots.length < 13; offset += 1) {
+  for (let offset = 1; offset <= 90 && slots.length < 15; offset += 1) {
     const date = addDays(limaDate(), offset);
     const day = await dailyReservasAvailability(new URLSearchParams({
       date,
@@ -41,7 +41,7 @@ test("SEC-05 / BE-01: topes diarios y activos serializados, reutilización de pa
     }));
     if (day.slots[0]) slots.push(day.slots[0]);
   }
-  assert.equal(slots.length, 13, "Se necesitan trece turnos futuros para los casos de límite");
+  assert.equal(slots.length, 15, "Se necesitan quince turnos futuros para los casos de límite");
 
   const inputFor = (slot, person) => ({
     serviceId: "evaluacion",
@@ -121,25 +121,26 @@ test("SEC-05 / BE-01: topes diarios y activos serializados, reutilización de pa
   }), (error) => conflict409(error) && /una reserva por día/i.test(error.message));
 
   // El mismo teléfono puede pertenecer a personas distintas, pero no superar dos citas activas.
-  const sharedPhone = "966000003";
-  const familyA = await request(slots[6], { dni: "10000003", phone: sharedPhone, name: "Familiar A" });
-  const familyB = await request(slots[7], { dni: "10000004", phone: sharedPhone, name: "Familiar B" });
+  const familyA = await request(slots[6], { dni: "10000003", phone: "987654321", name: "Familiar A" });
+  const familyB = await request(slots[7], { dni: "10000004", phone: "987 654 321", name: "Familiar B" });
   assert.notEqual(await appointmentPatientId(familyA.appointment.id), await appointmentPatientId(familyB.appointment.id));
-  const beforeThirdPhone = await db.query("SELECT count(*)::int AS count FROM patients WHERE phone = $1", [sharedPhone]);
   await assert.rejects(() => request(slots[8], {
     dni: "10000005",
-    phone: sharedPhone,
+    phone: "+51-987-654-321",
     name: "Tercera Persona",
   }), (error) => conflict409(error) && /máximo de citas activas/i.test(error.message));
-  const afterThirdPhone = await db.query("SELECT count(*)::int AS count FROM patients WHERE phone = $1", [sharedPhone]);
-  assert.equal(afterThirdPhone.rows[0].count, beforeThirdPhone.rows[0].count);
+  assert.equal(await countForDni("10000005"), 0, "El rechazo no crea un paciente para la variante formateada");
+
+  // Dos números distintos no se agrupan aunque cada uno tenga variantes de formato.
+  await request(slots[9], { dni: "10000010", phone: "987654322", name: "Teléfono Distinto A" });
+  await request(slots[10], { dni: "10000011", phone: "+51 987-654-322", name: "Teléfono Distinto B" });
 
   // Dos operaciones simultáneas no pueden superar el tope telefónico cuando queda un cupo.
   const concurrentPhone = "966000006";
-  await request(slots[9], { dni: "10000006", phone: concurrentPhone, name: "Paciente Previo" });
+  await request(slots[11], { dni: "10000006", phone: concurrentPhone, name: "Paciente Previo" });
   const concurrentResults = await Promise.allSettled([
-    request(slots[10], { dni: "10000007", phone: concurrentPhone, name: "Concurrente A" }),
-    request(slots[11], { dni: "10000008", phone: concurrentPhone, name: "Concurrente B" }),
+    request(slots[12], { dni: "10000007", phone: concurrentPhone, name: "Concurrente A" }),
+    request(slots[13], { dni: "10000008", phone: concurrentPhone, name: "Concurrente B" }),
   ]);
   assert.equal(concurrentResults.filter((result) => result.status === "fulfilled").length, 1);
   const rejectedConcurrent = concurrentResults.find((result) => result.status === "rejected");
@@ -151,9 +152,9 @@ test("SEC-05 / BE-01: topes diarios y activos serializados, reutilización de pa
   // confirmNow sigue confirmando en un paso y los reintentos idempotentes devuelven la misma cita.
   const key = "fa21755b-aade-4a28-9e26-5d896fdb852f";
   const idempotentPerson = { dni: "10000009", phone: "966000009", name: "Paciente Idempotente" };
-  const confirmed = await request(slots[12], idempotentPerson, key);
+  const confirmed = await request(slots[14], idempotentPerson, key);
   assert.equal(confirmed.appointment.status, "CONFIRMED");
-  const retry = await request(slots[12], idempotentPerson, key);
+  const retry = await request(slots[14], idempotentPerson, key);
   assert.equal(retry.appointment.id, confirmed.appointment.id);
   const assignments = await db.query("SELECT count(*)::int AS count FROM patient_assignments WHERE patient_id = $1 AND professional_id = 'odonto-a'", [await appointmentPatientId(confirmed.appointment.id)]);
   assert.equal(assignments.rows[0].count, 1);

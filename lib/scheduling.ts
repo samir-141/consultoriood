@@ -708,16 +708,37 @@ const activeBookingCondition = `(
   a.status IN ('CONFIRMED','CHECKED_IN','IN_PROGRESS')
   OR (a.status = 'PENDING' AND a.hold_expires_at > $1 AND a.starts_at > $1)
 )`;
+const phoneCountryPrefix = "51";
+const phoneNationalDigits = 9;
+const phoneNonDigitPattern = "[^0-9]";
+
+function phoneLimitIdentity(value: string) {
+  const digits = value.replace(new RegExp(phoneNonDigitPattern, "g"), "");
+  return digits.length > phoneNationalDigits && digits.startsWith(phoneCountryPrefix)
+    ? digits.slice(phoneCountryPrefix.length)
+    : digits;
+}
+
+function phoneLimitSql(column: string) {
+  const digits = `regexp_replace(${column}, '${phoneNonDigitPattern}', '', 'g')`;
+  const prefixLength = phoneCountryPrefix.length;
+  return `CASE
+    WHEN length(${digits}) > ${phoneNationalDigits} AND left(${digits}, ${prefixLength}) = '${phoneCountryPrefix}'
+    THEN substr(${digits}, ${prefixLength + 1})
+    ELSE ${digits}
+  END`;
+}
 
 async function activeBookingCount(sql: Sql, identifier: "dni" | "phone", value: string, now: Date) {
   const identityCondition = identifier === "dni"
     ? "COALESCE(a.dni, p.dni) = $2"
-    : "p.phone = $2";
+    : `${phoneLimitSql("p.phone")} = $2`;
+  const identityValue = identifier === "phone" ? phoneLimitIdentity(value) : value;
   const { rows } = await sql.query<{ count: number }>(`
     SELECT count(*)::int AS count
       FROM appointments a JOIN patients p ON p.id = a.patient_id
      WHERE ${identityCondition} AND ${activeBookingCondition}
-  `, [now, value]);
+  `, [now, identityValue]);
   return rows[0]?.count ?? 0;
 }
 
